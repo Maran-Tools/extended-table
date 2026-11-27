@@ -1,6 +1,5 @@
 package tools.maran.extendedtable.filter.popup;
 
-import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -9,16 +8,17 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import tools.maran.extendedtable.table.common.TableI18N;
 
-/// Root container of the [FilterPopupControl], which creates the layout.
+/// Root container of the [FilterPopupControl], a `.context-menu` with the layout in its `.content`.
 ///
 /// @param <T>
 ///         the list item type
 /// @author Marius Hanl
-class FilterBox<T> extends VBox {
+class FilterPane<T> extends StackPane {
 
     private final CheckBox selectStateCbx;
     private final TextField filterTxt;
@@ -28,8 +28,8 @@ class FilterBox<T> extends VBox {
     private final Button colResetBtn;
     private final Button resetBtn;
 
-    FilterBox() {
-        getStyleClass().add("filter-box");
+    FilterPane() {
+        getStyleClass().addAll("context-menu", "filter-pane");
 
         selectStateCbx = new CheckBox();
         filterTxt = new TextField();
@@ -37,7 +37,6 @@ class FilterBox<T> extends VBox {
 
         HBox header = new HBox(selectStateCbx, filterTxt);
         header.getStyleClass().add("header");
-        header.setAlignment(Pos.CENTER_LEFT);
 
         itemListView = new ListView<>();
         selectionIndicatorLbl = new Label();
@@ -45,6 +44,8 @@ class FilterBox<T> extends VBox {
         applyBtn = new Button(TableI18N.message("apply"));
         applyBtn.setTooltip(new Tooltip(TableI18N.message("apply.desc")));
         applyBtn.setMaxWidth(Double.MAX_VALUE);
+        // Only styled as default, as the popup consumes ENTER and applies with CTRL + ENTER.
+        applyBtn.setDefaultButton(true);
 
         colResetBtn = new Button(TableI18N.message("reset.column"));
         colResetBtn.setTooltip(new Tooltip(TableI18N.message("reset.column.desc")));
@@ -62,12 +63,15 @@ class FilterBox<T> extends VBox {
         VBox footer = new VBox(applyBtn, resetButtons);
         footer.getStyleClass().add("footer");
 
-        getChildren().addAll(header, itemListView, selectionIndicatorLbl, footer);
+        VBox content = new VBox(header, itemListView, selectionIndicatorLbl, footer);
+        content.getStyleClass().add("content");
+
+        getChildren().add(content);
     }
 
     @Override
     public String getUserAgentStylesheet() {
-        return FilterBox.class.getResource("filter-popup.css").toExternalForm();
+        return FilterPane.class.getResource("filter-popup.css").toExternalForm();
     }
 
     Button getApplyButton() {

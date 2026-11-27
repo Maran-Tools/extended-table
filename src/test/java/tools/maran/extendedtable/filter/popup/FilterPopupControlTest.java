@@ -10,8 +10,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import javafx.event.Event;
 import javafx.scene.Node;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -29,6 +31,23 @@ import tools.maran.extendedtable.filter.popup.FilterPopupControl.Status;
 ///
 /// @author Marius Hanl
 class FilterPopupControlTest extends JavaFxTest {
+
+    @DisplayName("With a theme, which overrides the padding of a context menu, the content keeps its padding")
+    @Test
+    void testContentKeepsItsPaddingWithATheme() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = new FilterPopupControl<>();
+            show(popup);
+            Region filterPane = getFilterPane(popup);
+            filterPane.getScene().getStylesheets().add("data:text/css,.context-menu { -fx-padding: 0; }");
+            filterPane.applyCss();
+
+            Region content = (Region) filterPane.lookup(".content");
+            double padding = Font.getDefault().getSize() * 0.333333;
+            assertEquals(padding, content.getPadding().getTop(), 0.1);
+            assertEquals(padding, content.getPadding().getLeft(), 0.1);
+        });
+    }
 
     @DisplayName("CTRL + ENTER applies the filter, also in the item list")
     @Test
@@ -61,6 +80,21 @@ class FilterPopupControlTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("ENTER does not apply the filter, although the apply button is the default button")
+    @Test
+    void testEnterDoesNotApply() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+
+            ((SelectableItem<?>) getListView(popup).getItems().getFirst()).setSelected(true);
+
+            press(getFilterPane(popup), KeyCode.ENTER, false);
+
+            assertTrue(popup.isShowing());
+        });
+    }
+
     @DisplayName("Without a pref width, the popup has the default width from the CSS")
     @Test
     void testDefaultWidth() {
@@ -68,9 +102,9 @@ class FilterPopupControlTest extends JavaFxTest {
             FilterPopupControl<String> popup = new FilterPopupControl<>();
             show(popup);
 
-            // The list view pref width plus the padding of the filter box.
+            // The list view pref width plus the padding of the filter pane.
             double expectedWidth = Font.getDefault().getSize() * (33.333333 + 2 * 0.333333);
-            assertEquals(expectedWidth, getFilterBox(popup).getWidth(), 1);
+            assertEquals(expectedWidth, getFilterPane(popup).getWidth(), 1);
         });
     }
 
@@ -84,7 +118,7 @@ class FilterPopupControlTest extends JavaFxTest {
             ListView<?> listView = getListView(popup);
             SelectableItem<?> selectableItem = (SelectableItem<?>) listView.getItems().getFirst();
             selectableItem.setSelected(true);
-            TextField filterTextField = (TextField) getFilterBox(popup).lookup(".text-field");
+            TextField filterTextField = (TextField) getFilterPane(popup).lookup(".text-field");
 
             press(filterTextField, KeyCode.ENTER, false);
             assertTrue(listView.getItems().stream().allMatch(item -> ((SelectableItem<?>) item).isSelected()));
@@ -111,7 +145,21 @@ class FilterPopupControlTest extends JavaFxTest {
         });
     }
 
-    @DisplayName("The pref width and pref height of the popup are used by the filter box")
+    @DisplayName("The popup looks like a context menu of the theme")
+    @Test
+    void testLooksLikeAContextMenu() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = new FilterPopupControl<>();
+            show(popup);
+            ContextMenu contextMenu = new ContextMenu(new MenuItem("Item"));
+            contextMenu.show(getFilterPane(popup), 0, 0);
+
+            assertEquals(((Region) contextMenu.getSkin().getNode()).getBackground(), getFilterPane(popup).getBackground());
+            contextMenu.hide();
+        });
+    }
+
+    @DisplayName("The pref width and pref height of the popup are used by the filter pane")
     @Test
     void testPrefSize() {
         runOnFxThread(() -> {
@@ -120,9 +168,9 @@ class FilterPopupControlTest extends JavaFxTest {
             popup.setPrefHeight(500);
             show(popup);
 
-            Region filterBox = getFilterBox(popup);
-            assertEquals(1600, filterBox.getWidth());
-            assertEquals(500, filterBox.getHeight());
+            Region filterPane = getFilterPane(popup);
+            assertEquals(1600, filterPane.getWidth());
+            assertEquals(500, filterPane.getHeight());
         });
     }
 
@@ -133,7 +181,7 @@ class FilterPopupControlTest extends JavaFxTest {
             FilterPopupControl<String> popup = new FilterPopupControl<>();
             show(popup);
 
-            TextField filterTextField = (TextField) getFilterBox(popup).lookup(".text-field");
+            TextField filterTextField = (TextField) getFilterPane(popup).lookup(".text-field");
             filterTextField.requestFocus();
 
             press(filterTextField, KeyCode.TAB, false);
@@ -151,12 +199,12 @@ class FilterPopupControlTest extends JavaFxTest {
         return popup;
     }
 
-    private static Region getFilterBox(FilterPopupControl<String> popup) {
+    private static Region getFilterPane(FilterPopupControl<String> popup) {
         return (Region) popup.getSkin().getNode();
     }
 
     private static ListView<?> getListView(FilterPopupControl<String> popup) {
-        return (ListView<?>) getFilterBox(popup).lookup(".list-view");
+        return (ListView<?>) getFilterPane(popup).lookup(".list-view");
     }
 
     private static void press(Node node, KeyCode code, boolean control) {

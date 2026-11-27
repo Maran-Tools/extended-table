@@ -67,7 +67,7 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
     private final MapChangeListener<Object, Object> propertiesMapListener = this::onPropertiesAdded;
 
     private FilterPopupControl<S> filterPopupControl;
-    private FilterBox<SelectableItem<S>> filterBox;
+    private FilterPane<SelectableItem<S>> filterPane;
 
     private final Callback<S, String> readFunction;
 
@@ -101,7 +101,7 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
         filterPopupControl.getProperties().remove(FilterPopupControl.REFRESH_ITEM);
         filterPopupControl.getProperties().addListener(propertiesMapListener);
 
-        initFilterBox();
+        initFilterPane();
     }
 
     @Override
@@ -119,12 +119,12 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
         filterPopupControl.filterStrategyProperty().removeListener(weakFilterStrategyListener);
         filterPopupControl = null;
 
-        filterBox = null;
+        filterPane = null;
     }
 
     @Override
     public Node getNode() {
-        return filterBox;
+        return filterPane;
     }
 
     @Override
@@ -137,9 +137,9 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
 
         SelectionState selectionState = getSelectionState();
 
-        filterBox.getSelectStateCheckBox().setIndeterminate(selectionState == SelectionState.INTERMEDIATE);
+        filterPane.getSelectStateCheckBox().setIndeterminate(selectionState == SelectionState.INTERMEDIATE);
         if (selectionState != SelectionState.INTERMEDIATE) {
-            filterBox.getSelectStateCheckBox().setSelected(selectionState == SelectionState.ALL);
+            filterPane.getSelectStateCheckBox().setSelected(selectionState == SelectionState.ALL);
         }
     }
 
@@ -151,7 +151,7 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
 
     private void filterItemsImpl(String text) {
         if (text == null || text.isEmpty()) {
-            filterBox.getItemListView().setItems(selectableItems);
+            filterPane.getItemListView().setItems(selectableItems);
             return;
         }
 
@@ -161,7 +161,7 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
                 .filter(selectableItem -> selectableItem.isMatch(matcher))
                 .collect(Collectors.toCollection(FXCollections::observableArrayList));
 
-        filterBox.getItemListView().setItems(filteredItems);
+        filterPane.getItemListView().setItems(filteredItems);
     }
 
     private FilterStrategy getFilterStrategy() {
@@ -224,32 +224,32 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
         }
     }
 
-    private void initFilterBox() {
-        filterBox = new FilterBox<>();
-        filterBox.minWidthProperty().bind(filterPopupControl.minWidthProperty());
-        filterBox.prefWidthProperty().bind(filterPopupControl.prefWidthProperty());
-        filterBox.maxWidthProperty().bind(filterPopupControl.maxWidthProperty());
-        filterBox.minHeightProperty().bind(filterPopupControl.minHeightProperty());
-        filterBox.prefHeightProperty().bind(filterPopupControl.prefHeightProperty());
-        filterBox.maxHeightProperty().bind(filterPopupControl.maxHeightProperty());
-        filterBox.setOnKeyPressed(this::onFilterKeyPress);
+    private void initFilterPane() {
+        filterPane = new FilterPane<>();
+        filterPane.minWidthProperty().bind(filterPopupControl.minWidthProperty());
+        filterPane.prefWidthProperty().bind(filterPopupControl.prefWidthProperty());
+        filterPane.maxWidthProperty().bind(filterPopupControl.maxWidthProperty());
+        filterPane.minHeightProperty().bind(filterPopupControl.minHeightProperty());
+        filterPane.prefHeightProperty().bind(filterPopupControl.prefHeightProperty());
+        filterPane.maxHeightProperty().bind(filterPopupControl.maxHeightProperty());
+        filterPane.setOnKeyPressed(this::onFilterKeyPress);
 
-        CheckBox selectStateCbx = filterBox.getSelectStateCheckBox();
+        CheckBox selectStateCbx = filterPane.getSelectStateCheckBox();
         selectStateCbx.setOnAction(_ -> setSelectionState());
 
-        TextField filterTxt = filterBox.getFilterTextField();
+        TextField filterTxt = filterPane.getFilterTextField();
         filterTxt.textProperty().addListener(weakFilterChangeListener);
         filterTxt.setOnKeyPressed(this::onTextFieldEnterPress);
 
-        ListView<SelectableItem<S>> itemListView = filterBox.getItemListView();
+        ListView<SelectableItem<S>> itemListView = filterPane.getItemListView();
         itemListView.fixedCellSizeProperty().bind(getSkinnable().fixedCellSizeProperty());
         itemListView.setCellFactory(_ -> new SelectableCell<>());
         itemListView.setOnKeyPressed(this::onListViewKeyPressed);
 
-        filterBox.getResetColumnButton().setOnAction(_ -> hideWithStatus(Status.RESET_COLUMN));
-        filterBox.getResetAllButton().setOnAction(_ -> hideWithStatus(Status.RESET_ALL));
+        filterPane.getResetColumnButton().setOnAction(_ -> hideWithStatus(Status.RESET_COLUMN));
+        filterPane.getResetAllButton().setOnAction(_ -> hideWithStatus(Status.RESET_ALL));
 
-        Button applyBtn = filterBox.getApplyButton();
+        Button applyBtn = filterPane.getApplyButton();
         applyBtn.disableProperty().bind(selectStateCbx.indeterminateProperty().not());
         applyBtn.setOnAction(_ -> hideWithStatus(Status.APPLY));
     }
@@ -284,7 +284,7 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
             itemSize++;
         }
 
-        filterItems(filterBox.getFilterTextField().getText());
+        filterItems(filterPane.getFilterTextField().getText());
     }
 
     private String normalize(String text) {
@@ -294,14 +294,14 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
     private void onFilterKeyPress(KeyEvent keyEvent) {
         KeyCode code = keyEvent.getCode();
         if (code.isLetterKey() || code.isDigitKey()) {
-            TextField filterTxt = filterBox.getFilterTextField();
+            TextField filterTxt = filterPane.getFilterTextField();
             filterTxt.requestFocus();
             filterTxt.positionCaret(filterTxt.getLength());
             return;
         }
 
         if (code == KeyCode.ENTER && keyEvent.isControlDown()) {
-            filterBox.getApplyButton().fire();
+            filterPane.getApplyButton().fire();
         }
 
         if (code == KeyCode.ESCAPE) {
@@ -346,7 +346,7 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
         KeyCode code = keyEvent.getCode();
 
         if (code == KeyCode.SPACE || (code == KeyCode.ENTER && !keyEvent.isControlDown())) {
-            SelectableItem<S> selectedItem = filterBox.getItemListView().getSelectionModel().getSelectedItem();
+            SelectableItem<S> selectedItem = filterPane.getItemListView().getSelectionModel().getSelectedItem();
             if (selectedItem != null) {
                 selectedItem.setSelected(!selectedItem.isSelected());
             }
@@ -384,12 +384,12 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
             initItems = false;
         }
 
-        filterBox.getFilterTextField().requestFocus();
+        filterPane.getFilterTextField().requestFocus();
     }
 
     private void onTextFieldEnterPress(KeyEvent keyEvent) {
         if (keyEvent.getCode() == KeyCode.ENTER && !keyEvent.isControlDown()) {
-            ListView<SelectableItem<S>> itemListView = filterBox.getItemListView();
+            ListView<SelectableItem<S>> itemListView = filterPane.getItemListView();
             boolean select = !itemListView.getItems().stream().allMatch(SelectableItem::isSelected);
             itemListView.getItems().forEach(item -> item.setSelected(select));
             itemListView.refresh();
@@ -405,15 +405,15 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
 
     private void setSelectionState() {
         suppressSelectionComputing = true;
-        boolean selected = filterBox.getSelectStateCheckBox().isSelected();
-        filterBox.getItemListView().getItems().forEach(item -> item.setSelected(selected));
+        boolean selected = filterPane.getSelectStateCheckBox().isSelected();
+        filterPane.getItemListView().getItems().forEach(item -> item.setSelected(selected));
         suppressSelectionComputing = false;
 
         computeSelectionState();
     }
 
     private void updateSelectionIndicatorLbl() {
-        filterBox.getSelectionIndicatorLabel()
+        filterPane.getSelectionIndicatorLabel()
                 .setText(TableI18N.message("count.selected", selectedCounter, getMaxCount()));
     }
 
