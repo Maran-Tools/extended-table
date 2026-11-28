@@ -78,7 +78,7 @@ public class ComboBoxTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T> {
             }
         });
 
-        cbx.setOnMousePressed(_ -> getTreeTableView().getSelectionModel().select(getIndex(), getTableColumn()));
+        selectOnPress(cbx);
 
         return cbx;
     }

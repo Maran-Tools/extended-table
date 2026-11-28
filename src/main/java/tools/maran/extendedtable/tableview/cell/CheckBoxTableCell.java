@@ -1,11 +1,9 @@
 package tools.maran.extendedtable.tableview.cell;
 
 import javafx.beans.binding.Bindings;
-import javafx.event.Event;
 import javafx.scene.control.CheckBox;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.input.MouseEvent;
 
 /// [ExtendedTableCell] which shows a [CheckBox].
 ///
@@ -28,11 +26,9 @@ public class CheckBoxTableCell<S> extends ExtendedTableCell<S, Boolean> {
     protected CheckBox createCheckBox() {
         CheckBox checkBoxNode = new CheckBox();
         checkBoxNode.setFocusTraversable(false);
-        // The CheckBox consumes them, so the cell gets them as well and selects itself like for any other click.
-        checkBoxNode.addEventFilter(MouseEvent.MOUSE_PRESSED, this::passToCell);
-        checkBoxNode.addEventFilter(MouseEvent.MOUSE_RELEASED, this::passToCell);
+        selectOnPress(checkBoxNode);
         checkBoxNode.selectedProperty().addListener(_ -> startAndCommitEdit(checkBoxNode));
-        // SPACE fires the focused CheckBox already.
+//        // SPACE fires the focused CheckBox already.
         checkBoxNode.addEventHandler(KeyEvent.KEY_PRESSED, event -> {
             if (event.getCode() == KeyCode.ENTER) {
                 checkBoxNode.fire();
@@ -88,10 +84,6 @@ public class CheckBoxTableCell<S> extends ExtendedTableCell<S, Boolean> {
 
             setGraphic(checkBox);
         }
-    }
-
-    private void passToCell(MouseEvent event) {
-        Event.fireEvent(this, event.copyFor(this, this));
     }
 
     private void startAndCommitEdit(CheckBox checkBoxNode) {

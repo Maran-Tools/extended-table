@@ -8,8 +8,14 @@ import java.util.function.Supplier;
 
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
@@ -26,6 +32,19 @@ public abstract class JavaFxTest {
     private static final long TIMEOUT_SECONDS = 2;
 
     private static boolean toolkitStarted;
+
+    /// Clicks the center of the given node with the primary mouse button, pressed and released.
+    ///
+    /// @param node
+    ///         the node to click
+    protected static void click(Node node) {
+        Point2D center = node.localToScene(node.getLayoutBounds().getWidth() / 2, node.getLayoutBounds().getHeight() / 2);
+        for (EventType<MouseEvent> type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+            Event.fireEvent(node, new MouseEvent(type, center.getX(), center.getY(), center.getX(), center.getY(),
+                    MouseButton.PRIMARY, 1, false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false,
+                    true, false, true, null));
+        }
+    }
 
     @AfterEach
     protected void closeWindows() {

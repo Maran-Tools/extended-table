@@ -119,6 +119,16 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> {
         updateInvalidPseudoclass(isValid);
     }
 
+    /// Selects only this cell when the given control is pressed, which consumes the press, so a click on the control
+    /// selects this cell like a click elsewhere on it.
+    ///
+    /// @param control
+    ///         the control shown in this cell
+    protected final void selectOnPress(Node control) {
+        control.addEventFilter(MouseEvent.MOUSE_PRESSED,
+                _ -> getTreeTableView().getSelectionModel().clearAndSelect(getIndex(), getTableColumn()));
+    }
+
     @Override
     protected Skin<?> createDefaultSkin() {
         return new ExtendedTreeTableCellSkin<>(this);

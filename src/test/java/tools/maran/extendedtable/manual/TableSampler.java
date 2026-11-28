@@ -22,6 +22,7 @@ import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.Tab;
@@ -258,6 +259,8 @@ public final class TableSampler {
         MenuButton options = new MenuButton("Options", null, createToggle("Editable", tableView.editableProperty()),
                 createToggle("Validation", tableView.validationEnabledProperty()),
                 createToggle("Cell selection", tableView.getSelectionModel().cellSelectionEnabledProperty()),
+                createToggle("Multiple selection", selected -> tableView.getSelectionModel()
+                        .setSelectionMode(selected ? SelectionMode.MULTIPLE : SelectionMode.SINGLE)),
                 createFixedCellSizeToggle(tableView.fixedCellSizeProperty()));
         tableView.getHeaderButtons().addAll(options,
                 createSpinner("Fixed columns", tableView.fixedColumnCountProperty(), tableView.getColumns().size()),
@@ -424,6 +427,8 @@ public final class TableSampler {
                 createToggle("Validation", treeTableView.validationEnabledProperty()),
                 createToggle("Tree lines", treeTableView.showTreeLinesProperty()),
                 createToggle("Cell selection", treeTableView.getSelectionModel().cellSelectionEnabledProperty()),
+                createToggle("Multiple selection", selected -> treeTableView.getSelectionModel()
+                        .setSelectionMode(selected ? SelectionMode.MULTIPLE : SelectionMode.SINGLE)),
                 createFixedCellSizeToggle(treeTableView.fixedCellSizeProperty()));
         treeTableView.getHeaderButtons().addAll(options,
                 createSpinner("Fixed columns", treeTableView.fixedColumnCountProperty(),

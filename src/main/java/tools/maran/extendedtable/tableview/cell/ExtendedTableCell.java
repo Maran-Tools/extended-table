@@ -9,6 +9,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Skin;
 import javafx.scene.control.TableCell;
+import javafx.scene.input.MouseEvent;
 
 import tools.maran.extendedtable.tableview.ExtendedTableView;
 
@@ -116,6 +117,16 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
         }
 
         updateInvalidPseudoclass(isValid);
+    }
+
+    /// Selects only this cell when the given control is pressed, which consumes the press, so a click on the control
+    /// selects this cell like a click elsewhere on it.
+    ///
+    /// @param control
+    ///         the control shown in this cell
+    protected final void selectOnPress(Node control) {
+        control.addEventFilter(MouseEvent.MOUSE_PRESSED,
+                _ -> getTableView().getSelectionModel().clearAndSelect(getIndex(), getTableColumn()));
     }
 
     @Override

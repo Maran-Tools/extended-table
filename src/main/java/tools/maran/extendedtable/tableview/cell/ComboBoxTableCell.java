@@ -78,7 +78,7 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
             }
         });
 
-        cbx.setOnMousePressed(_ -> getTableView().getSelectionModel().select(getIndex(), getTableColumn()));
+        selectOnPress(cbx);
 
         return cbx;
     }

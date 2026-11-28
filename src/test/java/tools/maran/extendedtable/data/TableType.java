@@ -30,14 +30,18 @@ import javafx.scene.layout.Region;
 import tools.maran.extendedtable.filter.popup.FilterPopupControl;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.tableview.ExtendedTableView;
+import tools.maran.extendedtable.tableview.cell.ComboBoxTableCell;
 import tools.maran.extendedtable.tableview.column.AbstractFilterTableColumn;
 import tools.maran.extendedtable.tableview.cell.ExtendedTableCell;
 import tools.maran.extendedtable.tableview.column.CheckBoxTableColumn;
+import tools.maran.extendedtable.tableview.column.GenericTableColumn;
 import tools.maran.extendedtable.tableview.column.StringTableColumn;
 import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
+import tools.maran.extendedtable.treetableview.cell.ComboBoxTreeTableCell;
 import tools.maran.extendedtable.treetableview.cell.ExtendedTreeTableCell;
 import tools.maran.extendedtable.treetableview.column.AbstractFilterTreeTableColumn;
 import tools.maran.extendedtable.treetableview.column.CheckBoxTreeTableColumn;
+import tools.maran.extendedtable.treetableview.column.GenericTreeTableColumn;
 import tools.maran.extendedtable.treetableview.column.StringTreeTableColumn;
 
 /// The table types every table test runs against.
@@ -81,6 +85,22 @@ public enum TableType {
             CheckBoxTableColumn<Row> column = new CheckBoxTableColumn<>();
             column.setReadFunction(row -> Boolean.valueOf(row.first()));
             column.setWriteFunction((row, value) -> row.setFirst(value.toString()));
+            return column;
+        }
+
+        @Override
+        public TableColumnBase<?, ?> createComboBoxColumn(List<String> values) {
+            GenericTableColumn<Row, String> column = new GenericTableColumn<>() {
+                @Override
+                protected ExtendedTableCell<Row, String> createTableCell() {
+                    ComboBoxTableCell<Row, String> cell = new ComboBoxTableCell<>(
+                            FXCollections.observableArrayList(values));
+                    cell.setReadFunction(value -> value);
+                    return cell;
+                }
+            };
+            column.setReadFunction(Row::second);
+            column.setWriteFunction(Row::setSecond);
             return column;
         }
 
@@ -158,6 +178,22 @@ public enum TableType {
         }
 
         @Override
+        public TableColumnBase<?, ?> createComboBoxColumn(List<String> values) {
+            GenericTreeTableColumn<Row, String> column = new GenericTreeTableColumn<>() {
+                @Override
+                protected ExtendedTreeTableCell<Row, String> createTreeTableCell() {
+                    ComboBoxTreeTableCell<Row, String> cell = new ComboBoxTreeTableCell<>(
+                            FXCollections.observableArrayList(values));
+                    cell.setReadFunction(value -> value);
+                    return cell;
+                }
+            };
+            column.setReadFunction(Row::second);
+            column.setWriteFunction(Row::setSecond);
+            return column;
+        }
+
+        @Override
         public Control createTable(List<TableColumnBase<?, ?>> columns, List<Row> rows) {
             ExtendedTreeTableView<Row> table = new ExtendedTreeTableView<>();
             table.setItems(FXCollections.observableArrayList(rows.stream().map(TreeItem::new).toList()));
@@ -208,6 +244,9 @@ public enum TableType {
     public TableColumnBase<?, ?> createColumn(String text, String value) {
         return createColumn(text, value, () -> null);
     }
+
+    /// Creates an editable combobox column with the given values, which reads and writes the second value of a [Row].
+    public abstract TableColumnBase<?, ?> createComboBoxColumn(List<String> values);
 
     public abstract FilterTableFixture createFixture();
 
