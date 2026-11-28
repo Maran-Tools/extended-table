@@ -1,18 +1,29 @@
 package tools.maran.extendedtable.table.common;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.StringJoiner;
 import java.util.function.IntSupplier;
 
 import javafx.scene.control.TableColumnBase;
+import javafx.scene.control.TableSelectionModel;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 
+import tools.maran.extendedtable.filter.FilterableColumn;
+
 /// Handles the keys of a table to traverse and edit its cells:
 ///
-/// TAB while editing moves the edit to the next editable cell, SHIFT + TAB to the previous one, like spreadsheets do.
-/// Without editing, TAB is left to the focus traversal, so the focus leaves the table like for any other control
+/// - TAB while editing moves the edit to the next editable cell, SHIFT + TAB to the previous one, like spreadsheets do.
+/// Without editing, TAB is left to the focus traversal, so the focus leaves the table like for any other control.
+///
+/// - SHORTCUT + C copies the text of the selected cells, with columns separated by a tab and rows by a line break, like
+/// spreadsheets do. Unselected cells between selected ones are copied empty. A text with a tab, line break or quote is
+/// quoted, unless it is the only copied cell.
 ///
 /// @param <T>
 ///         the item type
@@ -20,6 +31,7 @@ import javafx.scene.input.KeyEvent;
 public final class CellKeyboard<T> {
 
     private static final KeyCombination TAB = new KeyCodeCombination(KeyCode.TAB, KeyCombination.SHIFT_ANY);
+    private static final KeyCombination COPY = new KeyCodeCombination(KeyCode.C, KeyCombination.SHORTCUT_DOWN);
 
     private final ExtendedTable<T> table;
     private final IntSupplier rowCount;
@@ -40,9 +52,62 @@ public final class CellKeyboard<T> {
     /// @param event
     ///         the key event
     public void handle(KeyEvent event) {
-        if (TAB.match(event) && table.isEditing()) {
-            editNextCell(event);
+        if (table.isEditing()) {
+            if (TAB.match(event)) {
+                editNextCell(event);
+            }
+            return;
         }
+
+        // Only the keys of the table itself, as the ones of e.g. a header button pass the table as well.
+        if (event.getTarget() != table) {
+            return;
+        }
+
+        if (COPY.match(event)) {
+            copy();
+            event.consume();
+        }
+    }
+
+    /// Returns the text of the given cells, with columns separated by a tab and rows by a line break.
+    private String buildText(List<Integer> rows, List<? extends TableColumnBase<T, ?>> columns) {
+        TableSelectionModel<T> selectionModel = table.getSelectionModel();
+        // A single cell is copied as it is, so it can be pasted into a text input again.
+        boolean quote = rows.size() > 1 || columns.size() > 1;
+        StringJoiner text = new StringJoiner("\n");
+        for (int row : rows) {
+            StringJoiner line = new StringJoiner("\t");
+            for (TableColumnBase<T, ?> column : columns) {
+                String cellText = selectionModel.isSelected(row, column) ? getCellText(column, row) : "";
+
+                if (quote) {
+                    line.add(quote(cellText));
+                } else {
+                    line.add(cellText);
+                }
+            }
+            text.add(line.toString());
+        }
+        return text.toString();
+    }
+
+    private void copy() {
+        TableSelectionModel<T> selectionModel = table.getSelectionModel();
+        List<Integer> rows = selectionModel.getSelectedIndices().stream().sorted().distinct().toList();
+        if (rows.isEmpty()) {
+            return;
+        }
+
+        List<? extends TableColumnBase<T, ?>> columns = table.getVisibleLeafColumns().stream()
+                .filter(column -> rows.stream().anyMatch(row -> selectionModel.isSelected(row, column))).toList();
+        if (columns.isEmpty()) {
+            return;
+        }
+
+        ClipboardContent content = new ClipboardContent();
+        content.putString(buildText(rows, columns));
+        Clipboard.getSystemClipboard().setContent(content);
     }
 
     private void editNextCell(KeyEvent event) {
@@ -81,5 +146,17 @@ public final class CellKeyboard<T> {
 
         table.scrollToColumn(columns.get(column));
         event.consume();
+    }
+
+    private static String getCellText(TableColumnBase<?, ?> column, int row) {
+        String text = column instanceof FilterableColumn<?> filterableColumn ? filterableColumn.getCellText(row) : null;
+        return text != null ? text : Objects.toString(column.getCellData(row), "");
+    }
+
+    private static String quote(String text) {
+        if (!text.contains("\t") && !text.contains("\n") && !text.contains("\r") && !text.contains("\"")) {
+            return text;
+        }
+        return '"' + text.replace("\"", "\"\"") + '"';
     }
 }

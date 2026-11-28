@@ -13,8 +13,12 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Control;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumnBase;
+import javafx.scene.control.TableSelectionModel;
 import javafx.scene.control.TextField;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
@@ -25,10 +29,102 @@ import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 
-/// Tests the keyboard navigation between the cells.
+/// Tests the keyboard handling of the cells, such as the navigation and the copy of their text.
 ///
 /// @author Marius Hanl
 class CellNavigationTest extends JavaFxTest {
+
+    @DisplayName("SHORTCUT + C on a focused header button does not copy the cells")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testCopyOnAHeaderButtonIsNotHandled(TableType tableType) {
+        runOnFxThread(() -> {
+            Control table = createShownTable(tableType, tableType.createStringColumn());
+            selectRows(table, 0);
+            Button headerButton = new Button();
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+            extendedTable.setShowHeader(true);
+            extendedTable.getHeaderButtons().add(headerButton);
+            table.layout();
+            headerButton.requestFocus();
+            ClipboardContent content = new ClipboardContent();
+            content.putString("before");
+            Clipboard.getSystemClipboard().setContent(content);
+
+            pressShortcut(headerButton, KeyCode.C);
+
+            assertEquals("before", Clipboard.getSystemClipboard().getString());
+        });
+    }
+
+    @DisplayName("SHORTCUT + C quotes the text of multiple cells which contains a tab, line break or quote")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testCopyQuotesTheTextOfMultipleCells(TableType tableType) {
+        runOnFxThread(() -> {
+            Control table = createShownTable(tableType,
+                    List.of(new Row("a\tb", "A", null), new Row("c\nd", "B", null), new Row("say \"e\"", "A", null)),
+                    tableType.createStringColumn());
+            selectRows(table, 0, 1, 2);
+
+            pressShortcut(table, KeyCode.C);
+
+            assertEquals("\"a\tb\"\n\"c\nd\"\n\"say \"\"e\"\"\"", Clipboard.getSystemClipboard().getString());
+        });
+    }
+
+    @DisplayName("SHORTCUT + C copies unselected cells between the selected cells empty")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testCopySelectedCellsKeepsTheColumns(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> valueColumn = tableType.createColumn("Column", "V");
+            Control table = createShownTable(tableType, stringColumn, valueColumn);
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+            extendedTable.getSelectionModel().setCellSelectionEnabled(true);
+            extendedTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            tableType.select(table, 0, stringColumn);
+            tableType.select(table, 1, valueColumn);
+
+            pressShortcut(table, KeyCode.C);
+
+            assertEquals("1\t\n\tV", Clipboard.getSystemClipboard().getString());
+        });
+    }
+
+    @DisplayName("SHORTCUT + C copies the selected rows with tab separated columns")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testCopySelectedRows(TableType tableType) {
+        runOnFxThread(() -> {
+            Control table = createShownTable(tableType, tableType.createStringColumn(),
+                    tableType.createColumn("Column", "V"));
+            selectRows(table, 0, 1);
+
+            pressShortcut(table, KeyCode.C);
+
+            assertEquals("1\tV\n2\tV", Clipboard.getSystemClipboard().getString());
+        });
+    }
+
+    @DisplayName("SHORTCUT + C copies a single cell as it is, even when its text is empty")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testCopySingleCellAsItIs(TableType tableType) {
+        runOnFxThread(() -> {
+            Control table = createShownTable(tableType, List.of(new Row("c\nd", "A", null), new Row("", "B", null)),
+                    tableType.createStringColumn());
+
+            selectRows(table, 0);
+            pressShortcut(table, KeyCode.C);
+            assertEquals("c\nd", Clipboard.getSystemClipboard().getString());
+
+            selectRows(table, 1);
+            pressShortcut(table, KeyCode.C);
+            assertEquals("", Clipboard.getSystemClipboard().getString());
+        });
+    }
 
     @DisplayName("SHIFT + TAB while editing the first cell edits the last cell, which is scrolled into view")
     @ParameterizedTest
@@ -193,5 +289,16 @@ class CellNavigationTest extends JavaFxTest {
 
     private static void pressKey(Node target, KeyCode code, boolean shift) {
         Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, false, false, false));
+    }
+
+    private static void pressShortcut(Node target, KeyCode code) {
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, true, false, false));
+    }
+
+    private static void selectRows(Control table, int... rows) {
+        TableSelectionModel<?> selectionModel = ((ExtendedTable<?>) table).getSelectionModel();
+        selectionModel.setSelectionMode(SelectionMode.MULTIPLE);
+        selectionModel.clearSelection();
+        selectionModel.selectIndices(-1, rows);
     }
 }

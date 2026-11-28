@@ -257,6 +257,7 @@ public final class TableSampler {
 
         MenuButton options = new MenuButton("Options", null, createToggle("Editable", tableView.editableProperty()),
                 createToggle("Validation", tableView.validationEnabledProperty()),
+                createToggle("Cell selection", tableView.getSelectionModel().cellSelectionEnabledProperty()),
                 createFixedCellSizeToggle(tableView.fixedCellSizeProperty()));
         tableView.getHeaderButtons().addAll(options,
                 createSpinner("Fixed columns", tableView.fixedColumnCountProperty(), tableView.getColumns().size()),
@@ -422,6 +423,7 @@ public final class TableSampler {
         MenuButton options = new MenuButton("Options", null, createToggle("Editable", treeTableView.editableProperty()),
                 createToggle("Validation", treeTableView.validationEnabledProperty()),
                 createToggle("Tree lines", treeTableView.showTreeLinesProperty()),
+                createToggle("Cell selection", treeTableView.getSelectionModel().cellSelectionEnabledProperty()),
                 createFixedCellSizeToggle(treeTableView.fixedCellSizeProperty()));
         treeTableView.getHeaderButtons().addAll(options,
                 createSpinner("Fixed columns", treeTableView.fixedColumnCountProperty(),
