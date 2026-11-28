@@ -26,7 +26,7 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
     protected CheckBox createCheckBox() {
         CheckBox checkBoxNode = new CheckBox();
         checkBoxNode.setFocusTraversable(false);
-        selectOnPress(checkBoxNode);
+        passClicksToCell(checkBoxNode);
         checkBoxNode.selectedProperty().addListener(_ -> startAndCommitEdit(checkBoxNode));
         // SPACE fires the focused CheckBox already.
         checkBoxNode.addEventHandler(KeyEvent.KEY_PRESSED, event -> {

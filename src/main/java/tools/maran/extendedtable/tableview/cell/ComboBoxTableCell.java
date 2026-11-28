@@ -78,7 +78,7 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
             }
         });
 
-        selectOnPress(cbx);
+        passClicksToCell(cbx);
 
         return cbx;
     }

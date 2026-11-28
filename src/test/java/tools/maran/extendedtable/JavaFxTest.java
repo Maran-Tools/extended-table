@@ -33,16 +33,32 @@ public abstract class JavaFxTest {
 
     private static boolean toolkitStarted;
 
-    /// Clicks the center of the given node with the primary mouse button, pressed and released.
+    /// Clicks the center of the given node with the primary mouse button.
     ///
     /// @param node
     ///         the node to click
     protected static void click(Node node) {
+        click(node, MouseButton.PRIMARY, false);
+    }
+
+    /// Clicks the center of the given node with the given mouse button: pressed, released and clicked.
+    ///
+    /// @param node
+    ///         the node to click
+    /// @param button
+    ///         the mouse button to click with
+    /// @param shortcutDown
+    ///         whether the shortcut key is held down
+    protected static void click(Node node, MouseButton button, boolean shortcutDown) {
         Point2D center = node.localToScene(node.getLayoutBounds().getWidth() / 2, node.getLayoutBounds().getHeight() / 2);
-        for (EventType<MouseEvent> type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+        for (EventType<MouseEvent> type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED,
+                MouseEvent.MOUSE_CLICKED)) {
+            boolean down = type == MouseEvent.MOUSE_PRESSED;
+            // The shortcut is CONTROL or META, depending on the platform.
             Event.fireEvent(node, new MouseEvent(type, center.getX(), center.getY(), center.getX(), center.getY(),
-                    MouseButton.PRIMARY, 1, false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false,
-                    true, false, true, null));
+                    button, 1, false, shortcutDown, false, shortcutDown, down && button == MouseButton.PRIMARY,
+                    down && button == MouseButton.MIDDLE, down && button == MouseButton.SECONDARY, false,
+                    down && button == MouseButton.SECONDARY, true, null));
         }
     }
 

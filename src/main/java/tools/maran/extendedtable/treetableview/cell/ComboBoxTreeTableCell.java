@@ -78,7 +78,7 @@ public class ComboBoxTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T> {
             }
         });
 
-        selectOnPress(cbx);
+        passClicksToCell(cbx);
 
         return cbx;
     }

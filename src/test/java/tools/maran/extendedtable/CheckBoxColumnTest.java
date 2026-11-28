@@ -2,6 +2,7 @@ package tools.maran.extendedtable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -15,6 +16,9 @@ import javafx.scene.control.Labeled;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TableSelectionModel;
+import javafx.scene.control.TextField;
+import javafx.scene.input.MouseButton;
+import javafx.scene.layout.VBox;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -45,26 +49,37 @@ class CheckBoxColumnTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("Clicking the checkbox of a cell focuses the table, also when it is not toggled")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testClickingTheCheckBoxFocusesTheTable(TableType tableType) {
+        runOnFxThread(() -> {
+            Control table = tableType.createTable(List.of(tableType.createCheckBoxColumn()),
+                    List.of(new Row("false", "A", null)));
+            tableType.setEditable(table, true);
+            TextField textField = new TextField();
+            showInStage(new VBox(textField, table), 400, 300);
+            textField.requestFocus();
+
+            click(getCheckBox(table, 0), MouseButton.PRIMARY, true);
+
+            assertSame(table, table.getScene().getFocusOwner());
+        });
+    }
+
     @DisplayName("Clicking the checkbox of a cell selects only its row, like a click on the cell")
     @ParameterizedTest
     @EnumSource(TableType.class)
     void testClickingTheCheckBoxSelectsOnlyItsRow(TableType tableType) {
         runOnFxThread(() -> {
             Row rowC = new Row("false", "C", null);
-            Control table = tableType.createTable(List.of(tableType.createCheckBoxColumn()),
-                    List.of(new Row("false", "A", null), new Row("false", "B", null), rowC));
-            tableType.setEditable(table, true);
-            showInStage(table, 400, 300);
+            Control table = showEditableTable(tableType, rowC);
             TableSelectionModel<?> selectionModel = ((ExtendedTable<?>) table).getSelectionModel();
-            selectionModel.setSelectionMode(SelectionMode.MULTIPLE);
             // Row 2 is already selected, which JavaFX only reduces to the clicked row on the release.
             selectionModel.select(0);
             selectionModel.select(2);
 
-            CheckBox checkBox = (CheckBox) table.lookupAll(".check-box").stream()
-                    .filter(node -> node.getParent() instanceof IndexedCell<?> cell && cell.getIndex() == 2)
-                    .findFirst().orElseThrow();
-            click(checkBox);
+            click(getCheckBox(table, 2));
 
             assertEquals(List.of(2), selectionModel.getSelectedIndices());
             assertEquals("true", rowC.first());
@@ -115,5 +130,53 @@ class CheckBoxColumnTest extends JavaFxTest {
             assertFalse(checkBox.isSelected());
             assertFalse(checkBox.isIndeterminate());
         });
+    }
+
+    @DisplayName("Right clicking the checkbox of a selected cell keeps the selection")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testRightClickingTheCheckBoxKeepsTheSelection(TableType tableType) {
+        runOnFxThread(() -> {
+            Control table = showEditableTable(tableType, new Row("false", "C", null));
+            TableSelectionModel<?> selectionModel = ((ExtendedTable<?>) table).getSelectionModel();
+            selectionModel.select(0);
+            selectionModel.select(2);
+
+            click(getCheckBox(table, 2), MouseButton.SECONDARY, false);
+
+            assertEquals(List.of(0, 2), selectionModel.getSelectedIndices());
+        });
+    }
+
+    @DisplayName("Clicking the checkbox of a cell with the shortcut adds its row to the selection without toggling it")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testShortcutClickingTheCheckBoxAddsItsRowToTheSelection(TableType tableType) {
+        runOnFxThread(() -> {
+            Row rowC = new Row("false", "C", null);
+            Control table = showEditableTable(tableType, rowC);
+            TableSelectionModel<?> selectionModel = ((ExtendedTable<?>) table).getSelectionModel();
+            selectionModel.select(0);
+
+            click(getCheckBox(table, 2), MouseButton.PRIMARY, true);
+
+            assertEquals(List.of(0, 2), selectionModel.getSelectedIndices());
+            assertEquals("false", rowC.first());
+        });
+    }
+
+    private static CheckBox getCheckBox(Control table, int index) {
+        return (CheckBox) table.lookupAll(".check-box").stream()
+                .filter(node -> node.getParent() instanceof IndexedCell<?> cell && cell.getIndex() == index)
+                .findFirst().orElseThrow();
+    }
+
+    private static Control showEditableTable(TableType tableType, Row lastRow) {
+        Control table = tableType.createTable(List.of(tableType.createCheckBoxColumn()),
+                List.of(new Row("false", "A", null), new Row("false", "B", null), lastRow));
+        tableType.setEditable(table, true);
+        showInStage(table, 400, 300);
+        ((ExtendedTable<?>) table).getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        return table;
     }
 }

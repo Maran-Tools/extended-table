@@ -5,6 +5,7 @@ import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.css.StyleOrigin;
 import javafx.css.StyleableProperty;
+import javafx.event.Event;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Skin;
@@ -119,16 +120,6 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
         updateInvalidPseudoclass(isValid);
     }
 
-    /// Selects only this cell when the given control is pressed, which consumes the press, so a click on the control
-    /// selects this cell like a click elsewhere on it.
-    ///
-    /// @param control
-    ///         the control shown in this cell
-    protected final void selectOnPress(Node control) {
-        control.addEventFilter(MouseEvent.MOUSE_PRESSED,
-                _ -> getTableView().getSelectionModel().clearAndSelect(getIndex(), getTableColumn()));
-    }
-
     @Override
     protected Skin<?> createDefaultSkin() {
         return new ExtendedTableCellSkin<>(this);
@@ -150,6 +141,16 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
     /// @return the valid flag
     protected final boolean isValid() {
         return !getPseudoClassStates().contains(INVALID_PSEUDOCLASS);
+    }
+
+    /// Passes mouse presses and releases on the given control, which consumes them, to this cell, so a click on the
+    /// control selects and focuses like a click elsewhere on the cell.
+    ///
+    /// @param control
+    ///         the control shown in this cell
+    protected final void passClicksToCell(Node control) {
+        control.addEventFilter(MouseEvent.MOUSE_PRESSED, this::passToCell);
+        control.addEventFilter(MouseEvent.MOUSE_RELEASED, this::passToCell);
     }
 
     /// Updates the [#INVALID_PSEUDOCLASS] state with the provided valid flag.
@@ -174,6 +175,10 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
     private boolean isEverythingEditable() {
         return isEditable() && getTableColumn().isEditable() && getTableRow().isEditable()
                 && getTableView().isEditable();
+    }
+
+    private void passToCell(MouseEvent event) {
+        Event.fireEvent(this, event.copyFor(this, this));
     }
 
     private void requestFocusBackToTable(Node focusOwner) {
