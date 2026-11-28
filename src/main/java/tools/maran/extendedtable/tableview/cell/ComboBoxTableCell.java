@@ -96,6 +96,21 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
     }
 
     @Override
+    public void startEdit() {
+        // Showing the popup starts the edit as well.
+        if (isEditing()) {
+            return;
+        }
+
+        super.startEdit();
+
+        if (isEditing()) {
+            comboBox.requestFocus();
+            comboBox.show();
+        }
+    }
+
+    @Override
     protected void updateItem(T item, boolean empty) {
         super.updateItem(item, empty);
 

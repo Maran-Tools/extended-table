@@ -2,6 +2,7 @@ package tools.maran.extendedtable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -15,6 +16,7 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.SelectionMode;
@@ -253,7 +255,32 @@ class CellNavigationTest extends JavaFxTest {
             assertEquals(99, extendedTable.getFocusModel().getFocusedIndex());
             assertSame(lastColumn, extendedTable.getFocusedColumn());
             assertTrue(extendedTable.isEditing());
-            assertTrue(table.getScene().getFocusOwner() instanceof TextField);
+            assertInstanceOf(TextField.class, table.getScene().getFocusOwner());
+        });
+    }
+
+    @DisplayName("TAB into a ComboBox cell shows its popup, TAB out of it hides the popup again")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTabIntoAComboBoxCellShowsItsPopup(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            Control table = createShownTable(tableType, stringColumn,
+                    tableType.createComboBoxColumn(List.of("A", "B")));
+            ComboBox<?> comboBox = (ComboBox<?>) table.lookupAll(".combo-box").stream()
+                    .filter(node -> node.getParent() instanceof IndexedCell<?> cell && cell.getIndex() == 0)
+                    .findFirst().orElseThrow();
+
+            tableType.edit(table, 0, stringColumn);
+            pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);
+
+            assertTrue(comboBox.isShowing());
+            assertSame(comboBox, table.getScene().getFocusOwner());
+
+            pressKey(comboBox, KeyCode.TAB, false);
+
+            assertFalse(comboBox.isShowing());
+            assertInstanceOf(TextField.class, table.getScene().getFocusOwner());
         });
     }
 
@@ -280,29 +307,6 @@ class CellNavigationTest extends JavaFxTest {
         });
     }
 
-    @DisplayName("TAB while editing only focuses the CheckBox, which ENTER then toggles")
-    @ParameterizedTest
-    @EnumSource(TableType.class)
-    void testTabWhileEditingFocusesTheCheckBox(TableType tableType) {
-        runOnFxThread(() -> {
-            Row row = new Row("false", "A", null);
-            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
-            TableColumnBase<?, ?> checkBoxColumn = tableType.createCheckBoxColumn();
-            Control table = createShownTable(tableType, List.of(row), stringColumn, checkBoxColumn);
-
-            tableType.edit(table, 0, stringColumn);
-            pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);
-
-            assertEquals("false", row.first());
-            assertTrue(table.getScene().getFocusOwner() instanceof CheckBox);
-
-            pressKey(table.getScene().getFocusOwner(), KeyCode.ENTER, false);
-
-            assertEquals("true", row.first());
-            assertFalse(((ExtendedTable<?>) table).isEditing());
-        });
-    }
-
     @DisplayName("TAB while editing commits the text and edits the next cell")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -321,7 +325,7 @@ class CellNavigationTest extends JavaFxTest {
             assertEquals("x", row.first());
             assertSame(secondColumn, ((ExtendedTable<?>) table).getFocusedColumn());
             assertTrue(((ExtendedTable<?>) table).isEditing());
-            assertTrue(table.getScene().getFocusOwner() instanceof TextField);
+            assertInstanceOf(TextField.class, table.getScene().getFocusOwner());
         });
     }
 
@@ -345,7 +349,30 @@ class CellNavigationTest extends JavaFxTest {
 
             assertSame(secondColumn, ((ExtendedTable<?>) table).getFocusedColumn());
             assertEquals(0, ((ExtendedTable<?>) table).getFocusModel().getFocusedIndex());
-            assertTrue(table.getScene().getFocusOwner() instanceof TextField);
+            assertInstanceOf(TextField.class, table.getScene().getFocusOwner());
+        });
+    }
+
+    @DisplayName("TAB while editing only focuses the CheckBox, which ENTER then toggles")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTabWhileEditingFocusesTheCheckBox(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("false", "A", null);
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> checkBoxColumn = tableType.createCheckBoxColumn();
+            Control table = createShownTable(tableType, List.of(row), stringColumn, checkBoxColumn);
+
+            tableType.edit(table, 0, stringColumn);
+            pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);
+
+            assertEquals("false", row.first());
+            assertInstanceOf(CheckBox.class, table.getScene().getFocusOwner());
+
+            pressKey(table.getScene().getFocusOwner(), KeyCode.ENTER, false);
+
+            assertEquals("true", row.first());
+            assertFalse(((ExtendedTable<?>) table).isEditing());
         });
     }
 
@@ -367,7 +394,7 @@ class CellNavigationTest extends JavaFxTest {
             Node textField = table.getScene().getFocusOwner();
             Bounds textFieldBounds = textField.localToScene(textField.getLayoutBounds());
             Bounds tableBounds = table.localToScene(table.getLayoutBounds());
-            assertTrue(textField instanceof TextField);
+            assertInstanceOf(TextField.class, textField);
             assertTrue(textFieldBounds.getMaxX() <= tableBounds.getMaxX(), "The text field should be fully visible");
             assertTrue(textFieldBounds.getMinX() > tableBounds.getMinX(),
                     "The table should only scroll as much as needed");
@@ -391,7 +418,7 @@ class CellNavigationTest extends JavaFxTest {
             assertEquals(0, extendedTable.getFocusModel().getFocusedIndex());
             assertSame(firstColumn, extendedTable.getFocusedColumn());
             assertTrue(extendedTable.isEditing());
-            assertTrue(table.getScene().getFocusOwner() instanceof TextField);
+            assertInstanceOf(TextField.class, table.getScene().getFocusOwner());
         });
     }
 
@@ -449,6 +476,25 @@ class CellNavigationTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("Typing a character edits the focused cell and replaces its text, without a commit")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTypingEditsTheFocusedCell(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("1", "A", null);
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            Control table = createShownTable(tableType, List.of(row), stringColumn);
+            tableType.select(table, 0, stringColumn);
+
+            typeKey(table, "x");
+
+            TextField textField = (TextField) table.getScene().getFocusOwner();
+            assertEquals("x", textField.getText());
+            assertEquals(1, textField.getCaretPosition());
+            assertEquals("1", row.first());
+        });
+    }
+
     @DisplayName("Typing edits the focused cell, which is scrolled into view, also when it was scrolled away")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -474,25 +520,6 @@ class CellNavigationTest extends JavaFxTest {
 
             assertTrue(extendedTable.isEditing());
             assertEquals("x", ((TextField) table.getScene().getFocusOwner()).getText());
-        });
-    }
-
-    @DisplayName("Typing a character edits the focused cell and replaces its text, without a commit")
-    @ParameterizedTest
-    @EnumSource(TableType.class)
-    void testTypingEditsTheFocusedCell(TableType tableType) {
-        runOnFxThread(() -> {
-            Row row = new Row("1", "A", null);
-            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
-            Control table = createShownTable(tableType, List.of(row), stringColumn);
-            tableType.select(table, 0, stringColumn);
-
-            typeKey(table, "x");
-
-            TextField textField = (TextField) table.getScene().getFocusOwner();
-            assertEquals("x", textField.getText());
-            assertEquals(1, textField.getCaretPosition());
-            assertEquals("1", row.first());
         });
     }
 
