@@ -24,12 +24,11 @@ import javafx.scene.control.Skin;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TableView;
-import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.util.Pair;
 
 import tools.maran.extendedtable.filter.FilterableColumn;
 import tools.maran.extendedtable.filter.TableFilter;
+import tools.maran.extendedtable.table.common.CellKeyboard;
 import tools.maran.extendedtable.table.common.CommitEvent;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
@@ -90,6 +89,8 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     private final WeakListChangeListener<S> weakSetItemsListener = new WeakListChangeListener<>(setItemsListener);
     private ObservableList<S> setItems;
 
+    private final CellKeyboard<S> cellKeyboard = new CellKeyboard<>(this, () -> getItems().size());
+
     // The number of columns that should be fixed starting from the first column.
     private IntegerProperty fixedColumnCount;
     // Provides the cell size of a row (item). Ignored when a fixed cell size is set.
@@ -123,7 +124,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
         itemsInvalidated();
         addEventFilter(ExtendedTable.commitEvent(), this::onCommit);
 
-        addEventFilter(KeyEvent.KEY_PRESSED, this::traverseToNextCell);
+        addEventFilter(KeyEvent.KEY_PRESSED, cellKeyboard::handle);
     }
 
     /// Creates a new [ExtendedTableView] instance.
@@ -167,6 +168,11 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     }
 
     @Override
+    public void edit(int row, TableColumnBase<S, ?> column) {
+        edit(row, (TableColumn<S, ?>) column);
+    }
+
+    @Override
     public BooleanProperty editingProperty() {
         if (editing == null) {
             editing = new SimpleBooleanProperty(this, "editing", false);
@@ -191,6 +197,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     /// from the first column.
     ///
     /// @return the fixed column count property
+    @Override
     public final IntegerProperty fixedColumnCountProperty() {
         if (fixedColumnCount == null) {
             fixedColumnCount = new SimpleIntegerProperty(this, "fixedColumnCount", 0);
@@ -213,8 +220,14 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     /// Returns the fixed column count.
     ///
     /// @return the fixed column count
+    @Override
     public final int getFixedColumnCount() {
         return fixedColumnCount == null ? 0 : fixedColumnCountProperty().get();
+    }
+
+    @Override
+    public TableColumnBase<S, ?> getFocusedColumn() {
+        return getFocusModel().getFocusedCell().getTableColumn();
     }
 
     @Override
@@ -345,6 +358,16 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
         tableFilter.restoreBackingItems();
     }
 
+    @Override
+    public void scrollIntoView(int index) {
+        getProperties().put(ExtendedTableSkin.SCROLL_INTO_VIEW, index);
+    }
+
+    @Override
+    public void scrollToColumn(TableColumnBase<S, ?> column) {
+        scrollToColumn((TableColumn<S, ?>) column);
+    }
+
     /// Revalidates all items if the validation is enabled.
     public void revalidate() {
         if (tableValidator != null) {
@@ -370,6 +393,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     ///
     /// @param count
     ///         the fixed column count
+    @Override
     public final void setFixedColumnCount(int count) {
         fixedColumnCountProperty().set(count);
     }
@@ -445,45 +469,6 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     @Override
     protected Skin<?> createDefaultSkin() {
         return new ExtendedTableViewSkin<>(this);
-    }
-
-    /// Finds the previous or next cell to select/edit.
-    /// In case we reach the last cell and want to select the next, we return the first column.
-    ///
-    /// @param visibleLeafColumns
-    ///         all visible and editable leaf columns
-    /// @param forward
-    ///         true if we want to move forward (right); false otherwise (left)
-    /// @return the next table column
-    private Pair<TableColumn<S, ?>, Integer> findNextTablePosition(List<TableColumn<S, ?>> visibleLeafColumns,
-            boolean forward) {
-        TableColumn<S, ?> currentColumn = getFocusModel().getFocusedCell().getTableColumn();
-        int nextColumnIndex = visibleLeafColumns.indexOf(currentColumn);
-        int nextRowIndex = getSelectionModel().getSelectedIndex();
-
-        if (forward) {
-            nextColumnIndex++;
-            if (nextColumnIndex > visibleLeafColumns.size() - 1) {
-                nextColumnIndex = 0;
-                nextRowIndex++;
-
-                if (nextRowIndex == getItems().size()) {
-                    nextRowIndex = 0;
-                }
-            }
-        } else {
-            nextColumnIndex--;
-            if (nextColumnIndex < 0) {
-                nextColumnIndex = visibleLeafColumns.size() - 1;
-                nextRowIndex--;
-
-                if (nextRowIndex == -1) {
-                    nextRowIndex = getItems().size() - 1;
-                }
-            }
-        }
-
-        return new Pair<>(visibleLeafColumns.get(nextColumnIndex), nextRowIndex);
     }
 
     private List<S> getItemsOrEmpty() {
@@ -567,55 +552,6 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     /// Request the cells to refresh themselves.
     private void refreshCells() {
         getProperties().put(ExtendedTableSkin.REFRESH, true);
-    }
-
-    private void traverseToNextCell(KeyEvent event) {
-        if (event.getCode() != KeyCode.TAB) {
-            return;
-        }
-
-        List<TableColumn<S, ?>> visibleLeafColumns = getVisibleLeafColumns().stream()
-                .filter(TableColumnBase::isEditable).toList();
-
-        // There is no column that supports editing.
-        if (visibleLeafColumns.isEmpty()) {
-            return;
-        }
-
-        TableColumn<S, ?> currentColumn = getFocusModel().getFocusedCell().getTableColumn();
-        if (currentColumn == null) {
-            return;
-        }
-
-        boolean wasEditing = isEditing();
-        boolean isForward = !event.isShiftDown();
-
-        // Bounds the search when no cell can be edited.
-        int remainingCells = getItems().size() * visibleLeafColumns.size();
-        boolean isDone;
-        Pair<TableColumn<S, ?>, Integer> tablePair;
-        do {
-            tablePair = findNextTablePosition(visibleLeafColumns, isForward);
-
-            TableColumn<S, ?> nextColumn = tablePair.getKey();
-            int nextRow = tablePair.getValue();
-
-            // Flush any editing cell to commit or cancel his value by changing the focus and selection.
-            getSelectionModel().focus(nextRow);
-            getSelectionModel().select(nextRow, nextColumn);
-
-            if (wasEditing) {
-                edit(nextRow, nextColumn);
-
-                isDone = isEditing();
-            } else {
-                isDone = true;
-            }
-        } while (!isDone && --remainingCells > 0);
-
-        TableColumn<S, ?> nextColumn = tablePair.getKey();
-        scrollToColumn(nextColumn);
-        event.consume();
     }
 
     private ReadOnlyBooleanWrapper validPropertyImpl() {

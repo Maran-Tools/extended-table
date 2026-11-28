@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.Comparator;
 
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.ObservableList;
@@ -11,6 +12,8 @@ import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.control.TableColumnBase;
+import javafx.scene.control.TableFocusModel;
+import javafx.scene.control.TableSelectionModel;
 
 import tools.maran.extendedtable.filter.FilterableColumn;
 
@@ -40,6 +43,14 @@ public interface ExtendedTable<S> {
         return (EventType<CommitEvent<S>>) COMMIT_EVENT;
     }
 
+    /// Edits the cell at the given row and column, if possible.
+    ///
+    /// @param row
+    ///         the row index
+    /// @param column
+    ///         the column, which must be a column of this table
+    void edit(int row, TableColumnBase<S, ?> column);
+
     /// Returns the editing property.
     ///
     /// @return the editing property
@@ -59,10 +70,10 @@ public interface ExtendedTable<S> {
     ///         when a filtered item is not inside the backing items
     void filter(FilterableColumn<S> column, Collection<S> filteredItems);
 
-    /// Returns the comparator the items are sorted by, or null when they are not sorted.
+    /// Returns the property with the number of columns, from the first one, which stay fixed while scrolled.
     ///
-    /// @return the comparator the items are sorted by, may be null
-    Comparator<S> getComparator();
+    /// @return the fixed column count property
+    IntegerProperty fixedColumnCountProperty();
 
     /// Returns the backing items [ObservableList]. The last items set via [#setItems(ObservableList)] are
     /// considered the 'backing' items.
@@ -78,10 +89,30 @@ public interface ExtendedTable<S> {
     /// @return the [TableColumnBase]s
     ObservableList<? extends TableColumnBase<S, ?>> getColumns();
 
+    /// Returns the comparator the items are sorted by, or null when they are not sorted.
+    ///
+    /// @return the comparator the items are sorted by, may be null
+    Comparator<S> getComparator();
+
     /// Returns the fixed cell size of this table.
     ///
     /// @return the fixed cell size, or a value of 0 or smaller when no fixed cell size is used
     double getFixedCellSize();
+
+    /// Returns the number of columns, from the first one, which stay fixed while scrolled.
+    ///
+    /// @return the fixed column count
+    int getFixedColumnCount();
+
+    /// Returns the focus model of this table.
+    ///
+    /// @return the focus model
+    TableFocusModel<S, ?> getFocusModel();
+
+    /// Returns the column of the focused cell.
+    ///
+    /// @return the column of the focused cell, or null when only a row or nothing is focused
+    TableColumnBase<S, ?> getFocusedColumn();
 
     /// Returns a list of all buttons that should be shown in the table header.
     ///
@@ -98,6 +129,11 @@ public interface ExtendedTable<S> {
     ///
     /// @return the current underlying data model
     ObservableList<S> getItems();
+
+    /// Returns the selection model of this table.
+    ///
+    /// @return the selection model
+    TableSelectionModel<S> getSelectionModel();
 
     /// Returns the visible leaf columns of this table.
     ///
@@ -155,11 +191,29 @@ public interface ExtendedTable<S> {
     /// Restores the underlying data model (backing items) which was last set via [#setItems(ObservableList)].
     void restoreBackingItems();
 
+    /// Scrolls as little as possible, so that the row at the given index is fully visible.
+    ///
+    /// @param index
+    ///         the row index
+    void scrollIntoView(int index);
+
+    /// Scrolls horizontally, so that the given column is visible.
+    ///
+    /// @param column
+    ///         the column, which must be a column of this table
+    void scrollToColumn(TableColumnBase<S, ?> column);
+
     /// Sets, whether the table is currently considered to be in editing mode.
     ///
     /// @param isEditing
     ///         true, when the table is currently considered to be in editing mode
     void setEditing(boolean isEditing);
+
+    /// Sets the number of columns, from the first one, which stay fixed while scrolled.
+    ///
+    /// @param count
+    ///         the fixed column count
+    void setFixedColumnCount(int count);
 
     /// Sets the header text.
     ///

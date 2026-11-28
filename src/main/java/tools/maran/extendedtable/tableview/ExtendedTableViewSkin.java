@@ -49,6 +49,7 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
         properties.remove(AUTOSIZE_COLUMNS);
         properties.remove(REFRESH);
         properties.remove(REFRESH_COLUMN);
+        properties.remove(SCROLL_INTO_VIEW);
         properties.addListener(propertiesMapListener);
     }
 
@@ -185,6 +186,12 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
         // So they will receive this event, and we remove it here once and for all.
         if (REFRESH_COLUMN.equals(change.getKey())) {
             getSkinnable().getProperties().remove(REFRESH_COLUMN);
+        }
+        if (SCROLL_INTO_VIEW.equals(change.getKey())) {
+            getSkinnable().getProperties().remove(SCROLL_INTO_VIEW);
+
+            int index = (int) change.getValueAdded();
+            getExtendedVirtualFlow().scrollIntoView(index);
         }
     }
 

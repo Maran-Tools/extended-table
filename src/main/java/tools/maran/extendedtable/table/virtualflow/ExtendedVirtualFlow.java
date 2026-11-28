@@ -60,4 +60,17 @@ public class ExtendedVirtualFlow<S extends IndexedCell<?>> extends VirtualFlow<S
         }
         hbar.setValue(Math.clamp(newPos, 0, hbar.getMax()));
     }
+
+    /// Scrolls as little as possible, so that the cell at the given index is fully visible and exists right away.
+    /// Only lays out when the scroll could not create the cell, e.g. for a far away index.
+    ///
+    /// @param index
+    ///         the index of the cell
+    public void scrollIntoView(int index) {
+        scrollTo(index);
+
+        if (getVisibleCell(index) == null) {
+            layout();
+        }
+    }
 }

@@ -33,12 +33,11 @@ import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeItem.TreeModificationEvent;
 import javafx.scene.control.TreeTableColumn;
 import javafx.scene.control.TreeTableView;
-import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.util.Pair;
 
 import tools.maran.extendedtable.filter.FilterableColumn;
 import tools.maran.extendedtable.filter.TableFilter;
+import tools.maran.extendedtable.table.common.CellKeyboard;
 import tools.maran.extendedtable.table.common.CommitEvent;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
@@ -89,6 +88,8 @@ import tools.maran.extendedtable.treetableview.row.ExtendedTreeTableRow;
 public class ExtendedTreeTableView<S> extends TreeTableView<S> implements ExtendedTable<TreeItem<S>> {
 
     private final TableFilter<TreeItem<S>> tableFilter = new TableFilter<>(this, this::getCurrentItems);
+
+    private final CellKeyboard<TreeItem<S>> cellKeyboard = new CellKeyboard<>(this, this::getExpandedItemCount);
 
     private final ListChangeListener<TreeItem<S>> childrenListener = tableFilter::itemsChanged;
     private final WeakListChangeListener<TreeItem<S>> weakChildrenListener = new WeakListChangeListener<>(
@@ -151,7 +152,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
 
         addEventFilter(ExtendedTable.commitEvent(), this::onCommit);
 
-        addEventFilter(KeyEvent.KEY_PRESSED, this::traverseToNextCell);
+        addEventFilter(KeyEvent.KEY_PRESSED, cellKeyboard::handle);
     }
 
     /// Creates a new [ExtendedTreeTableView] instance.
@@ -195,6 +196,11 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     }
 
     @Override
+    public void edit(int row, TableColumnBase<TreeItem<S>, ?> column) {
+        edit(row, (TreeTableColumn<S, ?>) column);
+    }
+
+    @Override
     public BooleanProperty editingProperty() {
         if (editing == null) {
             editing = new SimpleBooleanProperty(this, "editing", false);
@@ -219,6 +225,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     /// from the first column.
     ///
     /// @return the fixed column count property
+    @Override
     public final IntegerProperty fixedColumnCountProperty() {
         if (fixedColumnCount == null) {
             fixedColumnCount = new SimpleIntegerProperty(this, "fixedColumnCount", 0);
@@ -248,8 +255,14 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     /// Returns the fixed column count.
     ///
     /// @return the fixed column count
+    @Override
     public final int getFixedColumnCount() {
         return fixedColumnCount == null ? 0 : fixedColumnCountProperty().get();
+    }
+
+    @Override
+    public TableColumnBase<TreeItem<S>, ?> getFocusedColumn() {
+        return getFocusModel().getFocusedCell().getTableColumn();
     }
 
     @Override
@@ -407,6 +420,16 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
         tableFilter.restoreBackingItems();
     }
 
+    @Override
+    public void scrollIntoView(int index) {
+        getProperties().put(ExtendedTableSkin.SCROLL_INTO_VIEW, index);
+    }
+
+    @Override
+    public void scrollToColumn(TableColumnBase<TreeItem<S>, ?> column) {
+        scrollToColumn((TreeTableColumn<S, ?>) column);
+    }
+
     /// Revalidates all items if the validation is enabled.
     public void revalidate() {
         if (tableValidator != null) {
@@ -441,6 +464,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     ///
     /// @param count
     ///         the fixed column count
+    @Override
     public final void setFixedColumnCount(int count) {
         fixedColumnCountProperty().set(count);
     }
@@ -568,45 +592,6 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
         }
     }
 
-    /// Finds the previous or next cell to select/edit.
-    /// In case we reach the last cell and want to select the next, we return the first column.
-    ///
-    /// @param visibleLeafColumns
-    ///         all visible and editable leaf columns
-    /// @param forward
-    ///         true if we want to move forward (right); false otherwise (left)
-    /// @return the next table column
-    private Pair<TreeTableColumn<S, ?>, Integer> findNextTablePosition(List<TreeTableColumn<S, ?>> visibleLeafColumns,
-            boolean forward) {
-        TreeTableColumn<S, ?> currentColumn = getFocusModel().getFocusedCell().getTableColumn();
-        int nextColumnIndex = visibleLeafColumns.indexOf(currentColumn);
-        int nextRowIndex = getSelectionModel().getSelectedIndex();
-
-        if (forward) {
-            nextColumnIndex++;
-            if (nextColumnIndex > visibleLeafColumns.size() - 1) {
-                nextColumnIndex = 0;
-                nextRowIndex++;
-
-                if (nextRowIndex == getExpandedItemCount()) {
-                    nextRowIndex = 0;
-                }
-            }
-        } else {
-            nextColumnIndex--;
-            if (nextColumnIndex < 0) {
-                nextColumnIndex = visibleLeafColumns.size() - 1;
-                nextRowIndex--;
-
-                if (nextRowIndex == -1) {
-                    nextRowIndex = getExpandedItemCount() - 1;
-                }
-            }
-        }
-
-        return new Pair<>(visibleLeafColumns.get(nextColumnIndex), nextRowIndex);
-    }
-
     private ObservableList<TreeItem<S>> getCurrentItems() {
         return getRoot() == null ? null : getRoot().getChildren();
     }
@@ -674,55 +659,6 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
         if (!itemsProperty().isBound()) {
             itemsProperty().set(items);
         }
-    }
-
-    private void traverseToNextCell(KeyEvent event) {
-        if (event.getCode() != KeyCode.TAB) {
-            return;
-        }
-
-        List<TreeTableColumn<S, ?>> visibleLeafColumns = getVisibleLeafColumns().stream()
-                .filter(TableColumnBase::isEditable).toList();
-
-        // There is no column that supports editing.
-        if (visibleLeafColumns.isEmpty()) {
-            return;
-        }
-
-        TreeTableColumn<S, ?> currentColumn = getFocusModel().getFocusedCell().getTableColumn();
-        if (currentColumn == null) {
-            return;
-        }
-
-        boolean wasEditing = isEditing();
-        boolean isForward = !event.isShiftDown();
-
-        // Bounds the search when no cell can be edited.
-        int remainingCells = getExpandedItemCount() * visibleLeafColumns.size();
-        boolean isDone;
-        Pair<TreeTableColumn<S, ?>, Integer> tablePair;
-        do {
-            tablePair = findNextTablePosition(visibleLeafColumns, isForward);
-
-            TreeTableColumn<S, ?> nextColumn = tablePair.getKey();
-            int nextRow = tablePair.getValue();
-
-            // Flush any editing cell to commit or cancel his value by changing the focus and selection.
-            getSelectionModel().focus(nextRow);
-            getSelectionModel().select(nextRow, nextColumn);
-
-            if (wasEditing) {
-                edit(nextRow, nextColumn);
-
-                isDone = isEditing();
-            } else {
-                isDone = true;
-            }
-        } while (!isDone && --remainingCells > 0);
-
-        TreeTableColumn<S, ?> nextColumn = tablePair.getKey();
-        scrollToColumn(nextColumn);
-        event.consume();
     }
 
     private ReadOnlyBooleanWrapper validPropertyImpl() {

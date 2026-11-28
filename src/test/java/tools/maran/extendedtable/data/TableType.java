@@ -97,8 +97,11 @@ public enum TableType {
         }
 
         @Override
-        public void setFixedColumnCount(Control table, int count) {
-            ((ExtendedTableView<?>) table).setFixedColumnCount(count);
+        public TableColumnBase<?, ?> createStringColumn() {
+            StringTableColumn<Row> column = new StringTableColumn<>();
+            column.setReadFunction(Row::first);
+            column.setWriteFunction(Row::setFirst);
+            return column;
         }
 
         @Override
@@ -106,12 +109,6 @@ public enum TableType {
             return table.lookupAll(getCellSelector()).stream().map(TableCell.class::cast)
                     .filter(cell -> cell.getIndex() == row && cell.getTableColumn() == column).findFirst()
                     .orElseThrow();
-        }
-
-        @Override
-        @SuppressWarnings({ "unchecked", "rawtypes" })
-        public void scrollToColumn(Control table, TableColumnBase<?, ?> column) {
-            ((ExtendedTableView) table).scrollToColumn((TableColumn) column);
         }
     }, TREE_TABLE_VIEW(".tree-table-cell") {
         @Override
@@ -169,8 +166,11 @@ public enum TableType {
         }
 
         @Override
-        public void setFixedColumnCount(Control table, int count) {
-            ((ExtendedTreeTableView<?>) table).setFixedColumnCount(count);
+        public TableColumnBase<?, ?> createStringColumn() {
+            StringTreeTableColumn<Row> column = new StringTreeTableColumn<>();
+            column.setReadFunction(Row::first);
+            column.setWriteFunction(Row::setFirst);
+            return column;
         }
 
         @Override
@@ -178,12 +178,6 @@ public enum TableType {
             return table.lookupAll(getCellSelector()).stream().map(TreeTableCell.class::cast)
                     .filter(cell -> cell.getIndex() == row && cell.getTableColumn() == column).findFirst()
                     .orElseThrow();
-        }
-
-        @Override
-        @SuppressWarnings({ "unchecked", "rawtypes" })
-        public void scrollToColumn(Control table, TableColumnBase<?, ?> column) {
-            ((ExtendedTreeTableView) table).scrollToColumn((TreeTableColumn) column);
         }
     };
 
@@ -212,12 +206,22 @@ public enum TableType {
     /// Creates a column which contains the given child columns.
     public abstract TableColumnBase<?, ?> createNestedColumn(String text, TableColumnBase<?, ?>... children);
 
+    /// Creates an editable string column, which reads and writes the first value of a [Row].
+    public abstract TableColumnBase<?, ?> createStringColumn();
+
     /// Creates a table with the given columns and rows.
     public abstract Control createTable(List<TableColumnBase<?, ?>> columns, List<Row> rows);
 
     /// Creates a table with the given columns and two rows.
     public Control createTable(List<TableColumnBase<?, ?>> columns) {
         return createTable(columns, List.of(new Row("1", "1", "1"), new Row("2", "2", "2")));
+    }
+
+    /// Selects and edits the cell of the given row and column inside the table.
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    public void edit(Control table, int row, TableColumnBase<?, ?> column) {
+        select(table, row, column);
+        ((ExtendedTable) table).edit(row, (TableColumnBase) column);
     }
 
     /// Returns the cell of the given row and column inside the table.
@@ -229,11 +233,22 @@ public enum TableType {
     }
 
     /// Scrolls horizontally, so that the given column of the table is visible.
-    public abstract void scrollToColumn(Control table, TableColumnBase<?, ?> column);
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    public void scrollToColumn(Control table, TableColumnBase<?, ?> column) {
+        ((ExtendedTable) table).scrollToColumn((TableColumnBase) column);
+    }
+
+    /// Selects the cell of the given row and column inside the table.
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    public void select(Control table, int row, TableColumnBase<?, ?> column) {
+        ((ExtendedTable) table).getSelectionModel().select(row, (TableColumnBase) column);
+    }
 
     public abstract void setEditable(Control table, boolean editable);
 
-    public abstract void setFixedColumnCount(Control table, int count);
+    public void setFixedColumnCount(Control table, int count) {
+        ((ExtendedTable<?>) table).setFixedColumnCount(count);
+    }
 
     public record ItemTable<T>(ExtendedTable<T> table, Supplier<T> newItemFactory) { }
 
