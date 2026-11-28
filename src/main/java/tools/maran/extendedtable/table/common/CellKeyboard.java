@@ -25,6 +25,9 @@ import tools.maran.extendedtable.filter.FilterableColumn;
 /// spreadsheets do. Unselected cells between selected ones are copied empty. A text with a tab, line break or quote is
 /// quoted, unless it is the only copied cell.
 ///
+/// - SHORTCUT + V or typing a character edits the focused cell, when it has a text input, and replaces its text with the
+/// pasted text or the character, without a commit.
+///
 /// @param <T>
 ///         the item type
 /// @author Marius Hanl
@@ -32,6 +35,7 @@ public final class CellKeyboard<T> {
 
     private static final KeyCombination TAB = new KeyCodeCombination(KeyCode.TAB, KeyCombination.SHIFT_ANY);
     private static final KeyCombination COPY = new KeyCodeCombination(KeyCode.C, KeyCombination.SHORTCUT_DOWN);
+    private static final KeyCombination PASTE = new KeyCodeCombination(KeyCode.V, KeyCombination.SHORTCUT_DOWN);
 
     private final ExtendedTable<T> table;
     private final IntSupplier rowCount;
@@ -47,11 +51,11 @@ public final class CellKeyboard<T> {
         this.rowCount = rowCount;
     }
 
-    /// Handles the given key event and consumes it, if it was handled.
+    /// Handles the given pressed key and consumes it, if it was handled.
     ///
     /// @param event
-    ///         the key event
-    public void handle(KeyEvent event) {
+    ///         the pressed key
+    public void onKeyPressed(KeyEvent event) {
         if (table.isEditing()) {
             if (TAB.match(event)) {
                 editNextCell(event);
@@ -67,7 +71,22 @@ public final class CellKeyboard<T> {
         if (COPY.match(event)) {
             copy();
             event.consume();
+        } else if (PASTE.match(event)) {
+            editWithText(event, Clipboard.getSystemClipboard().getString());
         }
+    }
+
+    /// Handles the given typed key, which edits the focused cell with the typed character, and consumes it, if it was
+    /// handled.
+    ///
+    /// @param event
+    ///         the typed key
+    public void onKeyTyped(KeyEvent event) {
+        if (table.isEditing() || event.getTarget() != table || !isTypedText(event)) {
+            return;
+        }
+
+        editWithText(event, event.getCharacter());
     }
 
     /// Returns the text of the given cells, with columns separated by a tab and rows by a line break.
@@ -136,7 +155,7 @@ public final class CellKeyboard<T> {
             }
 
             table.getSelectionModel().clearAndSelect(row, columns.get(column));
-            table.scrollIntoView(row);
+            table.scrollIntoView(row, columns.get(column));
             table.edit(row, columns.get(column));
 
             if (table.isEditing()) {
@@ -144,13 +163,37 @@ public final class CellKeyboard<T> {
             }
         }
 
-        table.scrollToColumn(columns.get(column));
         event.consume();
+    }
+
+    /// Edits the focused cell with the given text, when it has a text input, see [ExtendedTableSkin#EDIT_WITH_TEXT].
+    private void editWithText(KeyEvent event, String text) {
+        int row = table.getFocusModel().getFocusedIndex();
+        TableColumnBase<T, ?> column = table.getFocusedColumn();
+        if (text == null || row == -1 || column == null) {
+            return;
+        }
+
+        // The cell may be scrolled out of view, e.g. with the mouse wheel.
+        table.scrollIntoView(row, column);
+        table.getProperties().put(ExtendedTableSkin.EDIT_WITH_TEXT, new CellTextEdit<>(row, column, text));
+        if (table.isEditing()) {
+            event.consume();
+        }
     }
 
     private static String getCellText(TableColumnBase<?, ?> column, int row) {
         String text = column instanceof FilterableColumn<?> filterableColumn ? filterableColumn.getCellText(row) : null;
         return text != null ? text : Objects.toString(column.getCellData(row), "");
+    }
+
+    private static boolean isTypedText(KeyEvent event) {
+        if ((event.isControlDown() || event.isMetaDown()) && !event.isAltDown()) {
+            return false;
+        }
+
+        String character = event.getCharacter();
+        return !character.isBlank() && !Character.isISOControl(character.charAt(0));
     }
 
     private static String quote(String text) {

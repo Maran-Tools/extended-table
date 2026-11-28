@@ -11,16 +11,23 @@ import javafx.collections.MapChangeListener.Change;
 import javafx.collections.ObservableMap;
 import javafx.geometry.HPos;
 import javafx.geometry.VPos;
+import javafx.scene.Node;
+import javafx.scene.control.TableColumnBase;
+import javafx.scene.control.TreeItem;
+import javafx.scene.control.TreeTableCell;
 import javafx.scene.control.TreeTableColumn;
 import javafx.scene.control.TreeTableRow;
 import javafx.scene.control.skin.TreeTableViewSkin;
 
+import tools.maran.extendedtable.table.common.CellPosition;
+import tools.maran.extendedtable.table.common.CellTextEdit;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
 import tools.maran.extendedtable.table.header.ExtendedRootHeader;
 import tools.maran.extendedtable.table.header.ExtendedTableHeader;
 import tools.maran.extendedtable.table.header.ExtendedTableHeaderRow;
 import tools.maran.extendedtable.table.virtualflow.ExtendedVirtualFlow;
+import tools.maran.extendedtable.treetableview.cell.GenericTextInputTreeTableCell;
 
 /// [TreeTableViewSkin] which supports the [ExtendedTreeTableView] functionality.
 /// That is fixed cells support, an optional table header
@@ -50,6 +57,7 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         properties.remove(REFRESH);
         properties.remove(REFRESH_COLUMN);
         properties.remove(SCROLL_INTO_VIEW);
+        properties.remove(EDIT_WITH_TEXT);
         properties.addListener(propertiesMapListener);
     }
 
@@ -142,6 +150,21 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         getExtendedVirtualFlow().scrollHorizontallyIntoView(start, col.getWidth(), fixedWidth);
     }
 
+    /// Returns the visible cell of the given row and column, or null when there is none.
+    private TreeTableCell<?, ?> getCell(int row, TableColumnBase<?, ?> column) {
+        TreeTableRow<S> tableRow = getExtendedVirtualFlow().getVisibleCell(row);
+        if (tableRow == null) {
+            return null;
+        }
+
+        for (Node child : tableRow.getChildrenUnmodifiable()) {
+            if (child instanceof TreeTableCell<?, ?> cell && cell.getTableColumn() == column) {
+                return cell;
+            }
+        }
+        return null;
+    }
+
     private ExtendedVirtualFlow<TreeTableRow<S>> getExtendedVirtualFlow() {
         return (ExtendedVirtualFlow<TreeTableRow<S>>) getVirtualFlow();
     }
@@ -190,8 +213,27 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         if (SCROLL_INTO_VIEW.equals(change.getKey())) {
             getSkinnable().getProperties().remove(SCROLL_INTO_VIEW);
 
-            int index = (int) change.getValueAdded();
-            getExtendedVirtualFlow().scrollIntoView(index);
+            CellPosition<TreeItem<S>> position = (CellPosition<TreeItem<S>>) change.getValueAdded();
+            // The cells are created with the layout, so it lays out right away to let them exist. The row is laid out
+            // on its own, as a horizontal scroll with a fixed cell size requests a cell layout of the VirtualFlow, which
+            // then skips the rest of its next layout, e.g. creating the row.
+            if (position.row() != -1) {
+                getExtendedVirtualFlow().scrollTo(position.row());
+                getExtendedVirtualFlow().layout();
+            }
+            if (position.column() != null) {
+                scrollHorizontally((TreeTableColumn<S, ?>) position.column());
+                getExtendedVirtualFlow().layout();
+            }
+        }
+        if (EDIT_WITH_TEXT.equals(change.getKey())) {
+            getSkinnable().getProperties().remove(EDIT_WITH_TEXT);
+
+            CellTextEdit<TreeItem<S>> edit = (CellTextEdit<TreeItem<S>>) change.getValueAdded();
+            if (getCell(edit.row(), edit.column()) instanceof GenericTextInputTreeTableCell<?, ?> cell) {
+                cell.startEdit();
+                cell.setEditorText(edit.text());
+            }
         }
     }
 

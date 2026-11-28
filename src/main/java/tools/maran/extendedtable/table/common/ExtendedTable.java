@@ -8,6 +8,7 @@ import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.ObservableList;
+import javafx.collections.ObservableMap;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.scene.Node;
@@ -130,6 +131,11 @@ public interface ExtendedTable<S> {
     /// @return the current underlying data model
     ObservableList<S> getItems();
 
+    /// Returns the properties of this table.
+    ///
+    /// @return the properties
+    ObservableMap<Object, Object> getProperties();
+
     /// Returns the selection model of this table.
     ///
     /// @return the selection model
@@ -191,11 +197,14 @@ public interface ExtendedTable<S> {
     /// Restores the underlying data model (backing items) which was last set via [#setItems(ObservableList)].
     void restoreBackingItems();
 
-    /// Scrolls as little as possible, so that the row at the given index is fully visible.
+    /// Scrolls as little as possible, so that the cell at the given row and column is fully visible and exists right
+    /// away, e.g. to edit it.
     ///
-    /// @param index
-    ///         the row index
-    void scrollIntoView(int index);
+    /// @param row
+    ///         the row index, or -1 to only scroll to the column
+    /// @param column
+    ///         the column, which must be a column of this table, or null to only scroll to the row
+    void scrollIntoView(int row, TableColumnBase<S, ?> column);
 
     /// Scrolls horizontally, so that the given column is visible.
     ///

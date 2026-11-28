@@ -110,6 +110,11 @@ public enum TableType {
                     .filter(cell -> cell.getIndex() == row && cell.getTableColumn() == column).findFirst()
                     .orElseThrow();
         }
+
+        @Override
+        public void onEditStart(TableColumnBase<?, ?> column, Runnable handler) {
+            column.addEventHandler(TableColumn.editStartEvent(), _ -> handler.run());
+        }
     }, TREE_TABLE_VIEW(".tree-table-cell") {
         @Override
         public ItemTable<TreeItem<Object>> createItemTable() {
@@ -179,6 +184,11 @@ public enum TableType {
                     .filter(cell -> cell.getIndex() == row && cell.getTableColumn() == column).findFirst()
                     .orElseThrow();
         }
+
+        @Override
+        public void onEditStart(TableColumnBase<?, ?> column, Runnable handler) {
+            ((TreeTableColumn<?, ?>) column).addEventHandler(TreeTableColumn.editStartEvent(), _ -> handler.run());
+        }
     };
 
     private final String cellSelector;
@@ -231,6 +241,9 @@ public enum TableType {
     public String getCellSelector() {
         return cellSelector;
     }
+
+    /// Calls the handler whenever a cell of the given column starts to edit.
+    public abstract void onEditStart(TableColumnBase<?, ?> column, Runnable handler);
 
     /// Scrolls horizontally, so that the given column of the table is visible.
     @SuppressWarnings({ "unchecked", "rawtypes" })

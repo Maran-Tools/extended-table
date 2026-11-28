@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
 import javafx.event.Event;
@@ -29,7 +30,7 @@ import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 
-/// Tests the keyboard handling of the cells, such as the navigation and the copy of their text.
+/// Tests the keyboard handling of the cells, such as the navigation, the copy of their text and editing by typing.
 ///
 /// @author Marius Hanl
 class CellNavigationTest extends JavaFxTest {
@@ -126,6 +127,62 @@ class CellNavigationTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("Typing or pasting does not edit a cell with an unknown editor")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testKeysDoNotEditACellWithAnUnknownEditor(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createColumn("Column", "value");
+            Control table = createShownTable(tableType, column);
+            AtomicInteger editStarts = new AtomicInteger();
+            tableType.onEditStart(column, editStarts::incrementAndGet);
+            tableType.select(table, 0, column);
+
+            typeKey(table, "x");
+            pressShortcut(table, KeyCode.V);
+
+            assertEquals(0, editStarts.get());
+            assertFalse(((ExtendedTable<?>) table).isEditing());
+            assertSame(table, table.getScene().getFocusOwner());
+        });
+    }
+
+    @DisplayName("SHORTCUT + V does not edit a cell without a text input")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testPasteDoesNotEditACellWithoutTextInput(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> checkBoxColumn = tableType.createCheckBoxColumn();
+            Control table = createShownTable(tableType, checkBoxColumn);
+            tableType.select(table, 0, checkBoxColumn);
+
+            pressShortcut(table, KeyCode.V);
+
+            assertFalse(((ExtendedTable<?>) table).isEditing());
+        });
+    }
+
+    @DisplayName("SHORTCUT + V edits the focused cell and pastes into its text input, without a commit")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testPasteEditsTheFocusedCell(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("1", "A", null);
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            Control table = createShownTable(tableType, List.of(row), stringColumn);
+            tableType.select(table, 0, stringColumn);
+            ClipboardContent content = new ClipboardContent();
+            content.putString("x");
+            Clipboard.getSystemClipboard().setContent(content);
+
+            pressShortcut(table, KeyCode.V);
+
+            TextField textField = (TextField) table.getScene().getFocusOwner();
+            assertEquals("x", textField.getText());
+            assertEquals("1", row.first());
+        });
+    }
+
     @DisplayName("SHIFT + TAB while editing the first cell edits the last cell, which is scrolled into view")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -191,6 +248,30 @@ class CellNavigationTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("TAB while editing edits the next cell, also when its column was out of view with a fixed cell size")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTabWhileEditingEditsTheNextCellOutOfView(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> firstColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> secondColumn = tableType.createStringColumn();
+            firstColumn.setPrefWidth(500);
+            secondColumn.setPrefWidth(300);
+            Control table = createShownTable(tableType, firstColumn, secondColumn);
+            // With a fixed cell size, a row only has the cells of the visible columns.
+            table.setStyle("-fx-fixed-cell-size: 24;");
+            table.applyCss();
+            table.layout();
+
+            tableType.edit(table, 0, firstColumn);
+            pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);
+
+            assertSame(secondColumn, ((ExtendedTable<?>) table).getFocusedColumn());
+            assertEquals(0, ((ExtendedTable<?>) table).getFocusModel().getFocusedIndex());
+            assertTrue(table.getScene().getFocusOwner() instanceof TextField);
+        });
+    }
+
     @DisplayName("TAB while editing scrolls as little as possible, so the next cell is fully visible")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -226,7 +307,7 @@ class CellNavigationTest extends JavaFxTest {
             Control table = createShownTable(tableType, createRows(), firstColumn, lastColumn);
             ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
 
-            extendedTable.scrollIntoView(99);
+            extendedTable.scrollIntoView(99, null);
             tableType.edit(table, 99, lastColumn);
             pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);
 
@@ -271,6 +352,73 @@ class CellNavigationTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("Typing does not edit or commit a cell without a text input")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTypingDoesNotEditACellWithoutTextInput(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("false", "A", null);
+            TableColumnBase<?, ?> checkBoxColumn = tableType.createCheckBoxColumn();
+            Control table = createShownTable(tableType, List.of(row), checkBoxColumn);
+            AtomicInteger commits = new AtomicInteger();
+            table.addEventHandler(ExtendedTable.commitEvent(), _ -> commits.incrementAndGet());
+            tableType.select(table, 0, checkBoxColumn);
+
+            typeKey(table, "x");
+
+            assertFalse(((ExtendedTable<?>) table).isEditing());
+            assertEquals(0, commits.get());
+            assertEquals("false", row.first());
+        });
+    }
+
+    @DisplayName("Typing edits the focused cell, which is scrolled into view, also when it was scrolled away")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTypingEditsTheFocusedCellScrolledAway(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> firstColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> secondColumn = tableType.createStringColumn();
+            firstColumn.setPrefWidth(500);
+            secondColumn.setPrefWidth(300);
+            Control table = createShownTable(tableType, createRows(), firstColumn, secondColumn);
+            // With a fixed cell size, a row only has the cells of the visible columns.
+            table.setStyle("-fx-fixed-cell-size: 24;");
+            table.applyCss();
+            table.layout();
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+            extendedTable.getSelectionModel().setCellSelectionEnabled(true);
+            tableType.select(table, 99, secondColumn);
+            extendedTable.scrollIntoView(0, null);
+            tableType.scrollToColumn(table, firstColumn);
+            table.layout();
+
+            typeKey(table, "x");
+
+            assertTrue(extendedTable.isEditing());
+            assertEquals("x", ((TextField) table.getScene().getFocusOwner()).getText());
+        });
+    }
+
+    @DisplayName("Typing a character edits the focused cell and replaces its text, without a commit")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTypingEditsTheFocusedCell(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("1", "A", null);
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            Control table = createShownTable(tableType, List.of(row), stringColumn);
+            tableType.select(table, 0, stringColumn);
+
+            typeKey(table, "x");
+
+            TextField textField = (TextField) table.getScene().getFocusOwner();
+            assertEquals("x", textField.getText());
+            assertEquals(1, textField.getCaretPosition());
+            assertEquals("1", row.first());
+        });
+    }
+
     private static List<Row> createRows() {
         return IntStream.range(0, 100).mapToObj(i -> new Row(String.valueOf(i), "A", null)).toList();
     }
@@ -300,5 +448,10 @@ class CellNavigationTest extends JavaFxTest {
         selectionModel.setSelectionMode(SelectionMode.MULTIPLE);
         selectionModel.clearSelection();
         selectionModel.selectIndices(-1, rows);
+    }
+
+    private static void typeKey(Control table, String character) {
+        Event.fireEvent(table,
+                new KeyEvent(KeyEvent.KEY_TYPED, character, "", KeyCode.UNDEFINED, false, false, false, false));
     }
 }

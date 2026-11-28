@@ -38,6 +38,7 @@ import javafx.scene.input.KeyEvent;
 import tools.maran.extendedtable.filter.FilterableColumn;
 import tools.maran.extendedtable.filter.TableFilter;
 import tools.maran.extendedtable.table.common.CellKeyboard;
+import tools.maran.extendedtable.table.common.CellPosition;
 import tools.maran.extendedtable.table.common.CommitEvent;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
@@ -152,7 +153,8 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
 
         addEventFilter(ExtendedTable.commitEvent(), this::onCommit);
 
-        addEventFilter(KeyEvent.KEY_PRESSED, cellKeyboard::handle);
+        addEventFilter(KeyEvent.KEY_PRESSED, cellKeyboard::onKeyPressed);
+        addEventFilter(KeyEvent.KEY_TYPED, cellKeyboard::onKeyTyped);
     }
 
     /// Creates a new [ExtendedTreeTableView] instance.
@@ -421,8 +423,8 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     }
 
     @Override
-    public void scrollIntoView(int index) {
-        getProperties().put(ExtendedTableSkin.SCROLL_INTO_VIEW, index);
+    public void scrollIntoView(int row, TableColumnBase<TreeItem<S>, ?> column) {
+        getProperties().put(ExtendedTableSkin.SCROLL_INTO_VIEW, new CellPosition<>(row, column));
     }
 
     @Override

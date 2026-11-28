@@ -29,6 +29,7 @@ import javafx.scene.input.KeyEvent;
 import tools.maran.extendedtable.filter.FilterableColumn;
 import tools.maran.extendedtable.filter.TableFilter;
 import tools.maran.extendedtable.table.common.CellKeyboard;
+import tools.maran.extendedtable.table.common.CellPosition;
 import tools.maran.extendedtable.table.common.CommitEvent;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
@@ -124,7 +125,8 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
         itemsInvalidated();
         addEventFilter(ExtendedTable.commitEvent(), this::onCommit);
 
-        addEventFilter(KeyEvent.KEY_PRESSED, cellKeyboard::handle);
+        addEventFilter(KeyEvent.KEY_PRESSED, cellKeyboard::onKeyPressed);
+        addEventFilter(KeyEvent.KEY_TYPED, cellKeyboard::onKeyTyped);
     }
 
     /// Creates a new [ExtendedTableView] instance.
@@ -359,8 +361,8 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     }
 
     @Override
-    public void scrollIntoView(int index) {
-        getProperties().put(ExtendedTableSkin.SCROLL_INTO_VIEW, index);
+    public void scrollIntoView(int row, TableColumnBase<S, ?> column) {
+        getProperties().put(ExtendedTableSkin.SCROLL_INTO_VIEW, new CellPosition<>(row, column));
     }
 
     @Override

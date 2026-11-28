@@ -75,6 +75,17 @@ public abstract class GenericTextInputTreeTableCell<S, T> extends ExtendedTreeTa
         this.writeFunction = writeFunction;
     }
 
+    /// Replaces the text of the [TextInputControl] with the given text and moves the caret to its end, while editing.
+    ///
+    /// @param text
+    ///         the text
+    public void setEditorText(String text) {
+        if (isEditing()) {
+            textInputControl.setText(text);
+            textInputControl.end();
+        }
+    }
+
     @Override
     public void startEdit() {
         if (isEditing()) {

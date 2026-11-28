@@ -59,6 +59,17 @@ public abstract class GenericTextInputTableCell<S, T> extends ExtendedTableCell<
         super.commitEdit(newValue);
     }
 
+    /// Replaces the text of the [TextInputControl] with the given text and moves the caret to its end, while editing.
+    ///
+    /// @param text
+    ///         the text
+    public void setEditorText(String text) {
+        if (isEditing()) {
+            textInputControl.setText(text);
+            textInputControl.end();
+        }
+    }
+
     /// Sets the read function which transforms the cell value into the text shown in the [TextInputControl].
     ///
     /// @param readFunction

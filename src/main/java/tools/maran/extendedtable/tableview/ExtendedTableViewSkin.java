@@ -11,16 +11,22 @@ import javafx.collections.MapChangeListener.Change;
 import javafx.collections.ObservableMap;
 import javafx.geometry.HPos;
 import javafx.geometry.VPos;
+import javafx.scene.Node;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.skin.TableViewSkin;
 
+import tools.maran.extendedtable.table.common.CellPosition;
+import tools.maran.extendedtable.table.common.CellTextEdit;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
 import tools.maran.extendedtable.table.header.ExtendedRootHeader;
 import tools.maran.extendedtable.table.header.ExtendedTableHeader;
 import tools.maran.extendedtable.table.header.ExtendedTableHeaderRow;
 import tools.maran.extendedtable.table.virtualflow.ExtendedVirtualFlow;
+import tools.maran.extendedtable.tableview.cell.GenericTextInputTableCell;
 
 /// [TableViewSkin] which supports the [ExtendedTableView] functionality.
 /// That is fixed cells support, an optional table header
@@ -50,6 +56,7 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
         properties.remove(REFRESH);
         properties.remove(REFRESH_COLUMN);
         properties.remove(SCROLL_INTO_VIEW);
+        properties.remove(EDIT_WITH_TEXT);
         properties.addListener(propertiesMapListener);
     }
 
@@ -142,6 +149,21 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
         getExtendedVirtualFlow().scrollHorizontallyIntoView(start, col.getWidth(), fixedWidth);
     }
 
+    /// Returns the visible cell of the given row and column, or null when there is none.
+    private TableCell<?, ?> getCell(int row, TableColumnBase<?, ?> column) {
+        TableRow<S> tableRow = getExtendedVirtualFlow().getVisibleCell(row);
+        if (tableRow == null) {
+            return null;
+        }
+
+        for (Node child : tableRow.getChildrenUnmodifiable()) {
+            if (child instanceof TableCell<?, ?> cell && cell.getTableColumn() == column) {
+                return cell;
+            }
+        }
+        return null;
+    }
+
     private ExtendedVirtualFlow<TableRow<S>> getExtendedVirtualFlow() {
         return (ExtendedVirtualFlow<TableRow<S>>) getVirtualFlow();
     }
@@ -190,8 +212,27 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
         if (SCROLL_INTO_VIEW.equals(change.getKey())) {
             getSkinnable().getProperties().remove(SCROLL_INTO_VIEW);
 
-            int index = (int) change.getValueAdded();
-            getExtendedVirtualFlow().scrollIntoView(index);
+            CellPosition<S> position = (CellPosition<S>) change.getValueAdded();
+            // The cells are created with the layout, so it lays out right away to let them exist. The row is laid out
+            // on its own, as a horizontal scroll with a fixed cell size requests a cell layout of the VirtualFlow, which
+            // then skips the rest of its next layout, e.g. creating the row.
+            if (position.row() != -1) {
+                getExtendedVirtualFlow().scrollTo(position.row());
+                getExtendedVirtualFlow().layout();
+            }
+            if (position.column() != null) {
+                scrollHorizontally((TableColumn<S, ?>) position.column());
+                getExtendedVirtualFlow().layout();
+            }
+        }
+        if (EDIT_WITH_TEXT.equals(change.getKey())) {
+            getSkinnable().getProperties().remove(EDIT_WITH_TEXT);
+
+            CellTextEdit<S> edit = (CellTextEdit<S>) change.getValueAdded();
+            if (getCell(edit.row(), edit.column()) instanceof GenericTextInputTableCell<?, ?> cell) {
+                cell.startEdit();
+                cell.setEditorText(edit.text());
+            }
         }
     }
 
