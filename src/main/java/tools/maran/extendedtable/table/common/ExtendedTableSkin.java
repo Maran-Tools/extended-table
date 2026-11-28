@@ -20,8 +20,8 @@ public interface ExtendedTableSkin<S> {
     String REFRESH_COLUMN = "refreshColumn";
     /// Key for scrolling as little as possible, so that the cell at the [CellPosition] value is fully visible and exists.
     String SCROLL_INTO_VIEW = "scrollIntoView";
-    /// Key for editing the cell of the [CellTextEdit] value with its text, when the cell has a text input.
-    String EDIT_WITH_TEXT = "editWithText";
+    /// Key for passing the [CellKeyEvent] value to its cell, which consumes the event when it handles it.
+    String CELL_KEY = "cellKey";
     /// Pseudo class for the table header when shown.
     PseudoClass PSEUDO_CLASS_SHOW_HEADER = PseudoClass.getPseudoClass("show-header");
 

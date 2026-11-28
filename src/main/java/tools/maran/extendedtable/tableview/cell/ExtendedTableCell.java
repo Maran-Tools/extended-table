@@ -167,9 +167,9 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
 
     private void requestFocusBackToTable(Node focusOwner) {
         // Request focus back to the table when the current focus owner has no parent anymore,
-        // which happens if subclasses remove their graphic.
+        // which happens if subclasses remove their graphic, or when it is the graphic that stays (e.g. a CheckBox).
         // Otherwise, we may steal focus from another node the user just clicked.
-        if (focusOwner == null || focusOwner.getScene() == null) {
+        if (focusOwner == null || focusOwner.getScene() == null || focusOwner == getGraphic()) {
             getTableView().requestFocus();
         }
     }

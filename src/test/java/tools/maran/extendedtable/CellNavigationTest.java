@@ -2,6 +2,7 @@ package tools.maran.extendedtable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -13,7 +14,9 @@ import javafx.event.Event;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Control;
+import javafx.scene.control.IndexedCell;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TableSelectionModel;
@@ -22,6 +25,8 @@ import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,6 +39,9 @@ import tools.maran.extendedtable.table.common.ExtendedTable;
 ///
 /// @author Marius Hanl
 class CellNavigationTest extends JavaFxTest {
+
+    /// `-fx-focus-color` of Modena.
+    private static final Color MODENA_FOCUS_COLOR = Color.web("#039ed3");
 
     @DisplayName("SHORTCUT + C on a focused header button does not copy the cells")
     @ParameterizedTest
@@ -124,6 +132,52 @@ class CellNavigationTest extends JavaFxTest {
             selectRows(table, 1);
             pressShortcut(table, KeyCode.C);
             assertEquals("", Clipboard.getSystemClipboard().getString());
+        });
+    }
+
+    @DisplayName("ENTER and SPACE toggle and commit the CheckBox of the focused cell")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testEnterAndSpaceToggleTheCheckBox(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("false", "A", null);
+            TableColumnBase<?, ?> checkBoxColumn = tableType.createCheckBoxColumn();
+            Control table = createShownTable(tableType, List.of(row), checkBoxColumn);
+            tableType.select(table, 0, checkBoxColumn);
+
+            pressKey(table, KeyCode.ENTER, false);
+            assertEquals("true", row.first());
+
+            pressKey(table, KeyCode.SPACE, false);
+            assertEquals("false", row.first());
+            assertFalse(((ExtendedTable<?>) table).isEditing());
+            assertSame(table, table.getScene().getFocusOwner());
+        });
+    }
+
+    /// The ring is the one of the theme, Modena's `.check-box-table-cell`, which the tree table copies.
+    @DisplayName("The CheckBox focused by TAB shows the focus ring of Modena on its box")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testFocusedCheckBoxShowsTheFocusRing(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> checkBoxColumn = tableType.createCheckBoxColumn();
+            Control table = createShownTable(tableType, List.of(new Row("false", "A", null)), stringColumn,
+                    checkBoxColumn);
+            CheckBox checkBox = (CheckBox) table.lookupAll(".check-box").stream()
+                    .filter(node -> node.getParent() instanceof IndexedCell<?> cell && cell.getIndex() == 0)
+                    .findFirst().orElseThrow();
+            Region box = (Region) checkBox.lookup(".box");
+            assertNotEquals(MODENA_FOCUS_COLOR, box.getBackground().getFills().getFirst().getFill());
+
+            tableType.edit(table, 0, stringColumn);
+            pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);
+            table.applyCss();
+            table.layout();
+
+            assertSame(checkBox, table.getScene().getFocusOwner());
+            assertEquals(MODENA_FOCUS_COLOR, box.getBackground().getFills().getFirst().getFill());
         });
     }
 
@@ -223,6 +277,29 @@ class CellNavigationTest extends JavaFxTest {
 
             assertSame(firstColumn, extendedTable.getFocusedColumn());
             assertFalse(extendedTable.isEditing());
+        });
+    }
+
+    @DisplayName("TAB while editing only focuses the CheckBox, which ENTER then toggles")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTabWhileEditingFocusesTheCheckBox(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("false", "A", null);
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> checkBoxColumn = tableType.createCheckBoxColumn();
+            Control table = createShownTable(tableType, List.of(row), stringColumn, checkBoxColumn);
+
+            tableType.edit(table, 0, stringColumn);
+            pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);
+
+            assertEquals("false", row.first());
+            assertTrue(table.getScene().getFocusOwner() instanceof CheckBox);
+
+            pressKey(table.getScene().getFocusOwner(), KeyCode.ENTER, false);
+
+            assertEquals("true", row.first());
+            assertFalse(((ExtendedTable<?>) table).isEditing());
         });
     }
 

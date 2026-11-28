@@ -18,14 +18,15 @@ import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.skin.TableViewSkin;
 
+import tools.maran.extendedtable.table.common.CellKeyEvent;
 import tools.maran.extendedtable.table.common.CellPosition;
-import tools.maran.extendedtable.table.common.CellTextEdit;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
 import tools.maran.extendedtable.table.header.ExtendedRootHeader;
 import tools.maran.extendedtable.table.header.ExtendedTableHeader;
 import tools.maran.extendedtable.table.header.ExtendedTableHeaderRow;
 import tools.maran.extendedtable.table.virtualflow.ExtendedVirtualFlow;
+import tools.maran.extendedtable.tableview.cell.CheckBoxTableCell;
 import tools.maran.extendedtable.tableview.cell.GenericTextInputTableCell;
 
 /// [TableViewSkin] which supports the [ExtendedTableView] functionality.
@@ -56,7 +57,7 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
         properties.remove(REFRESH);
         properties.remove(REFRESH_COLUMN);
         properties.remove(SCROLL_INTO_VIEW);
-        properties.remove(EDIT_WITH_TEXT);
+        properties.remove(CELL_KEY);
         properties.addListener(propertiesMapListener);
     }
 
@@ -225,13 +226,19 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
                 getExtendedVirtualFlow().layout();
             }
         }
-        if (EDIT_WITH_TEXT.equals(change.getKey())) {
-            getSkinnable().getProperties().remove(EDIT_WITH_TEXT);
+        if (CELL_KEY.equals(change.getKey())) {
+            getSkinnable().getProperties().remove(CELL_KEY);
 
-            CellTextEdit<S> edit = (CellTextEdit<S>) change.getValueAdded();
-            if (getCell(edit.row(), edit.column()) instanceof GenericTextInputTableCell<?, ?> cell) {
-                cell.startEdit();
-                cell.setEditorText(edit.text());
+            CellKeyEvent<S> keyEvent = (CellKeyEvent<S>) change.getValueAdded();
+            TableCell<?, ?> cell = getCell(keyEvent.row(), keyEvent.column());
+            if (keyEvent.text() != null && cell instanceof GenericTextInputTableCell<?, ?> textCell) {
+                textCell.startEdit();
+                if (textCell.isEditing()) {
+                    textCell.setEditorText(keyEvent.text());
+                    keyEvent.event().consume();
+                }
+            } else if (keyEvent.text() == null && cell instanceof CheckBoxTableCell<?> checkBoxCell && checkBoxCell.toggle()) {
+                keyEvent.event().consume();
             }
         }
     }

@@ -19,14 +19,15 @@ import javafx.scene.control.TreeTableColumn;
 import javafx.scene.control.TreeTableRow;
 import javafx.scene.control.skin.TreeTableViewSkin;
 
+import tools.maran.extendedtable.table.common.CellKeyEvent;
 import tools.maran.extendedtable.table.common.CellPosition;
-import tools.maran.extendedtable.table.common.CellTextEdit;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
 import tools.maran.extendedtable.table.header.ExtendedRootHeader;
 import tools.maran.extendedtable.table.header.ExtendedTableHeader;
 import tools.maran.extendedtable.table.header.ExtendedTableHeaderRow;
 import tools.maran.extendedtable.table.virtualflow.ExtendedVirtualFlow;
+import tools.maran.extendedtable.treetableview.cell.CheckBoxTreeTableCell;
 import tools.maran.extendedtable.treetableview.cell.GenericTextInputTreeTableCell;
 
 /// [TreeTableViewSkin] which supports the [ExtendedTreeTableView] functionality.
@@ -57,7 +58,7 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         properties.remove(REFRESH);
         properties.remove(REFRESH_COLUMN);
         properties.remove(SCROLL_INTO_VIEW);
-        properties.remove(EDIT_WITH_TEXT);
+        properties.remove(CELL_KEY);
         properties.addListener(propertiesMapListener);
     }
 
@@ -226,13 +227,19 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
                 getExtendedVirtualFlow().layout();
             }
         }
-        if (EDIT_WITH_TEXT.equals(change.getKey())) {
-            getSkinnable().getProperties().remove(EDIT_WITH_TEXT);
+        if (CELL_KEY.equals(change.getKey())) {
+            getSkinnable().getProperties().remove(CELL_KEY);
 
-            CellTextEdit<TreeItem<S>> edit = (CellTextEdit<TreeItem<S>>) change.getValueAdded();
-            if (getCell(edit.row(), edit.column()) instanceof GenericTextInputTreeTableCell<?, ?> cell) {
-                cell.startEdit();
-                cell.setEditorText(edit.text());
+            CellKeyEvent<TreeItem<S>> keyEvent = (CellKeyEvent<TreeItem<S>>) change.getValueAdded();
+            TreeTableCell<?, ?> cell = getCell(keyEvent.row(), keyEvent.column());
+            if (keyEvent.text() != null && cell instanceof GenericTextInputTreeTableCell<?, ?> textCell) {
+                textCell.startEdit();
+                if (textCell.isEditing()) {
+                    textCell.setEditorText(keyEvent.text());
+                    keyEvent.event().consume();
+                }
+            } else if (keyEvent.text() == null && cell instanceof CheckBoxTreeTableCell<?> checkBoxCell && checkBoxCell.toggle()) {
+                keyEvent.event().consume();
             }
         }
     }

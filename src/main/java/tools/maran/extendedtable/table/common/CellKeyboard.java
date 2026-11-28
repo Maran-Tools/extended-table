@@ -28,6 +28,8 @@ import tools.maran.extendedtable.filter.FilterableColumn;
 /// - SHORTCUT + V or typing a character edits the focused cell, when it has a text input, and replaces its text with the
 /// pasted text or the character, without a commit.
 ///
+/// - ENTER or SPACE toggles and commits the CheckBox of the focused cell, when it has one.
+///
 /// @param <T>
 ///         the item type
 /// @author Marius Hanl
@@ -36,6 +38,8 @@ public final class CellKeyboard<T> {
     private static final KeyCombination TAB = new KeyCodeCombination(KeyCode.TAB, KeyCombination.SHIFT_ANY);
     private static final KeyCombination COPY = new KeyCodeCombination(KeyCode.C, KeyCombination.SHORTCUT_DOWN);
     private static final KeyCombination PASTE = new KeyCodeCombination(KeyCode.V, KeyCombination.SHORTCUT_DOWN);
+    private static final KeyCombination TOGGLE_ENTER = new KeyCodeCombination(KeyCode.ENTER);
+    private static final KeyCombination TOGGLE_SPACE = new KeyCodeCombination(KeyCode.SPACE);
 
     private final ExtendedTable<T> table;
     private final IntSupplier rowCount;
@@ -72,7 +76,12 @@ public final class CellKeyboard<T> {
             copy();
             event.consume();
         } else if (PASTE.match(event)) {
-            editWithText(event, Clipboard.getSystemClipboard().getString());
+            String text = Clipboard.getSystemClipboard().getString();
+            if (text != null) {
+                passToCell(event, text);
+            }
+        } else if (TOGGLE_ENTER.match(event) || TOGGLE_SPACE.match(event)) {
+            passToCell(event, null);
         }
     }
 
@@ -86,7 +95,7 @@ public final class CellKeyboard<T> {
             return;
         }
 
-        editWithText(event, event.getCharacter());
+        passToCell(event, event.getCharacter());
     }
 
     /// Returns the text of the given cells, with columns separated by a tab and rows by a line break.
@@ -166,20 +175,18 @@ public final class CellKeyboard<T> {
         event.consume();
     }
 
-    /// Edits the focused cell with the given text, when it has a text input, see [ExtendedTableSkin#EDIT_WITH_TEXT].
-    private void editWithText(KeyEvent event, String text) {
+    /// Passes the key to the focused cell, which edits its text input with the given text, or toggles its CheckBox
+    /// without a text, see [ExtendedTableSkin#CELL_KEY].
+    private void passToCell(KeyEvent event, String text) {
         int row = table.getFocusModel().getFocusedIndex();
         TableColumnBase<T, ?> column = table.getFocusedColumn();
-        if (text == null || row == -1 || column == null) {
+        if (row == -1 || column == null) {
             return;
         }
 
         // The cell may be scrolled out of view, e.g. with the mouse wheel.
         table.scrollIntoView(row, column);
-        table.getProperties().put(ExtendedTableSkin.EDIT_WITH_TEXT, new CellTextEdit<>(row, column, text));
-        if (table.isEditing()) {
-            event.consume();
-        }
+        table.getProperties().put(ExtendedTableSkin.CELL_KEY, new CellKeyEvent<>(row, column, event, text));
     }
 
     private static String getCellText(TableColumnBase<?, ?> column, int row) {
