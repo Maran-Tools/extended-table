@@ -10,12 +10,14 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Control;
 import javafx.scene.control.IndexedCell;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TableColumnBase;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -70,6 +72,24 @@ public abstract class JavaFxTest {
         }
     }
 
+    @AfterEach
+    protected void closeWindows() {
+        runOnFxThread(() -> List.copyOf(Window.getWindows()).forEach(Window::hide));
+    }
+
+    /// Runs the given [Supplier] on the JavaFX application thread and returns its value.
+    ///
+    /// @param supplier
+    ///         the [Supplier] to run
+    /// @param <T>
+    ///         the type of the value
+    /// @return the value supplied on the JavaFX application thread
+    protected static <T> T getOnFxThread(Supplier<T> supplier) {
+        AtomicReference<T> valueRef = new AtomicReference<>();
+        runOnFxThread(() -> valueRef.set(supplier.get()));
+        return valueRef.get();
+    }
+
     /// Returns the node matching the given selector, whose parent is the cell of the given row, e.g. its CheckBox.
     ///
     /// @param table
@@ -86,6 +106,18 @@ public abstract class JavaFxTest {
         return (T) table.lookupAll(selector).stream()
                 .filter(node -> node.getParent() instanceof IndexedCell<?> cell && cell.getIndex() == row)
                 .findFirst().orElseThrow();
+    }
+
+    /// Returns the scroll bar of the given table with the given orientation.
+    ///
+    /// @param table
+    ///         the table to look up in
+    /// @param orientation
+    ///         the orientation of the scroll bar
+    /// @return the scroll bar
+    protected static ScrollBar lookupScrollBar(Control table, Orientation orientation) {
+        return table.lookupAll(".scroll-bar").stream().map(ScrollBar.class::cast)
+                .filter(bar -> bar.getOrientation() == orientation).findFirst().orElseThrow();
     }
 
     /// Presses the given key on the given target.
@@ -108,54 +140,6 @@ public abstract class JavaFxTest {
     ///         the key to press
     protected static void pressShortcut(Node target, KeyCode code) {
         Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, true, false, false));
-    }
-
-    /// Creates an editable table with the given rows and columns, shows and focuses it.
-    ///
-    /// @param tableType
-    ///         the type of the table
-    /// @param rows
-    ///         the rows
-    /// @param columns
-    ///         the columns
-    /// @return the shown table
-    protected static Control showEditableTable(TableType tableType, List<Row> rows, TableColumnBase<?, ?>... columns) {
-        Control table = tableType.createTable(List.of(columns), rows);
-        tableType.setEditable(table, true);
-        showInStage(table, 400, 300);
-        table.requestFocus();
-        return table;
-    }
-
-    /// Types the given character on the given target.
-    ///
-    /// @param target
-    ///         the target
-    /// @param character
-    ///         the typed character
-    /// @param shift
-    ///         whether SHIFT is held down
-    protected static void typeKey(Node target, String character, boolean shift) {
-        Event.fireEvent(target,
-                new KeyEvent(KeyEvent.KEY_TYPED, character, "", KeyCode.UNDEFINED, shift, false, false, false));
-    }
-
-    @AfterEach
-    protected void closeWindows() {
-        runOnFxThread(() -> List.copyOf(Window.getWindows()).forEach(Window::hide));
-    }
-
-    /// Runs the given [Supplier] on the JavaFX application thread and returns its value.
-    ///
-    /// @param supplier
-    ///         the [Supplier] to run
-    /// @param <T>
-    ///         the type of the value
-    /// @return the value supplied on the JavaFX application thread
-    protected static <T> T getOnFxThread(Supplier<T> supplier) {
-        AtomicReference<T> valueRef = new AtomicReference<>();
-        runOnFxThread(() -> valueRef.set(supplier.get()));
-        return valueRef.get();
     }
 
     /// Runs the given [Runnable] on the JavaFX application thread and waits until it is finished.
@@ -190,6 +174,23 @@ public abstract class JavaFxTest {
         }
     }
 
+    /// Creates an editable table with the given rows and columns, shows and focuses it.
+    ///
+    /// @param tableType
+    ///         the type of the table
+    /// @param rows
+    ///         the rows
+    /// @param columns
+    ///         the columns
+    /// @return the shown table
+    protected static Control showEditableTable(TableType tableType, List<Row> rows, TableColumnBase<?, ?>... columns) {
+        Control table = tableType.createTable(List.of(columns), rows);
+        tableType.setEditable(table, true);
+        showInStage(table, 400, 300);
+        table.requestFocus();
+        return table;
+    }
+
     /// Shows the given root inside a new [Stage] with the given size and lays it out.
     /// All windows are closed after each test.
     ///
@@ -206,6 +207,19 @@ public abstract class JavaFxTest {
         stage.show();
         root.layout();
         return stage;
+    }
+
+    /// Types the given character on the given target.
+    ///
+    /// @param target
+    ///         the target
+    /// @param character
+    ///         the typed character
+    /// @param shift
+    ///         whether SHIFT is held down
+    protected static void typeKey(Node target, String character, boolean shift) {
+        Event.fireEvent(target,
+                new KeyEvent(KeyEvent.KEY_TYPED, character, "", KeyCode.UNDEFINED, shift, false, false, false));
     }
 
     @BeforeAll

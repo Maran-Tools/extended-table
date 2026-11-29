@@ -1,6 +1,8 @@
 package tools.maran.extendedtable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -10,17 +12,26 @@ import java.util.concurrent.atomic.AtomicInteger;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.geometry.Orientation;
+import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.IndexedCell;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TreeItem;
+import javafx.scene.shape.Rectangle;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.maran.extendedtable.data.Row;
+import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 import tools.maran.extendedtable.treetableview.column.CheckBoxTreeTableColumn;
 import tools.maran.extendedtable.treetableview.column.StringTreeTableColumn;
+import tools.maran.extendedtable.treetableview.line.TreeLineDrawer;
 
 /// Tests the [ExtendedTreeTableView].
 ///
@@ -65,19 +76,17 @@ class ExtendedTreeTableViewTest extends JavaFxTest {
         runOnFxThread(() -> Thread.currentThread().setUncaughtExceptionHandler(null));
     }
 
-    @DisplayName("Setting a root while the items are bound keeps them and takes its children as backing items")
+    @DisplayName("All tree items contain the children of added items and stay complete when filtered")
     @Test
-    void testSettingARootWhileTheItemsAreBound() {
+    void testAllTreeItemsContainChildrenAndStayCompleteWhenFiltered() {
         runOnFxThread(() -> {
-            ObservableList<TreeItem<Row>> items = FXCollections.observableArrayList(itemA);
-            table.itemsProperty().bind(new SimpleObjectProperty<>(items));
-            TreeItem<Row> root = new TreeItem<>();
-            root.getChildren().add(itemB);
+            assertAllTreeItems(List.of(itemA, itemA1, itemB));
 
-            table.setRoot(root);
+            table.filter(column, List.of(itemA));
+            assertAllTreeItems(List.of(itemA, itemA1));
 
-            assertSame(items, table.getItems());
-            assertEquals(List.of(itemB), table.getBackingItems());
+            table.restoreBackingItems();
+            assertAllTreeItems(List.of(itemA, itemA1, itemB));
         });
     }
 
@@ -97,17 +106,24 @@ class ExtendedTreeTableViewTest extends JavaFxTest {
         });
     }
 
-    @DisplayName("All tree items contain the children of added items and stay complete when filtered")
+    @DisplayName("The disclosure node stays in the fixed tree column when scrolled horizontally")
     @Test
-    void testAllTreeItemsContainChildrenAndStayCompleteWhenFiltered() {
+    void testDisclosureNodeStaysInTheFixedTreeColumn() {
         runOnFxThread(() -> {
-            assertAllTreeItems(List.of(itemA, itemA1, itemB));
+            StringTreeTableColumn<Row> treeColumn = createColumn(100);
+            createColumn(500);
+            table.setTreeColumn(treeColumn);
+            table.setFixedColumnCount(2);
+            showInStage(table, 300, 200);
 
-            table.filter(column, List.of(itemA));
-            assertAllTreeItems(List.of(itemA, itemA1));
+            scrollToEnd();
 
-            table.restoreBackingItems();
-            assertAllTreeItems(List.of(itemA, itemA1, itemB));
+            Node disclosureNode = lookupInRow(table, ".tree-disclosure-node", 0);
+            IndexedCell<?> treeCell = TableType.TREE_TABLE_VIEW.getCell(table, 0, treeColumn);
+            List<Node> children = disclosureNode.getParent().getChildrenUnmodifiable();
+            assertTrue(disclosureNode.getLayoutX() >= treeCell.getLayoutX());
+            assertTrue(disclosureNode.getLayoutX() < treeCell.getLayoutX() + treeCell.getWidth());
+            assertTrue(children.indexOf(disclosureNode) > children.indexOf(treeCell));
         });
     }
 
@@ -156,6 +172,22 @@ class ExtendedTreeTableViewTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("Setting a root while the items are bound keeps them and takes its children as backing items")
+    @Test
+    void testSettingARootWhileTheItemsAreBound() {
+        runOnFxThread(() -> {
+            ObservableList<TreeItem<Row>> items = FXCollections.observableArrayList(itemA);
+            table.itemsProperty().bind(new SimpleObjectProperty<>(items));
+            TreeItem<Row> root = new TreeItem<>();
+            root.getChildren().add(itemB);
+
+            table.setRoot(root);
+
+            assertSame(items, table.getItems());
+            assertEquals(List.of(itemB), table.getBackingItems());
+        });
+    }
+
     @DisplayName("Setting and restoring the items without a root keeps them as backing items")
     @Test
     void testSettingAndRestoringTheItemsWithoutARootKeepsThemAsBackingItems() {
@@ -169,8 +201,137 @@ class ExtendedTreeTableViewTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("The tree item graphic stays in the fixed tree column when scrolled horizontally")
+    @ParameterizedTest
+    @ValueSource(doubles = {-1, 24})
+    void testTreeItemGraphicStaysInTheFixedTreeColumn(double fixedCellSize) {
+        runOnFxThread(() -> {
+            Rectangle graphic = new Rectangle(8, 8);
+            itemA.setGraphic(graphic);
+            createColumn(1000);
+            table.setFixedCellSize(fixedCellSize);
+            table.setFixedColumnCount(1);
+            showInStage(table, 300, 200);
+            IndexedCell<?> treeCell = TableType.TREE_TABLE_VIEW.getCell(table, 0, column);
+            double offset = graphic.getLayoutX() - treeCell.getLayoutX();
+            ScrollBar hbar = lookupScrollBar(table, Orientation.HORIZONTAL);
+
+            // Scrolls twice, as JavaFX does not lay out the graphic anymore once the cell is out of view.
+            for (double value : new double[] {hbar.getMax() / 2, hbar.getMax()}) {
+                hbar.setValue(value);
+                table.layout();
+
+                List<Node> children = treeCell.getParent().getChildrenUnmodifiable();
+                assertEquals(treeCell.getLayoutX() + offset, graphic.getLayoutX());
+                assertTrue(children.indexOf(graphic) > children.indexOf(treeCell));
+            }
+        });
+    }
+
+    @DisplayName("The tree lines and disclosure node stay in the fixed tree column with a fixed cell size")
+    @Test
+    void testTreeLinesAndDisclosureNodeStayInTheFixedTreeColumnWithAFixedCellSize() {
+        runOnFxThread(() -> {
+            createColumn(1000);
+            table.setFixedCellSize(24);
+            table.setFixedColumnCount(1);
+            table.setShowTreeLines(true);
+            showInStage(table, 300, 200);
+
+            scrollToEnd();
+
+            Node disclosureNode = lookupInRow(table, ".tree-disclosure-node", 0);
+            TreeLineDrawer treeLineDrawer = lookupInRow(table, ".tree-line-drawer", 0);
+            IndexedCell<?> treeCell = TableType.TREE_TABLE_VIEW.getCell(table, 0, column);
+            List<Node> children = treeCell.getParent().getChildrenUnmodifiable();
+            assertEquals(treeCell.getLayoutX(), treeLineDrawer.getLayoutX());
+            assertTrue(disclosureNode.getLayoutX() >= treeCell.getLayoutX());
+            assertTrue(children.indexOf(disclosureNode) > children.indexOf(treeCell));
+            assertTrue(children.indexOf(treeLineDrawer) > children.indexOf(treeCell));
+        });
+    }
+
+    @DisplayName("The tree lines are drawn in the cell of the tree column")
+    @Test
+    void testTreeLinesAreDrawnInTheCellOfTheTreeColumn() {
+        runOnFxThread(() -> {
+            StringTreeTableColumn<Row> treeColumn = createColumn(200);
+            table.setTreeColumn(treeColumn);
+            table.setShowTreeLines(true);
+            showInStage(table, 400, 300);
+
+            TreeLineDrawer treeLineDrawer = lookupInRow(table, ".tree-line-drawer", 0);
+            IndexedCell<?> treeCell = TableType.TREE_TABLE_VIEW.getCell(table, 0, treeColumn);
+            assertEquals(treeCell.getLayoutX(), treeLineDrawer.getLayoutX());
+            assertEquals(treeCell.getWidth(), treeLineDrawer.getWidth());
+        });
+    }
+
+    @DisplayName("The tree lines are drawn under the fixed cells when the tree column is scrolled under them")
+    @Test
+    void testTreeLinesAreDrawnUnderTheFixedCells() {
+        runOnFxThread(() -> {
+            StringTreeTableColumn<Row> treeColumn = createColumn(150);
+            createColumn(800);
+            table.setTreeColumn(treeColumn);
+            table.setFixedColumnCount(1);
+            showInStage(table, 300, 200);
+            ScrollBar hbar = lookupScrollBar(table, Orientation.HORIZONTAL);
+            hbar.setValue(80);
+            table.layout();
+
+            // The first layout adds the drawer, the next one only reorders it.
+            table.setShowTreeLines(true);
+            table.layout();
+            assertTreeLinesUnderFixedCell();
+
+            hbar.setValue(90);
+            table.layout();
+            assertTreeLinesUnderFixedCell();
+        });
+    }
+
+    @DisplayName("The tree lines are removed when the tree column is scrolled out of view with a fixed cell size")
+    @Test
+    void testTreeLinesAreRemovedWhenTheTreeColumnIsScrolledOutOfView() {
+        runOnFxThread(() -> {
+            table.setTreeColumn(createColumn(100));
+            createColumn(1000);
+            table.setFixedCellSize(24);
+            table.setShowTreeLines(true);
+            showInStage(table, 300, 200);
+            assertNotNull(table.lookup(".tree-line-drawer"));
+
+            scrollToEnd();
+
+            assertNull(table.lookup(".tree-line-drawer"));
+        });
+    }
+
     private void assertAllTreeItems(List<TreeItem<Row>> treeItems) {
         assertEquals(treeItems.size(), table.getAllTreeItems().size());
         assertTrue(table.getAllTreeItems().containsAll(treeItems));
+    }
+
+    private void assertTreeLinesUnderFixedCell() {
+        TreeLineDrawer treeLineDrawer = lookupInRow(table, ".tree-line-drawer", 1);
+        IndexedCell<?> fixedCell = TableType.TREE_TABLE_VIEW.getCell(table, 1, column);
+        List<Node> children = fixedCell.getParent().getChildrenUnmodifiable();
+        assertTrue(children.indexOf(treeLineDrawer) < children.indexOf(fixedCell));
+    }
+
+    /// Adds a column after the column of the setup with the given width.
+    private StringTreeTableColumn<Row> createColumn(double width) {
+        StringTreeTableColumn<Row> newColumn = new StringTreeTableColumn<>();
+        newColumn.setReadFunction(Row::second);
+        newColumn.setPrefWidth(width);
+        table.getColumns().add(newColumn);
+        return newColumn;
+    }
+
+    private void scrollToEnd() {
+        ScrollBar hbar = lookupScrollBar(table, Orientation.HORIZONTAL);
+        hbar.setValue(hbar.getMax());
+        table.layout();
     }
 }

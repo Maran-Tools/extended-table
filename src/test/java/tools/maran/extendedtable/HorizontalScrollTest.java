@@ -55,8 +55,7 @@ class HorizontalScrollTest extends JavaFxTest {
     private static void assertFullyVisible(TableType tableType, Control table, TableColumnBase<?, ?> fixedColumn,
             TableColumnBase<?, ?> column) {
         Bounds fixedCell = cellBounds(tableType.getCell(table, 0, fixedColumn));
-        ScrollBar vbar = table.lookupAll(".scroll-bar").stream().map(ScrollBar.class::cast)
-                .filter(bar -> bar.getOrientation() == Orientation.VERTICAL).findFirst().orElseThrow();
+        ScrollBar vbar = lookupScrollBar(table, Orientation.VERTICAL);
         assertTrue(vbar.isVisible());
 
         Bounds cell = cellBounds(tableType.getCell(table, 0, column));

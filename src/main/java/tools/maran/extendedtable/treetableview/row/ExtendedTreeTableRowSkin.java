@@ -86,26 +86,14 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
 
     @Override
     public double getCellHeight() {
-        // Returns the height of the first cell since it is only relevant to us.
-        for (Node child : getChildren()) {
-            if (child instanceof TreeTableCell) {
-                return ((TreeTableCell<?, ?>) child).getHeight();
-            }
-        }
-
-        return 0;
+        TreeTableCell<S, ?> treeCell = getTreeCell(resolveTreeColumn());
+        return treeCell == null ? 0 : treeCell.getHeight();
     }
 
     @Override
     public double getCellWidth() {
-        // Returns the width of the first cell since it is only relevant to us.
-        for (Node child : getChildren()) {
-            if (child instanceof TreeTableCell) {
-                return ((TreeTableCell<?, ?>) child).getWidth();
-            }
-        }
-
-        return 0;
+        TreeTableCell<S, ?> treeCell = getTreeCell(resolveTreeColumn());
+        return treeCell == null ? 0 : treeCell.getWidth();
     }
 
     @Override
@@ -179,12 +167,18 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
             }
         }
 
+        // Above the scrolled cells, the fixed cells are brought to the front afterwards.
+        if (treeLineDrawer != null) {
+            treeLineDrawer.toFront();
+        }
+
+        TreeTableColumn<S, ?> treeColumn = resolveTreeColumn();
         Skin<?> skin = treeTableView.getSkin();
         if (skin instanceof ExtendedTreeTableViewSkin<?> extendedTableViewSkin) {
             int fixedColumnCount = extendedTableViewSkin.getFixedColumnCount();
             if (fixedColumnCount > 0) {
                 double hScrollValue = extendedTableViewSkin.getHBarValue();
-                layoutFixedCells(x, y, fixedColumnCount, hScrollValue);
+                layoutFixedCells(x, y, fixedColumnCount, hScrollValue, treeColumn);
             }
         }
 
@@ -198,17 +192,17 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
             disclosureNode.resize(disclosureWidth, disclosureHeight);
         }
 
-        if (treeTableView instanceof ExtendedTreeTableView<S> extendedTreeTableView) {
-            boolean showTreeLines = extendedTreeTableView.isShowTreeLines();
-
-            if (showTreeLines) {
-                // This node may get lost due to column reordering, therefore we add it again here.
+        if (treeLineDrawer != null) {
+            // Checked after the fixed cells, which re-adds a fixed tree cell removed by the super class.
+            TreeTableCell<S, ?> treeCell = getTreeCell(treeColumn);
+            if (treeCell == null) {
+                getChildren().remove(treeLineDrawer);
+            } else {
                 if (!getChildren().contains(treeLineDrawer)) {
-                    getChildren().add(treeLineDrawer);
-                } else {
-                    // When horizontal scrolling this node might not be the top most node, therefore we reorder it here.
-                    treeLineDrawer.toFront();
+                    int index = getChildren().indexOf(treeCell) + 1;
+                    getChildren().add(index, treeLineDrawer);
                 }
+                treeLineDrawer.relocate(treeCell.getLayoutX(), treeCell.getLayoutY());
                 treeLineDrawer.clear();
                 treeLineDrawer.drawTreeLines();
             }
@@ -251,14 +245,22 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         return topMostColumn;
     }
 
-    private void layoutFixedCells(double x, double y, int fixedColumnCount, double hScrollValue) {
+    /// Returns the cell of the given tree column, or null when it is not shown, e.g. when it is scrolled out of view
+    /// with a fixed cell size.
+    private TreeTableCell<S, ?> getTreeCell(TreeTableColumn<S, ?> treeColumn) {
+        Reference<TreeTableCell<S, ?>> cellReference = cellMap == null ? null : cellMap.get(treeColumn);
+        TreeTableCell<S, ?> treeCell = cellReference == null ? null : cellReference.get();
+        return treeCell == null || treeCell.getParent() == null ? null : treeCell;
+    }
+
+    private void layoutFixedCells(double x, double y, int fixedColumnCount, double hScrollValue,
+            TreeTableColumn<S, ?> treeColumn) {
         TreeTableView<S> treeTableView = getSkinnable().getTreeTableView();
         double fixedCellSize = treeTableView.getFixedCellSize();
 
         double fixedColumnWidth = 0;
         int fixedColumnCounter = fixedColumnCount;
         double newX = snapPositionX(x + Math.abs(hScrollValue - x));
-        double startX = newX;
 
         TableColumnBase<TreeItem<S>, ?> previousTopMostColumn = null;
         List<? extends TreeTableColumn<S, ?>> columns = getVisibleLeafColumns();
@@ -318,6 +320,10 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
                     height = Math.max(snapSpaceY(getSkinnable().getHeight()), snapSizeY(tableCell.prefHeight(-1)));
                 }
 
+                if (column == treeColumn) {
+                    layoutOverFixedTreeCell(newX, newX - tableCell.getLayoutX());
+                }
+
                 tableCell.resize(widthCol, height);
                 tableCell.relocate(newX, y);
                 tableCell.requestLayout();
@@ -325,26 +331,32 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
                 newX = snapPositionX(newX + widthCol);
             }
         }
+    }
 
-        // The disclosure node and the tree line drawer need to be resized and relocated too,
-        // as otherwise they will scroll like the other unfixed cells.
-        // It's also important that the relayout is performed in the end,
-        // as otherwise the disclosure node and tree lines get hidden behind the other fixed cells.
+    /// Moves the disclosure node and the tree item graphic with the fixed tree cell and draws them and the tree lines
+    /// over the cell. The graphic is shifted by the given distance the cell moves, keeping its position from JavaFX.
+    private void layoutOverFixedTreeCell(double cellX, double shift) {
         Node disclosureNode = getSkinnable().getDisclosureNode();
         if (disclosureNode != null && disclosureNode.isVisible()) {
             int indentationLevel = getSkinnable().getTreeTableView().getTreeItemLevel(getSkinnable().getTreeItem());
             if (!isShowRoot()) {
                 indentationLevel--;
             }
-            double indentationPerLevel = getIndent();
-            double leftIndent = indentationLevel * indentationPerLevel;
+            double leftIndent = indentationLevel * getIndent();
 
-            disclosureNode.setLayoutX(snapPositionX(startX + leftIndent) - disclosureNode.getLayoutBounds().getMinX());
+            disclosureNode.setLayoutX(snapPositionX(cellX + leftIndent) - disclosureNode.getLayoutBounds().getMinX());
             disclosureNode.toFront();
         }
 
+        TreeItem<S> treeItem = getSkinnable().getTreeItem();
+        Node graphic = treeItem == null ? null : treeItem.getGraphic();
+        if (graphic != null && graphic.getParent() == getSkinnable()) {
+            graphic.setLayoutX(graphic.getLayoutX() + shift);
+            graphic.toFront();
+        }
+
         if (treeLineDrawer != null) {
-            treeLineDrawer.relocate(startX, snappedTopInset());
+            treeLineDrawer.toFront();
         }
     }
 
@@ -410,6 +422,16 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         }
 
         getSkinnable().requestLayout();
+    }
+
+    /// Returns the tree column, or the first visible leaf column when none is set, or it is hidden.
+    private TreeTableColumn<S, ?> resolveTreeColumn() {
+        TreeTableColumn<S, ?> treeColumn = getSkinnable().getTreeTableView().getTreeColumn();
+        List<? extends TreeTableColumn<S, ?>> columns = getVisibleLeafColumns();
+        if (columns.contains(treeColumn)) {
+            return treeColumn;
+        }
+        return columns.isEmpty() ? null : columns.getFirst();
     }
 
 }
