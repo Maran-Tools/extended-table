@@ -14,6 +14,11 @@ import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Control;
+import javafx.scene.control.IndexedCell;
+import javafx.scene.control.TableColumnBase;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
@@ -21,6 +26,9 @@ import javafx.stage.Window;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+
+import tools.maran.extendedtable.data.Row;
+import tools.maran.extendedtable.data.TableType;
 
 /// Base class for all tests which need a running JavaFX toolkit.
 ///
@@ -60,6 +68,76 @@ public abstract class JavaFxTest {
                     down && button == MouseButton.MIDDLE, down && button == MouseButton.SECONDARY, false,
                     down && button == MouseButton.SECONDARY, true, null));
         }
+    }
+
+    /// Returns the node matching the given selector, whose parent is the cell of the given row, e.g. its CheckBox.
+    ///
+    /// @param table
+    ///         the table to look up in
+    /// @param selector
+    ///         the CSS selector of the node
+    /// @param row
+    ///         the row index of the cell
+    /// @param <T>
+    ///         the node type
+    /// @return the node
+    @SuppressWarnings("unchecked")
+    protected static <T extends Node> T lookupInRow(Control table, String selector, int row) {
+        return (T) table.lookupAll(selector).stream()
+                .filter(node -> node.getParent() instanceof IndexedCell<?> cell && cell.getIndex() == row)
+                .findFirst().orElseThrow();
+    }
+
+    /// Presses the given key on the given target.
+    ///
+    /// @param target
+    ///         the target, e.g. the focus owner
+    /// @param code
+    ///         the key to press
+    /// @param shift
+    ///         whether SHIFT is held down
+    protected static void pressKey(Node target, KeyCode code, boolean shift) {
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, false, false, false));
+    }
+
+    /// Presses the given key with the shortcut key held down on the given target.
+    ///
+    /// @param target
+    ///         the target, e.g. the focus owner
+    /// @param code
+    ///         the key to press
+    protected static void pressShortcut(Node target, KeyCode code) {
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, true, false, false));
+    }
+
+    /// Creates an editable table with the given rows and columns, shows and focuses it.
+    ///
+    /// @param tableType
+    ///         the type of the table
+    /// @param rows
+    ///         the rows
+    /// @param columns
+    ///         the columns
+    /// @return the shown table
+    protected static Control showEditableTable(TableType tableType, List<Row> rows, TableColumnBase<?, ?>... columns) {
+        Control table = tableType.createTable(List.of(columns), rows);
+        tableType.setEditable(table, true);
+        showInStage(table, 400, 300);
+        table.requestFocus();
+        return table;
+    }
+
+    /// Types the given character on the given target.
+    ///
+    /// @param target
+    ///         the target
+    /// @param character
+    ///         the typed character
+    /// @param shift
+    ///         whether SHIFT is held down
+    protected static void typeKey(Node target, String character, boolean shift) {
+        Event.fireEvent(target,
+                new KeyEvent(KeyEvent.KEY_TYPED, character, "", KeyCode.UNDEFINED, shift, false, false, false));
     }
 
     @AfterEach

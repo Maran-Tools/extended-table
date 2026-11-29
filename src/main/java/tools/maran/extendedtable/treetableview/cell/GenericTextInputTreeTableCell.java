@@ -3,13 +3,16 @@ package tools.maran.extendedtable.treetableview.cell;
 import javafx.scene.control.TextInputControl;
 import javafx.util.Callback;
 
+import tools.maran.extendedtable.table.common.KeyHandlingCell;
+
 /// [ExtendedTreeTableCell] which shows a [TextInputControl] on edit.
 ///
 /// @param <S>
 ///         the source type
 /// @param <T>
 ///         the target type
-public abstract class GenericTextInputTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T> {
+public abstract class GenericTextInputTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T>
+        implements KeyHandlingCell {
 
     private TextInputControl textInputControl;
 
@@ -59,6 +62,23 @@ public abstract class GenericTextInputTreeTableCell<S, T> extends ExtendedTreeTa
         super.commitEdit(newValue);
     }
 
+    /// Edits with the given text, which replaces the text of the [TextInputControl]. SPACE is consumed only, as the
+    /// typed space edits this cell then.
+    @Override
+    public boolean handleKey(String text) {
+        // Otherwise SPACE starts the edit, and the typed space then reaches the text input only once it has a skin.
+        if (text == null) {
+            return true;
+        }
+
+        startEdit();
+        if (isEditing()) {
+            textInputControl.setText(text);
+            textInputControl.end();
+        }
+        return isEditing();
+    }
+
     /// Sets the read function which transforms the cell value into the text shown in the [TextInputControl].
     ///
     /// @param readFunction
@@ -73,17 +93,6 @@ public abstract class GenericTextInputTreeTableCell<S, T> extends ExtendedTreeTa
     ///         the write function
     public final void setWriteFunction(Callback<String, T> writeFunction) {
         this.writeFunction = writeFunction;
-    }
-
-    /// Replaces the text of the [TextInputControl] with the given text and moves the caret to its end, while editing.
-    ///
-    /// @param text
-    ///         the text
-    public void setEditorText(String text) {
-        if (isEditing()) {
-            textInputControl.setText(text);
-            textInputControl.end();
-        }
     }
 
     @Override

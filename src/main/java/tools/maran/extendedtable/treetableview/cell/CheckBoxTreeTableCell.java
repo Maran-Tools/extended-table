@@ -4,12 +4,13 @@ import javafx.beans.binding.Bindings;
 import javafx.scene.control.CheckBox;
 
 import tools.maran.extendedtable.table.common.CellCheckBox;
+import tools.maran.extendedtable.table.common.KeyHandlingCell;
 
 /// [ExtendedTreeTableCell] which shows a [CheckBox].
 ///
 /// @param <S>
 ///         the source type
-public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> {
+public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> implements KeyHandlingCell {
 
     private CellCheckBox checkBox;
 
@@ -27,11 +28,10 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
         }
     }
 
-    /// Toggles the [CheckBox] and commits it, when it can be edited.
-    ///
-    /// @return true, when the CheckBox was toggled, false otherwise
-    public boolean toggle() {
-        return checkBox != null && checkBox.toggle();
+    /// Toggles the [CheckBox] and commits it on SPACE, when it can be edited.
+    @Override
+    public boolean handleKey(String text) {
+        return text == null && checkBox != null && checkBox.toggle();
     }
 
     /// Creates the [CellCheckBox] which is shown in this cell.

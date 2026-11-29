@@ -11,14 +11,12 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
-import javafx.event.Event;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
-import javafx.scene.control.IndexedCell;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TableSelectionModel;
@@ -26,7 +24,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 
@@ -73,7 +70,7 @@ class CellNavigationTest extends JavaFxTest {
     @EnumSource(TableType.class)
     void testCopyQuotesTheTextOfMultipleCells(TableType tableType) {
         runOnFxThread(() -> {
-            Control table = createShownTable(tableType,
+            Control table = showEditableTable(tableType,
                     List.of(new Row("a\tb", "A", null), new Row("c\nd", "B", null), new Row("say \"e\"", "A", null)),
                     tableType.createStringColumn());
             selectRows(table, 0, 1, 2);
@@ -124,7 +121,7 @@ class CellNavigationTest extends JavaFxTest {
     @EnumSource(TableType.class)
     void testCopySingleCellAsItIs(TableType tableType) {
         runOnFxThread(() -> {
-            Control table = createShownTable(tableType, List.of(new Row("c\nd", "A", null), new Row("", "B", null)),
+            Control table = showEditableTable(tableType, List.of(new Row("c\nd", "A", null), new Row("", "B", null)),
                     tableType.createStringColumn());
 
             selectRows(table, 0);
@@ -145,11 +142,9 @@ class CellNavigationTest extends JavaFxTest {
         runOnFxThread(() -> {
             TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
             TableColumnBase<?, ?> checkBoxColumn = tableType.createCheckBoxColumn();
-            Control table = createShownTable(tableType, List.of(new Row("false", "A", null)), stringColumn,
+            Control table = showEditableTable(tableType, List.of(new Row("false", "A", null)), stringColumn,
                     checkBoxColumn);
-            CheckBox checkBox = (CheckBox) table.lookupAll(".check-box").stream()
-                    .filter(node -> node.getParent() instanceof IndexedCell<?> cell && cell.getIndex() == 0)
-                    .findFirst().orElseThrow();
+            CheckBox checkBox = lookupInRow(table, ".check-box", 0);
             Region box = (Region) checkBox.lookup(".box");
             assertNotEquals(MODENA_FOCUS_COLOR, box.getBackground().getFills().getFirst().getFill());
 
@@ -174,7 +169,7 @@ class CellNavigationTest extends JavaFxTest {
             tableType.onEditStart(column, editStarts::incrementAndGet);
             tableType.select(table, 0, column);
 
-            typeKey(table, "x");
+            typeKey(table, "x", false);
             pressShortcut(table, KeyCode.V);
 
             assertEquals(0, editStarts.get());
@@ -205,7 +200,7 @@ class CellNavigationTest extends JavaFxTest {
         runOnFxThread(() -> {
             Row row = new Row("1", "A", null);
             TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
-            Control table = createShownTable(tableType, List.of(row), stringColumn);
+            Control table = showEditableTable(tableType, List.of(row), stringColumn);
             tableType.select(table, 0, stringColumn);
             ClipboardContent content = new ClipboardContent();
             content.putString("x");
@@ -226,7 +221,7 @@ class CellNavigationTest extends JavaFxTest {
         runOnFxThread(() -> {
             TableColumnBase<?, ?> firstColumn = tableType.createStringColumn();
             TableColumnBase<?, ?> lastColumn = tableType.createStringColumn();
-            Control table = createShownTable(tableType, createRows(), firstColumn, lastColumn);
+            Control table = showEditableTable(tableType, createRows(), firstColumn, lastColumn);
             ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
 
             tableType.edit(table, 0, firstColumn);
@@ -246,13 +241,13 @@ class CellNavigationTest extends JavaFxTest {
         runOnFxThread(() -> {
             Row row = new Row("1", "A", null);
             TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
-            Control table = createShownTable(tableType, List.of(row), stringColumn);
+            Control table = showEditableTable(tableType, List.of(row), stringColumn);
             tableType.select(table, 0, stringColumn);
 
             pressKey(table, KeyCode.SPACE, false);
             assertFalse(((ExtendedTable<?>) table).isEditing());
 
-            typeKey(table, " ");
+            typeKey(table, " ", false);
             assertEquals(" ", ((TextField) table.getScene().getFocusOwner()).getText());
         });
     }
@@ -264,7 +259,7 @@ class CellNavigationTest extends JavaFxTest {
         runOnFxThread(() -> {
             Row row = new Row("false", "A", null);
             TableColumnBase<?, ?> checkBoxColumn = tableType.createCheckBoxColumn();
-            Control table = createShownTable(tableType, List.of(row), checkBoxColumn);
+            Control table = showEditableTable(tableType, List.of(row), checkBoxColumn);
             tableType.select(table, 0, checkBoxColumn);
 
             pressKey(table, KeyCode.SPACE, false);
@@ -287,9 +282,7 @@ class CellNavigationTest extends JavaFxTest {
             TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
             Control table = createShownTable(tableType, stringColumn,
                     tableType.createComboBoxColumn(List.of("A", "B")));
-            ComboBox<?> comboBox = (ComboBox<?>) table.lookupAll(".combo-box").stream()
-                    .filter(node -> node.getParent() instanceof IndexedCell<?> cell && cell.getIndex() == 0)
-                    .findFirst().orElseThrow();
+            ComboBox<?> comboBox = lookupInRow(table, ".combo-box", 0);
 
             tableType.edit(table, 0, stringColumn);
             pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);
@@ -335,7 +328,7 @@ class CellNavigationTest extends JavaFxTest {
             Row row = new Row("1", "A", null);
             TableColumnBase<?, ?> firstColumn = tableType.createStringColumn();
             TableColumnBase<?, ?> secondColumn = tableType.createStringColumn();
-            Control table = createShownTable(tableType, List.of(row), firstColumn, secondColumn);
+            Control table = showEditableTable(tableType, List.of(row), firstColumn, secondColumn);
 
             tableType.edit(table, 0, firstColumn);
             TextField textField = (TextField) table.getScene().getFocusOwner();
@@ -381,7 +374,7 @@ class CellNavigationTest extends JavaFxTest {
             Row row = new Row("false", "A", null);
             TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
             TableColumnBase<?, ?> checkBoxColumn = tableType.createCheckBoxColumn();
-            Control table = createShownTable(tableType, List.of(row), stringColumn, checkBoxColumn);
+            Control table = showEditableTable(tableType, List.of(row), stringColumn, checkBoxColumn);
 
             tableType.edit(table, 0, stringColumn);
             pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);
@@ -433,7 +426,7 @@ class CellNavigationTest extends JavaFxTest {
         runOnFxThread(() -> {
             TableColumnBase<?, ?> firstColumn = tableType.createStringColumn();
             TableColumnBase<?, ?> lastColumn = tableType.createStringColumn();
-            Control table = createShownTable(tableType, createRows(), firstColumn, lastColumn);
+            Control table = showEditableTable(tableType, createRows(), firstColumn, lastColumn);
             ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
 
             extendedTable.scrollIntoView(99, null);
@@ -456,8 +449,7 @@ class CellNavigationTest extends JavaFxTest {
             Control table = createShownTable(tableType, firstColumn, tableType.createStringColumn());
 
             tableType.edit(table, 0, firstColumn);
-            Event.fireEvent(table.getScene().getFocusOwner(),
-                    new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB, false, true, false, false));
+            pressShortcut(table.getScene().getFocusOwner(), KeyCode.TAB);
 
             assertSame(firstColumn, ((ExtendedTable<?>) table).getFocusedColumn());
         });
@@ -488,12 +480,12 @@ class CellNavigationTest extends JavaFxTest {
         runOnFxThread(() -> {
             Row row = new Row("false", "A", null);
             TableColumnBase<?, ?> checkBoxColumn = tableType.createCheckBoxColumn();
-            Control table = createShownTable(tableType, List.of(row), checkBoxColumn);
+            Control table = showEditableTable(tableType, List.of(row), checkBoxColumn);
             AtomicInteger commits = new AtomicInteger();
             table.addEventHandler(ExtendedTable.commitEvent(), _ -> commits.incrementAndGet());
             tableType.select(table, 0, checkBoxColumn);
 
-            typeKey(table, "x");
+            typeKey(table, "x", false);
 
             assertFalse(((ExtendedTable<?>) table).isEditing());
             assertEquals(0, commits.get());
@@ -508,15 +500,32 @@ class CellNavigationTest extends JavaFxTest {
         runOnFxThread(() -> {
             Row row = new Row("1", "A", null);
             TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
-            Control table = createShownTable(tableType, List.of(row), stringColumn);
+            Control table = showEditableTable(tableType, List.of(row), stringColumn);
             tableType.select(table, 0, stringColumn);
 
-            typeKey(table, "x");
+            typeKey(table, "x", false);
 
             TextField textField = (TextField) table.getScene().getFocusOwner();
             assertEquals("x", textField.getText());
             assertEquals(1, textField.getCaretPosition());
             assertEquals("1", row.first());
+        });
+    }
+
+    @DisplayName("SHIFT + SPACE selects up to the focused cell and does not edit it")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testShiftSpaceDoesNotEditTheFocusedCell(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null)), stringColumn);
+            ((ExtendedTable<?>) table).getSelectionModel().setCellSelectionEnabled(true);
+            tableType.select(table, 0, stringColumn);
+
+            pressKey(table, KeyCode.SPACE, true);
+            typeKey(table, " ", true);
+
+            assertFalse(((ExtendedTable<?>) table).isEditing());
         });
     }
 
@@ -529,7 +538,7 @@ class CellNavigationTest extends JavaFxTest {
             TableColumnBase<?, ?> secondColumn = tableType.createStringColumn();
             firstColumn.setPrefWidth(500);
             secondColumn.setPrefWidth(300);
-            Control table = createShownTable(tableType, createRows(), firstColumn, secondColumn);
+            Control table = showEditableTable(tableType, createRows(), firstColumn, secondColumn);
             // With a fixed cell size, a row only has the cells of the visible columns.
             table.setStyle("-fx-fixed-cell-size: 24;");
             table.applyCss();
@@ -537,11 +546,10 @@ class CellNavigationTest extends JavaFxTest {
             ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
             extendedTable.getSelectionModel().setCellSelectionEnabled(true);
             tableType.select(table, 99, secondColumn);
-            extendedTable.scrollIntoView(0, null);
-            tableType.scrollToColumn(table, firstColumn);
+            tableType.scrollIntoView(table, 0, firstColumn);
             table.layout();
 
-            typeKey(table, "x");
+            typeKey(table, "x", false);
 
             assertTrue(extendedTable.isEditing());
             assertEquals("x", ((TextField) table.getScene().getFocusOwner()).getText());
@@ -553,23 +561,7 @@ class CellNavigationTest extends JavaFxTest {
     }
 
     private static Control createShownTable(TableType tableType, TableColumnBase<?, ?>... columns) {
-        return createShownTable(tableType, List.of(new Row("1", "A", null), new Row("2", "A", null)), columns);
-    }
-
-    private static Control createShownTable(TableType tableType, List<Row> rows, TableColumnBase<?, ?>... columns) {
-        Control table = tableType.createTable(List.of(columns), rows);
-        tableType.setEditable(table, true);
-        showInStage(table, 400, 300);
-        table.requestFocus();
-        return table;
-    }
-
-    private static void pressKey(Node target, KeyCode code, boolean shift) {
-        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, false, false, false));
-    }
-
-    private static void pressShortcut(Node target, KeyCode code) {
-        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, true, false, false));
+        return showEditableTable(tableType, List.of(new Row("1", "A", null), new Row("2", "A", null)), columns);
     }
 
     private static void selectRows(Control table, int... rows) {
@@ -577,10 +569,5 @@ class CellNavigationTest extends JavaFxTest {
         selectionModel.setSelectionMode(SelectionMode.MULTIPLE);
         selectionModel.clearSelection();
         selectionModel.selectIndices(-1, rows);
-    }
-
-    private static void typeKey(Control table, String character) {
-        Event.fireEvent(table,
-                new KeyEvent(KeyEvent.KEY_TYPED, character, "", KeyCode.UNDEFINED, false, false, false, false));
     }
 }

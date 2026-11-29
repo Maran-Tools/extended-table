@@ -22,12 +22,11 @@ import tools.maran.extendedtable.table.common.CellKeyEvent;
 import tools.maran.extendedtable.table.common.CellPosition;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
+import tools.maran.extendedtable.table.common.KeyHandlingCell;
 import tools.maran.extendedtable.table.header.ExtendedRootHeader;
 import tools.maran.extendedtable.table.header.ExtendedTableHeader;
 import tools.maran.extendedtable.table.header.ExtendedTableHeaderRow;
 import tools.maran.extendedtable.table.virtualflow.ExtendedVirtualFlow;
-import tools.maran.extendedtable.tableview.cell.CheckBoxTableCell;
-import tools.maran.extendedtable.tableview.cell.GenericTextInputTableCell;
 
 /// [TableViewSkin] which supports the [ExtendedTableView] functionality.
 /// That is fixed cells support, an optional table header
@@ -228,18 +227,8 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
             getSkinnable().getProperties().remove(CELL_KEY);
 
             CellKeyEvent<S> keyEvent = (CellKeyEvent<S>) change.getValueAdded();
-            TableCell<?, ?> cell = getCell(keyEvent.row(), keyEvent.column());
-            if (cell instanceof GenericTextInputTableCell<?, ?> textCell) {
-                if (keyEvent.text() == null) {
-                    keyEvent.event().consume();
-                } else {
-                    textCell.startEdit();
-                    if (textCell.isEditing()) {
-                        textCell.setEditorText(keyEvent.text());
-                        keyEvent.event().consume();
-                    }
-                }
-            } else if (keyEvent.text() == null && cell instanceof CheckBoxTableCell<?> checkBoxCell && checkBoxCell.toggle()) {
+            TableCell<?, ?> tableCell = getCell(keyEvent.row(), keyEvent.column());
+            if (tableCell instanceof KeyHandlingCell keyCell && keyCell.handleKey(keyEvent.text())) {
                 keyEvent.event().consume();
             }
         }

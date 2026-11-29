@@ -365,11 +365,6 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
         getProperties().put(ExtendedTableSkin.SCROLL_INTO_VIEW, new CellPosition<>(row, column));
     }
 
-    @Override
-    public void scrollToColumn(TableColumnBase<S, ?> column) {
-        scrollToColumn((TableColumn<S, ?>) column);
-    }
-
     /// Revalidates all items if the validation is enabled.
     public void revalidate() {
         if (tableValidator != null) {

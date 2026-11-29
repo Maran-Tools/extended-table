@@ -189,11 +189,14 @@ public final class CellKeyboard<T> {
         }
 
         String character = event.getCharacter();
+        // SHIFT + SPACE selects up to the focused cell.
+        if (event.isShiftDown() && character.equals(" ")) {
+            return false;
+        }
+
         return !character.isEmpty() && !Character.isISOControl(character.charAt(0));
     }
 
-    /// Passes the key to the focused cell, which edits its text input with the given text, or handles SPACE without a
-    /// text, see [ExtendedTableSkin#CELL_KEY].
     private void passToCell(KeyEvent event, String text) {
         int row = table.getFocusModel().getFocusedIndex();
         TableColumnBase<T, ?> column = table.getFocusedColumn();

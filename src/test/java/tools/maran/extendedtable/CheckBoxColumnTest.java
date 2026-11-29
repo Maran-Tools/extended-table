@@ -11,7 +11,6 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Control;
-import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumnBase;
@@ -61,7 +60,7 @@ class CheckBoxColumnTest extends JavaFxTest {
             showInStage(new VBox(textField, table), 400, 300);
             textField.requestFocus();
 
-            click(getCheckBox(table, 0), MouseButton.PRIMARY, true);
+            click(lookupInRow(table, ".check-box", 0), MouseButton.PRIMARY, true);
 
             assertSame(table, table.getScene().getFocusOwner());
         });
@@ -79,7 +78,7 @@ class CheckBoxColumnTest extends JavaFxTest {
             selectionModel.select(0);
             selectionModel.select(2);
 
-            click(getCheckBox(table, 2));
+            click(lookupInRow(table, ".check-box", 2));
 
             assertEquals(List.of(2), selectionModel.getSelectedIndices());
             assertEquals("true", rowC.first());
@@ -142,7 +141,7 @@ class CheckBoxColumnTest extends JavaFxTest {
             selectionModel.select(0);
             selectionModel.select(2);
 
-            click(getCheckBox(table, 2), MouseButton.SECONDARY, false);
+            click(lookupInRow(table, ".check-box", 2), MouseButton.SECONDARY, false);
 
             assertEquals(List.of(0, 2), selectionModel.getSelectedIndices());
         });
@@ -158,17 +157,11 @@ class CheckBoxColumnTest extends JavaFxTest {
             TableSelectionModel<?> selectionModel = ((ExtendedTable<?>) table).getSelectionModel();
             selectionModel.select(0);
 
-            click(getCheckBox(table, 2), MouseButton.PRIMARY, true);
+            click(lookupInRow(table, ".check-box", 2), MouseButton.PRIMARY, true);
 
             assertEquals(List.of(0, 2), selectionModel.getSelectedIndices());
             assertEquals("false", rowC.first());
         });
-    }
-
-    private static CheckBox getCheckBox(Control table, int index) {
-        return (CheckBox) table.lookupAll(".check-box").stream()
-                .filter(node -> node.getParent() instanceof IndexedCell<?> cell && cell.getIndex() == index)
-                .findFirst().orElseThrow();
     }
 
     private static Control showEditableTable(TableType tableType, Row lastRow) {

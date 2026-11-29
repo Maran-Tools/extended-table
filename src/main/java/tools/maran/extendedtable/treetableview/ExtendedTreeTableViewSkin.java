@@ -23,12 +23,11 @@ import tools.maran.extendedtable.table.common.CellKeyEvent;
 import tools.maran.extendedtable.table.common.CellPosition;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
+import tools.maran.extendedtable.table.common.KeyHandlingCell;
 import tools.maran.extendedtable.table.header.ExtendedRootHeader;
 import tools.maran.extendedtable.table.header.ExtendedTableHeader;
 import tools.maran.extendedtable.table.header.ExtendedTableHeaderRow;
 import tools.maran.extendedtable.table.virtualflow.ExtendedVirtualFlow;
-import tools.maran.extendedtable.treetableview.cell.CheckBoxTreeTableCell;
-import tools.maran.extendedtable.treetableview.cell.GenericTextInputTreeTableCell;
 
 /// [TreeTableViewSkin] which supports the [ExtendedTreeTableView] functionality.
 /// That is fixed cells support, an optional table header
@@ -229,18 +228,8 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
             getSkinnable().getProperties().remove(CELL_KEY);
 
             CellKeyEvent<TreeItem<S>> keyEvent = (CellKeyEvent<TreeItem<S>>) change.getValueAdded();
-            TreeTableCell<?, ?> cell = getCell(keyEvent.row(), keyEvent.column());
-            if (cell instanceof GenericTextInputTreeTableCell<?, ?> textCell) {
-                if (keyEvent.text() == null) {
-                    keyEvent.event().consume();
-                } else {
-                    textCell.startEdit();
-                    if (textCell.isEditing()) {
-                        textCell.setEditorText(keyEvent.text());
-                        keyEvent.event().consume();
-                    }
-                }
-            } else if (keyEvent.text() == null && cell instanceof CheckBoxTreeTableCell<?> checkBoxCell && checkBoxCell.toggle()) {
+            TreeTableCell<?, ?> treeTableCell = getCell(keyEvent.row(), keyEvent.column());
+            if (treeTableCell instanceof KeyHandlingCell keyCell && keyCell.handleKey(keyEvent.text())) {
                 keyEvent.event().consume();
             }
         }

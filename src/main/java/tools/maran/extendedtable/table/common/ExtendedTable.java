@@ -206,12 +206,6 @@ public interface ExtendedTable<S> {
     ///         the column, which must be a column of this table, or null to only scroll to the row
     void scrollIntoView(int row, TableColumnBase<S, ?> column);
 
-    /// Scrolls horizontally, so that the given column is visible.
-    ///
-    /// @param column
-    ///         the column, which must be a column of this table
-    void scrollToColumn(TableColumnBase<S, ?> column);
-
     /// Sets, whether the table is currently considered to be in editing mode.
     ///
     /// @param isEditing

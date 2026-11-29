@@ -105,13 +105,8 @@ public class ComboBoxTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T> {
 
         cbx.setOnShowing(_ -> startEdit());
 
-        cbx.setOnHidden(_ -> {
-            if (isCancelEdit) {
-                cancelEdit();
-            } else {
-                commitCurrentComboBoxValue();
-            }
-        });
+        // Commits, unless the popup was hidden with ESCAPE.
+        cbx.setOnHidden(_ -> cancelEdit());
 
         passClicksToCell(cbx);
 

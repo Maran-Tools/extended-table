@@ -38,15 +38,15 @@ class HorizontalScrollTest extends JavaFxTest {
             tableType.setFixedColumnCount(table, 1);
             showInStage(table, 300, 200);
 
-            tableType.scrollToColumn(table, columns.get(2));
+            tableType.scrollIntoView(table, -1, columns.get(2));
             table.layout();
             assertFullyVisible(tableType, table, columns.getFirst(), columns.get(2));
 
-            tableType.scrollToColumn(table, columns.get(4));
+            tableType.scrollIntoView(table, -1, columns.get(4));
             table.layout();
             assertFullyVisible(tableType, table, columns.getFirst(), columns.get(4));
 
-            tableType.scrollToColumn(table, columns.get(1));
+            tableType.scrollIntoView(table, -1, columns.get(1));
             table.layout();
             assertFullyVisible(tableType, table, columns.getFirst(), columns.get(1));
         });

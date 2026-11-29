@@ -284,10 +284,10 @@ public enum TableType {
     /// Calls the handler whenever a cell of the given column starts to edit.
     public abstract void onEditStart(TableColumnBase<?, ?> column, Runnable handler);
 
-    /// Scrolls horizontally, so that the given column of the table is visible.
+    /// Scrolls as little as possible, so that the cell at the given row and column of the table is fully visible.
     @SuppressWarnings({ "unchecked", "rawtypes" })
-    public void scrollToColumn(Control table, TableColumnBase<?, ?> column) {
-        ((ExtendedTable) table).scrollToColumn((TableColumnBase) column);
+    public void scrollIntoView(Control table, int row, TableColumnBase<?, ?> column) {
+        ((ExtendedTable) table).scrollIntoView(row, (TableColumnBase) column);
     }
 
     /// Selects the cell of the given row and column inside the table.

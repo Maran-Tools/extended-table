@@ -422,22 +422,17 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
         tableFilter.restoreBackingItems();
     }
 
-    @Override
-    public void scrollIntoView(int row, TableColumnBase<TreeItem<S>, ?> column) {
-        getProperties().put(ExtendedTableSkin.SCROLL_INTO_VIEW, new CellPosition<>(row, column));
-    }
-
-    @Override
-    public void scrollToColumn(TableColumnBase<TreeItem<S>, ?> column) {
-        scrollToColumn((TreeTableColumn<S, ?>) column);
-    }
-
     /// Revalidates all items if the validation is enabled.
     public void revalidate() {
         if (tableValidator != null) {
             tableValidator.setAll(getAllTreeItems());
             tableValidator.evaluateValidity();
         }
+    }
+
+    @Override
+    public void scrollIntoView(int row, TableColumnBase<TreeItem<S>, ?> column) {
+        getProperties().put(ExtendedTableSkin.SCROLL_INTO_VIEW, new CellPosition<>(row, column));
     }
 
     /// Scrolls to the item. If the item does not exist, nothing will happen.
