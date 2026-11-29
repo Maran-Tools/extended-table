@@ -137,26 +137,6 @@ class CellNavigationTest extends JavaFxTest {
         });
     }
 
-    @DisplayName("ENTER and SPACE toggle and commit the CheckBox of the focused cell")
-    @ParameterizedTest
-    @EnumSource(TableType.class)
-    void testEnterAndSpaceToggleTheCheckBox(TableType tableType) {
-        runOnFxThread(() -> {
-            Row row = new Row("false", "A", null);
-            TableColumnBase<?, ?> checkBoxColumn = tableType.createCheckBoxColumn();
-            Control table = createShownTable(tableType, List.of(row), checkBoxColumn);
-            tableType.select(table, 0, checkBoxColumn);
-
-            pressKey(table, KeyCode.ENTER, false);
-            assertEquals("true", row.first());
-
-            pressKey(table, KeyCode.SPACE, false);
-            assertEquals("false", row.first());
-            assertFalse(((ExtendedTable<?>) table).isEditing());
-            assertSame(table, table.getScene().getFocusOwner());
-        });
-    }
-
     /// The ring is the one of the theme, Modena's `.check-box-table-cell`, which the tree table copies.
     @DisplayName("The CheckBox focused by TAB shows the focus ring of Modena on its box")
     @ParameterizedTest
@@ -259,6 +239,46 @@ class CellNavigationTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("SPACE edits the focused cell like a typed character and replaces its text with a space")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testSpaceEditsTheFocusedCellWithASpace(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("1", "A", null);
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            Control table = createShownTable(tableType, List.of(row), stringColumn);
+            tableType.select(table, 0, stringColumn);
+
+            pressKey(table, KeyCode.SPACE, false);
+            assertFalse(((ExtendedTable<?>) table).isEditing());
+
+            typeKey(table, " ");
+            assertEquals(" ", ((TextField) table.getScene().getFocusOwner()).getText());
+        });
+    }
+
+    @DisplayName("SPACE toggles and commits the CheckBox of the focused cell, ENTER edits it and focuses the CheckBox")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testSpaceTogglesAndEnterEditsTheCheckBox(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("false", "A", null);
+            TableColumnBase<?, ?> checkBoxColumn = tableType.createCheckBoxColumn();
+            Control table = createShownTable(tableType, List.of(row), checkBoxColumn);
+            tableType.select(table, 0, checkBoxColumn);
+
+            pressKey(table, KeyCode.SPACE, false);
+            assertEquals("true", row.first());
+            assertFalse(((ExtendedTable<?>) table).isEditing());
+            assertSame(table, table.getScene().getFocusOwner());
+
+            pressKey(table, KeyCode.ENTER, false);
+            assertEquals("true", row.first());
+            assertTrue(((ExtendedTable<?>) table).isEditing());
+            assertInstanceOf(CheckBox.class, table.getScene().getFocusOwner());
+        });
+    }
+
     @DisplayName("TAB into a ComboBox cell shows its popup, TAB out of it hides the popup again")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -353,7 +373,7 @@ class CellNavigationTest extends JavaFxTest {
         });
     }
 
-    @DisplayName("TAB while editing only focuses the CheckBox, which ENTER then toggles")
+    @DisplayName("TAB while editing only focuses the CheckBox, which ENTER toggles while staying in edit for the next TAB")
     @ParameterizedTest
     @EnumSource(TableType.class)
     void testTabWhileEditingFocusesTheCheckBox(TableType tableType) {
@@ -372,7 +392,12 @@ class CellNavigationTest extends JavaFxTest {
             pressKey(table.getScene().getFocusOwner(), KeyCode.ENTER, false);
 
             assertEquals("true", row.first());
-            assertFalse(((ExtendedTable<?>) table).isEditing());
+            assertTrue(((ExtendedTable<?>) table).isEditing());
+
+            pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);
+
+            assertSame(stringColumn, ((ExtendedTable<?>) table).getFocusedColumn());
+            assertInstanceOf(TextField.class, table.getScene().getFocusOwner());
         });
     }
 

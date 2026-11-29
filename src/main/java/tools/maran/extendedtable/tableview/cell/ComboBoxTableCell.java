@@ -38,12 +38,48 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
         setAlignment(Pos.CENTER);
     }
 
+    @Override
+    public void cancelEdit() {
+        if (!isEditing()) {
+            return;
+        }
+
+        if (!isCancelEdit) {
+            commitCurrentComboBoxValue();
+            return;
+        }
+
+        isCancelEdit = false;
+        super.cancelEdit();
+    }
+
+    @Override
+    public void commitEdit(T newValue) {
+        super.commitEdit(newValue);
+        comboBox.hide();
+    }
+
     /// Sets the read function which transforms the cell value into the text shown in the [ComboBox].
     ///
     /// @param readFunction
     ///         the read function
     public final void setReadFunction(Callback<T, String> readFunction) {
         this.readFunction = readFunction;
+    }
+
+    @Override
+    public void startEdit() {
+        // Showing the popup starts the edit as well.
+        if (isEditing()) {
+            return;
+        }
+
+        super.startEdit();
+
+        if (isEditing()) {
+            comboBox.requestFocus();
+            comboBox.show();
+        }
     }
 
     /// Creates the [ComboBox] which is shown when this cell is edited.
@@ -72,7 +108,6 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
         cbx.setOnHidden(_ -> {
             if (isCancelEdit) {
                 cancelEdit();
-                isCancelEdit = false;
             } else {
                 commitCurrentComboBoxValue();
             }
@@ -96,21 +131,6 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
     }
 
     @Override
-    public void startEdit() {
-        // Showing the popup starts the edit as well.
-        if (isEditing()) {
-            return;
-        }
-
-        super.startEdit();
-
-        if (isEditing()) {
-            comboBox.requestFocus();
-            comboBox.show();
-        }
-    }
-
-    @Override
     protected void updateItem(T item, boolean empty) {
         super.updateItem(item, empty);
 
@@ -123,7 +143,10 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
                         getTableView().editableProperty().and(getTableColumn().editableProperty())
                                 .and(getTableRow().editableProperty()).and(editableProperty())));
             }
-            comboBox.getSelectionModel().select(item);
+            // While editing, the selection is the value picked by the user, which a reuse of this cell must not replace.
+            if (!isEditing()) {
+                comboBox.getSelectionModel().select(item);
+            }
 
             setGraphic(comboBox);
         }

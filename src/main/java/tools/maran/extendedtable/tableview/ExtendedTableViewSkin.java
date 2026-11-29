@@ -213,10 +213,8 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
         if (SCROLL_INTO_VIEW.equals(change.getKey())) {
             getSkinnable().getProperties().remove(SCROLL_INTO_VIEW);
 
+            // The double layout is really needed as we need the VirtualFlow to lay out the cells again.
             CellPosition<S> position = (CellPosition<S>) change.getValueAdded();
-            // The cells are created with the layout, so it lays out right away to let them exist. The row is laid out
-            // on its own, as a horizontal scroll with a fixed cell size requests a cell layout of the VirtualFlow, which
-            // then skips the rest of its next layout, e.g. creating the row.
             if (position.row() != -1) {
                 getExtendedVirtualFlow().scrollTo(position.row());
                 getExtendedVirtualFlow().layout();
@@ -231,11 +229,15 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
 
             CellKeyEvent<S> keyEvent = (CellKeyEvent<S>) change.getValueAdded();
             TableCell<?, ?> cell = getCell(keyEvent.row(), keyEvent.column());
-            if (keyEvent.text() != null && cell instanceof GenericTextInputTableCell<?, ?> textCell) {
-                textCell.startEdit();
-                if (textCell.isEditing()) {
-                    textCell.setEditorText(keyEvent.text());
+            if (cell instanceof GenericTextInputTableCell<?, ?> textCell) {
+                if (keyEvent.text() == null) {
                     keyEvent.event().consume();
+                } else {
+                    textCell.startEdit();
+                    if (textCell.isEditing()) {
+                        textCell.setEditorText(keyEvent.text());
+                        keyEvent.event().consume();
+                    }
                 }
             } else if (keyEvent.text() == null && cell instanceof CheckBoxTableCell<?> checkBoxCell && checkBoxCell.toggle()) {
                 keyEvent.event().consume();

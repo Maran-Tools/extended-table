@@ -2,8 +2,8 @@ package tools.maran.extendedtable.treetableview.cell;
 
 import javafx.beans.binding.Bindings;
 import javafx.scene.control.CheckBox;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
+
+import tools.maran.extendedtable.table.common.CellCheckBox;
 
 /// [ExtendedTreeTableCell] which shows a [CheckBox].
 ///
@@ -11,35 +11,13 @@ import javafx.scene.input.KeyEvent;
 ///         the source type
 public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> {
 
-    private CheckBox checkBox;
-
-    private boolean isInUpdate;
+    private CellCheckBox checkBox;
 
     /// Creates a new [CheckBoxTreeTableCell] instance.
     public CheckBoxTreeTableCell() {
         getStyleClass().add("check-box-tree-table-cell");
     }
 
-    /// Creates the [CheckBox] which is shown in this cell.
-    ///
-    /// @return the newly created [CheckBox]
-    protected CheckBox createCheckBox() {
-        CheckBox checkBoxNode = new CheckBox();
-        checkBoxNode.setFocusTraversable(false);
-        passClicksToCell(checkBoxNode);
-        checkBoxNode.selectedProperty().addListener(_ -> startAndCommitEdit(checkBoxNode));
-        // SPACE fires the focused CheckBox already.
-        checkBoxNode.addEventHandler(KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == KeyCode.ENTER) {
-                checkBoxNode.fire();
-                event.consume();
-            }
-        });
-
-        return checkBoxNode;
-    }
-
-    /// Focuses the [CheckBox], so it can be toggled with ENTER or SPACE.
     @Override
     public void startEdit() {
         super.startEdit();
@@ -53,12 +31,16 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
     ///
     /// @return true, when the CheckBox was toggled, false otherwise
     public boolean toggle() {
-        if (checkBox == null || checkBox.isDisabled()) {
-            return false;
-        }
+        return checkBox != null && checkBox.toggle();
+    }
 
-        checkBox.fire();
-        return true;
+    /// Creates the [CellCheckBox] which is shown in this cell.
+    ///
+    /// @return the newly created [CellCheckBox]
+    protected CellCheckBox createCheckBox() {
+        CellCheckBox checkBoxNode = new CellCheckBox(this);
+        passClicksToCell(checkBoxNode);
+        return checkBoxNode;
     }
 
     @Override
@@ -78,24 +60,8 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
                                 .and(getTableRow().editableProperty()).and(editableProperty())));
             }
 
-            isInUpdate = true;
-            checkBox.setSelected(item);
-            isInUpdate = false;
-
+            checkBox.updateSelected(item);
             setGraphic(checkBox);
         }
-    }
-
-    private void startAndCommitEdit(CheckBox checkBoxNode) {
-        if (isInUpdate) {
-            return;
-        }
-
-        boolean isSelected = checkBoxNode.isSelected();
-
-        // startEdit() will call updateItem(), which will update the checkbox again,
-        // so we save the previous selected flag.
-        startEdit();
-        commitEdit(isSelected);
     }
 }

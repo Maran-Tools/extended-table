@@ -25,10 +25,11 @@ import tools.maran.extendedtable.filter.FilterableColumn;
 /// spreadsheets do. Unselected cells between selected ones are copied empty. A text with a tab, line break or quote is
 /// quoted, unless it is the only copied cell.
 ///
-/// - SHORTCUT + V or typing a character edits the focused cell, when it has a text input, and replaces its text with the
-/// pasted text or the character, without a commit.
+/// - SHORTCUT + V or typing a character, also a space, edits the focused cell, when it has a text input, and replaces
+/// its text with the pasted text or the character, without a commit.
 ///
-/// - ENTER or SPACE toggles and commits the CheckBox of the focused cell, when it has one.
+/// - SPACE toggles and commits the CheckBox of the focused cell, when it has one. ENTER starts the edit of any cell,
+/// which focuses the CheckBox.
 ///
 /// @param <T>
 ///         the item type
@@ -38,8 +39,7 @@ public final class CellKeyboard<T> {
     private static final KeyCombination TAB = new KeyCodeCombination(KeyCode.TAB, KeyCombination.SHIFT_ANY);
     private static final KeyCombination COPY = new KeyCodeCombination(KeyCode.C, KeyCombination.SHORTCUT_DOWN);
     private static final KeyCombination PASTE = new KeyCodeCombination(KeyCode.V, KeyCombination.SHORTCUT_DOWN);
-    private static final KeyCombination TOGGLE_ENTER = new KeyCodeCombination(KeyCode.ENTER);
-    private static final KeyCombination TOGGLE_SPACE = new KeyCodeCombination(KeyCode.SPACE);
+    private static final KeyCombination SPACE = new KeyCodeCombination(KeyCode.SPACE);
 
     private final ExtendedTable<T> table;
     private final IntSupplier rowCount;
@@ -80,7 +80,7 @@ public final class CellKeyboard<T> {
             if (text != null) {
                 passToCell(event, text);
             }
-        } else if (TOGGLE_ENTER.match(event) || TOGGLE_SPACE.match(event)) {
+        } else if (SPACE.match(event)) {
             passToCell(event, null);
         }
     }
@@ -150,6 +150,9 @@ public final class CellKeyboard<T> {
         int step = event.isShiftDown() ? -1 : 1;
         int row = Math.max(0, table.getFocusModel().getFocusedIndex());
         int column = columns.indexOf(table.getFocusedColumn());
+
+        // A cell which cancels after the next one started requests the focus back to the table, ending the next edit.
+        table.edit(-1, null);
         // A focused row or non-editable column is treated as being right before the first editable column.
         if (column == -1 && step == -1) {
             column = 0;
@@ -175,20 +178,6 @@ public final class CellKeyboard<T> {
         event.consume();
     }
 
-    /// Passes the key to the focused cell, which edits its text input with the given text, or toggles its CheckBox
-    /// without a text, see [ExtendedTableSkin#CELL_KEY].
-    private void passToCell(KeyEvent event, String text) {
-        int row = table.getFocusModel().getFocusedIndex();
-        TableColumnBase<T, ?> column = table.getFocusedColumn();
-        if (row == -1 || column == null) {
-            return;
-        }
-
-        // The cell may be scrolled out of view, e.g. with the mouse wheel.
-        table.scrollIntoView(row, column);
-        table.getProperties().put(ExtendedTableSkin.CELL_KEY, new CellKeyEvent<>(row, column, event, text));
-    }
-
     private static String getCellText(TableColumnBase<?, ?> column, int row) {
         String text = column instanceof FilterableColumn<?> filterableColumn ? filterableColumn.getCellText(row) : null;
         return text != null ? text : Objects.toString(column.getCellData(row), "");
@@ -200,7 +189,21 @@ public final class CellKeyboard<T> {
         }
 
         String character = event.getCharacter();
-        return !character.isBlank() && !Character.isISOControl(character.charAt(0));
+        return !character.isEmpty() && !Character.isISOControl(character.charAt(0));
+    }
+
+    /// Passes the key to the focused cell, which edits its text input with the given text, or handles SPACE without a
+    /// text, see [ExtendedTableSkin#CELL_KEY].
+    private void passToCell(KeyEvent event, String text) {
+        int row = table.getFocusModel().getFocusedIndex();
+        TableColumnBase<T, ?> column = table.getFocusedColumn();
+        if (row == -1 || column == null) {
+            return;
+        }
+
+        // The cell may be scrolled out of view, e.g. with the mouse wheel.
+        table.scrollIntoView(row, column);
+        table.getProperties().put(ExtendedTableSkin.CELL_KEY, new CellKeyEvent<>(row, column, event, text));
     }
 
     private static String quote(String text) {
