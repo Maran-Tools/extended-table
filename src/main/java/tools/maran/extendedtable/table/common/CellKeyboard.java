@@ -55,20 +55,23 @@ public final class CellKeyboard<T> {
         this.rowCount = rowCount;
     }
 
-    /// Handles the given pressed key and consumes it, if it was handled.
+    /// Handles TAB while editing as event filter, as the editor of the cell consumes it otherwise, and consumes it.
+    ///
+    /// @param event
+    ///         the pressed key
+    public void onEditKeyPressed(KeyEvent event) {
+        if (table.isEditing() && TAB.match(event)) {
+            editNextCell(event);
+        }
+    }
+
+    /// Handles the given pressed key as event handler and consumes it, if it was handled.
     ///
     /// @param event
     ///         the pressed key
     public void onKeyPressed(KeyEvent event) {
-        if (table.isEditing()) {
-            if (TAB.match(event)) {
-                editNextCell(event);
-            }
-            return;
-        }
-
         // Only the keys of the table itself, as the ones of e.g. a header button pass the table as well.
-        if (event.getTarget() != table) {
+        if (table.isEditing() || event.getTarget() != table) {
             return;
         }
 
@@ -85,8 +88,8 @@ public final class CellKeyboard<T> {
         }
     }
 
-    /// Handles the given typed key, which edits the focused cell with the typed character, and consumes it, if it was
-    /// handled.
+    /// Handles the given typed key as event handler, which edits the focused cell with the typed character, and
+    /// consumes it, if it was handled.
     ///
     /// @param event
     ///         the typed key

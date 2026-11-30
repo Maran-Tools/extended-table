@@ -153,8 +153,12 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
 
         addEventFilter(ExtendedTable.commitEvent(), this::onCommit);
 
-        addEventFilter(KeyEvent.KEY_PRESSED, cellKeyboard::onKeyPressed);
-        addEventFilter(KeyEvent.KEY_TYPED, cellKeyboard::onKeyTyped);
+        // A filter runs before the editor of the cell, which would otherwise consume TAB.
+        addEventFilter(KeyEvent.KEY_PRESSED, cellKeyboard::onEditKeyPressed);
+        // Pressed for shortcuts like copy, as it knows the key.
+        addEventHandler(KeyEvent.KEY_PRESSED, cellKeyboard::onKeyPressed);
+        // Typed to start editing, as it knows the typed character, e.g. "A" with SHIFT.
+        addEventHandler(KeyEvent.KEY_TYPED, cellKeyboard::onKeyTyped);
     }
 
     /// Creates a new [ExtendedTreeTableView] instance.

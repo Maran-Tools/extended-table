@@ -123,10 +123,15 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
 
         // Replaces the initial items set in the super constructor.
         itemsInvalidated();
+
         addEventFilter(ExtendedTable.commitEvent(), this::onCommit);
 
-        addEventFilter(KeyEvent.KEY_PRESSED, cellKeyboard::onKeyPressed);
-        addEventFilter(KeyEvent.KEY_TYPED, cellKeyboard::onKeyTyped);
+        // A filter runs before the editor of the cell, which would otherwise consume TAB.
+        addEventFilter(KeyEvent.KEY_PRESSED, cellKeyboard::onEditKeyPressed);
+        // Pressed for shortcuts like copy, as it knows the key.
+        addEventHandler(KeyEvent.KEY_PRESSED, cellKeyboard::onKeyPressed);
+        // Typed to start editing, as it knows the typed character, e.g. "A" with SHIFT.
+        addEventHandler(KeyEvent.KEY_TYPED, cellKeyboard::onKeyTyped);
     }
 
     /// Creates a new [ExtendedTableView] instance.
@@ -360,17 +365,17 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
         tableFilter.restoreBackingItems();
     }
 
-    @Override
-    public void scrollIntoView(int row, TableColumnBase<S, ?> column) {
-        getProperties().put(ExtendedTableSkin.SCROLL_INTO_VIEW, new CellPosition<>(row, column));
-    }
-
     /// Revalidates all items if the validation is enabled.
     public void revalidate() {
         if (tableValidator != null) {
             tableValidator.setAll(getItemsOrEmpty());
             tableValidator.evaluateValidity();
         }
+    }
+
+    @Override
+    public void scrollIntoView(int row, TableColumnBase<S, ?> column) {
+        getProperties().put(ExtendedTableSkin.SCROLL_INTO_VIEW, new CellPosition<>(row, column));
     }
 
     /// Sets the cell size provider.

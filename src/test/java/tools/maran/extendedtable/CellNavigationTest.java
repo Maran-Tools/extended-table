@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -18,21 +20,25 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TableSelectionModel;
 import javafx.scene.control.TextField;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.table.common.ExtendedTable;
+import tools.maran.extendedtable.tableview.ExtendedTableView;
 
 /// Tests the keyboard handling of the cells, such as the navigation, the copy of their text and editing by typing.
 ///
@@ -41,6 +47,26 @@ class CellNavigationTest extends JavaFxTest {
 
     /// `-fx-focus-color` of Modena.
     private static final Color MODENA_FOCUS_COLOR = Color.web("#039ed3");
+
+    @DisplayName("SHORTCUT + C copies after a click edits a JavaFX cell, which shows no editor")
+    @Test
+    void testCopyAfterAClickEditsAJavaFxCell() {
+        runOnFxThread(() -> {
+            TableColumn<Row, String> column = new TableColumn<>();
+            column.setCellValueFactory(features -> new SimpleStringProperty(features.getValue().first()));
+            ExtendedTableView<Row> table = new ExtendedTableView<>(
+                    FXCollections.observableArrayList(new Row("1", "A", null)));
+            table.getColumns().setAll(List.of(column));
+            table.setEditable(true);
+            showInStage(table, 400, 300);
+            table.getSelectionModel().select(0);
+            table.edit(0, column);
+
+            pressShortcut(table, KeyCode.C);
+
+            assertEquals("1", Clipboard.getSystemClipboard().getString());
+        });
+    }
 
     @DisplayName("SHORTCUT + C on a focused header button does not copy the cells")
     @ParameterizedTest
@@ -78,6 +104,23 @@ class CellNavigationTest extends JavaFxTest {
             pressShortcut(table, KeyCode.C);
 
             assertEquals("\"a\tb\"\n\"c\nd\"\n\"say \"\"e\"\"\"", Clipboard.getSystemClipboard().getString());
+        });
+    }
+
+    @DisplayName("SHORTCUT + C copies the selected cells and still reaches a key handler of the table")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testCopyReachesAKeyHandlerOfTheTable(TableType tableType) {
+        runOnFxThread(() -> {
+            Control table = createShownTable(tableType, tableType.createStringColumn());
+            selectRows(table, 0);
+            AtomicInteger handled = new AtomicInteger();
+            table.addEventHandler(KeyEvent.KEY_PRESSED, _ -> handled.incrementAndGet());
+
+            pressShortcut(table, KeyCode.C);
+
+            assertEquals("1", Clipboard.getSystemClipboard().getString());
+            assertEquals(1, handled.get());
         });
     }
 
@@ -193,7 +236,7 @@ class CellNavigationTest extends JavaFxTest {
         });
     }
 
-    @DisplayName("SHORTCUT + V edits the focused cell and pastes into its text input, without a commit")
+    @DisplayName("SHORTCUT + V edits the focused cell, pastes into its text input, without a commit, and still reaches a key handler of the table")
     @ParameterizedTest
     @EnumSource(TableType.class)
     void testPasteEditsTheFocusedCell(TableType tableType) {
@@ -205,12 +248,32 @@ class CellNavigationTest extends JavaFxTest {
             ClipboardContent content = new ClipboardContent();
             content.putString("x");
             Clipboard.getSystemClipboard().setContent(content);
+            AtomicInteger handled = new AtomicInteger();
+            table.addEventHandler(KeyEvent.KEY_PRESSED, _ -> handled.incrementAndGet());
 
             pressShortcut(table, KeyCode.V);
 
             TextField textField = (TextField) table.getScene().getFocusOwner();
             assertEquals("x", textField.getText());
             assertEquals("1", row.first());
+            assertEquals(1, handled.get());
+        });
+    }
+
+    @DisplayName("SHIFT + SPACE selects up to the focused cell and does not edit it")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testShiftSpaceDoesNotEditTheFocusedCell(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null)), stringColumn);
+            ((ExtendedTable<?>) table).getSelectionModel().setCellSelectionEnabled(true);
+            tableType.select(table, 0, stringColumn);
+
+            pressKey(table, KeyCode.SPACE, true);
+            typeKey(table, " ", true);
+
+            assertFalse(((ExtendedTable<?>) table).isEditing());
         });
     }
 
@@ -509,23 +572,6 @@ class CellNavigationTest extends JavaFxTest {
             assertEquals("x", textField.getText());
             assertEquals(1, textField.getCaretPosition());
             assertEquals("1", row.first());
-        });
-    }
-
-    @DisplayName("SHIFT + SPACE selects up to the focused cell and does not edit it")
-    @ParameterizedTest
-    @EnumSource(TableType.class)
-    void testShiftSpaceDoesNotEditTheFocusedCell(TableType tableType) {
-        runOnFxThread(() -> {
-            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
-            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null)), stringColumn);
-            ((ExtendedTable<?>) table).getSelectionModel().setCellSelectionEnabled(true);
-            tableType.select(table, 0, stringColumn);
-
-            pressKey(table, KeyCode.SPACE, true);
-            typeKey(table, " ", true);
-
-            assertFalse(((ExtendedTable<?>) table).isEditing());
         });
     }
 
