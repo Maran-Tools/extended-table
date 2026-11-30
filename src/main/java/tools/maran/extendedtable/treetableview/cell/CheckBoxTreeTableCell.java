@@ -11,11 +11,22 @@ import tools.maran.extendedtable.table.common.KeyHandlingCell;
 ///         the source type
 public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> implements KeyHandlingCell {
 
-    private CellCheckBox checkBox;
+    private CheckBox checkBox;
 
     /// Creates a new [CheckBoxTreeTableCell] instance.
     public CheckBoxTreeTableCell() {
         getStyleClass().add("check-box-tree-table-cell");
+    }
+
+    /// Toggles the [CheckBox] on SPACE, when it can be edited.
+    @Override
+    public boolean handleKey(String text) {
+        if (text != null || checkBox == null || checkBox.isDisabled()) {
+            return false;
+        }
+
+        checkBox.fire();
+        return true;
     }
 
     @Override
@@ -27,16 +38,10 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
         }
     }
 
-    /// Toggles the [CheckBox] and commits it on SPACE, when it can be edited.
-    @Override
-    public boolean handleKey(String text) {
-        return text == null && checkBox != null && checkBox.toggle();
-    }
-
-    /// Creates the [CellCheckBox] which is shown in this cell.
+    /// Creates the [CheckBox] which is shown in this cell. The default is a [CellCheckBox], which commits every toggle.
     ///
-    /// @return the newly created [CellCheckBox]
-    protected CellCheckBox createCheckBox() {
+    /// @return the newly created [CheckBox]
+    protected CheckBox createCheckBox() {
         CellCheckBox checkBoxNode = new CellCheckBox(this);
         passClicksToCell(checkBoxNode);
         return checkBoxNode;
@@ -57,7 +62,7 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
                 checkBox.disableProperty().bind(effectivelyEditableProperty().not());
             }
 
-            checkBox.updateSelected(item);
+            checkBox.setSelected(item);
             setGraphic(checkBox);
         }
     }

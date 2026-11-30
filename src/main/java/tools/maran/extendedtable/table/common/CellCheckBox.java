@@ -1,5 +1,7 @@
 package tools.maran.extendedtable.table.common;
 
+import java.util.Objects;
+
 import javafx.scene.control.Cell;
 import javafx.scene.control.CheckBox;
 import javafx.scene.input.KeyCode;
@@ -12,8 +14,6 @@ import javafx.scene.input.KeyEvent;
 public class CellCheckBox extends CheckBox {
 
     private final Cell<Boolean> cell;
-
-    private boolean isInUpdate;
 
     /// Creates a new [CellCheckBox] instance.
     ///
@@ -33,34 +33,13 @@ public class CellCheckBox extends CheckBox {
         });
     }
 
-    /// Toggles and commits this CheckBox, when it is enabled.
-    ///
-    /// @return true, when it was toggled, false otherwise
-    public boolean toggle() {
-        if (isDisabled()) {
-            return false;
-        }
-
-        fire();
-        return true;
-    }
-
-    /// Selects the given value of the cell item without committing it.
-    ///
-    /// @param selected
-    ///         whether to select this CheckBox
-    public void updateSelected(boolean selected) {
-        isInUpdate = true;
-        setSelected(selected);
-        isInUpdate = false;
-    }
-
     private void commitToCell() {
-        if (isInUpdate) {
+        boolean isSelected = isSelected();
+        // Also skips updateItem() selecting the cell item.
+        if (Objects.equals(cell.getItem(), isSelected)) {
             return;
         }
 
-        boolean isSelected = isSelected();
         boolean wasEditing = cell.isEditing();
 
         // startEdit() will call updateItem(), which will update this CheckBox again,
