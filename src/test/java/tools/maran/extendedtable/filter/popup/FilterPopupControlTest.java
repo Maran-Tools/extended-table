@@ -67,6 +67,19 @@ class FilterPopupControlTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("ESCAPE in the item list hides the popup")
+    @Test
+    void testEscapeInTheItemListHides() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+
+            press(getListView(popup), KeyCode.ESCAPE, false);
+
+            assertFalse(popup.isShowing());
+        });
+    }
+
     @DisplayName("CTRL + ENTER does nothing while the apply button is disabled")
     @Test
     void testCtrlEnterDoesNothingWhenApplyIsDisabled() {

@@ -350,6 +350,8 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
             if (selectedItem != null) {
                 selectedItem.setSelected(!selectedItem.isSelected());
             }
+        } else if (code == KeyCode.ESCAPE) {
+            getSkinnable().hide();
         }
     }
 
