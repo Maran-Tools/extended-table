@@ -1,6 +1,5 @@
 package tools.maran.extendedtable.treetableview.cell;
 
-import javafx.beans.binding.Bindings;
 import javafx.scene.control.CheckBox;
 
 import tools.maran.extendedtable.table.common.CellCheckBox;
@@ -55,9 +54,7 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
 
             if (checkBox == null) {
                 checkBox = createCheckBox();
-                checkBox.disableProperty().bind(Bindings.not(
-                        getTreeTableView().editableProperty().and(getTableColumn().editableProperty())
-                                .and(getTableRow().editableProperty()).and(editableProperty())));
+                checkBox.disableProperty().bind(effectivelyEditableProperty().not());
             }
 
             checkBox.updateSelected(item);

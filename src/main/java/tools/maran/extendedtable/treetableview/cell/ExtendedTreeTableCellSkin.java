@@ -33,10 +33,7 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
         super(treeTableCell);
         this.treeTableCell = treeTableCell;
 
-        registerChangeListener(treeTableCell.editableProperty(), _ -> updateEditablePseudoClass());
-        registerChangeListener(treeTableCell.getTableRow().editableProperty(), _ -> updateEditablePseudoClass());
-        registerChangeListener(treeTableCell.getTableColumn().editableProperty(), _ -> updateEditablePseudoClass());
-        registerChangeListener(treeTableCell.getTreeTableView().editableProperty(), _ -> updateEditablePseudoClass());
+        registerChangeListener(treeTableCell.effectivelyEditableProperty(), _ -> updateEditablePseudoClass());
 
         updateEditablePseudoClass();
     }
@@ -140,10 +137,7 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
     }
 
     private void updateEditablePseudoClass() {
-        boolean isEditable =
-                treeTableCell.isEditable() && treeTableCell.getTableRow().isEditable() && treeTableCell.getTableColumn()
-                        .isEditable() && treeTableCell.getTreeTableView().isEditable();
-        treeTableCell.pseudoClassStateChanged(PSEUDO_CLASS_EDITABLE, isEditable);
+        treeTableCell.pseudoClassStateChanged(PSEUDO_CLASS_EDITABLE, treeTableCell.isEffectivelyEditable());
         treeTableCell.updateValidState();
     }
 }

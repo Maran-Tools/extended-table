@@ -1,6 +1,5 @@
 package tools.maran.extendedtable.tableview.cell;
 
-import javafx.beans.binding.Bindings;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -134,9 +133,7 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
         } else {
             if (comboBox == null) {
                 comboBox = createComboBox();
-                comboBox.disableProperty().bind(Bindings.not(
-                        getTableView().editableProperty().and(getTableColumn().editableProperty())
-                                .and(getTableRow().editableProperty()).and(editableProperty())));
+                comboBox.disableProperty().bind(effectivelyEditableProperty().not());
             }
             // While editing, the selection is the value picked by the user, which a reuse of this cell must not replace.
             if (!isEditing()) {

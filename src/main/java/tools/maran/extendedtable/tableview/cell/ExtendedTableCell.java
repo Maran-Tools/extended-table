@@ -1,5 +1,7 @@
 package tools.maran.extendedtable.tableview.cell;
 
+import javafx.beans.binding.BooleanBinding;
+import javafx.beans.binding.BooleanExpression;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
@@ -26,6 +28,8 @@ import tools.maran.extendedtable.tableview.ExtendedTableView;
 public class ExtendedTableCell<S, T> extends TableCell<S, T> {
 
     private static final PseudoClass INVALID_PSEUDOCLASS = PseudoClass.getPseudoClass("invalid");
+
+    private BooleanBinding effectivelyEditable;
 
     /// Creates a new [ExtendedTableCell] instance.
     public ExtendedTableCell() {
@@ -71,6 +75,24 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
         }
     }
 
+    /// Whether this cell, its row, column and table are editable.
+    ///
+    /// @return the effectively editable property
+    public final BooleanExpression effectivelyEditableProperty() {
+        if (effectivelyEditable == null) {
+            effectivelyEditable = editableProperty().and(getTableColumn().editableProperty())
+                    .and(getTableRow().editableProperty()).and(getTableView().editableProperty());
+        }
+        return effectivelyEditable;
+    }
+
+    /// Returns whether this cell, its row, column and table are editable.
+    ///
+    /// @return true, when everything is editable, false otherwise
+    public final boolean isEffectivelyEditable() {
+        return effectivelyEditableProperty().get();
+    }
+
     /// Refreshes this cell by calling [#updateItem(Object, boolean)] with the newest value.
     /// Note that unused rows (index = -1) or empty rows (index >= count) are not updated.
     public void refresh() {
@@ -112,7 +134,7 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
     public final void updateValidState() {
         boolean isValid = true;
         if (getTableView() instanceof ExtendedTableView<S> tableView) {
-            if (tableView.isValidationEnabled() && !isEmpty() && isEverythingEditable()) {
+            if (tableView.isValidationEnabled() && !isEmpty() && isEffectivelyEditable()) {
                 isValid = tableView.isValid(getTableRow().getItem(), getTableColumn());
             }
         }
@@ -170,11 +192,6 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
 
     private Node getFocusOwner() {
         return getScene() != null ? getScene().getFocusOwner() : null;
-    }
-
-    private boolean isEverythingEditable() {
-        return isEditable() && getTableColumn().isEditable() && getTableRow().isEditable()
-                && getTableView().isEditable();
     }
 
     private void passToCell(MouseEvent event) {

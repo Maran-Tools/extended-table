@@ -23,10 +23,7 @@ public class ExtendedTableCellSkin<S, T> extends TableCellSkin<S, T> {
         super(tableCell);
         this.tableCell = tableCell;
 
-        registerChangeListener(tableCell.editableProperty(), _ -> updateEditablePseudoClass());
-        registerChangeListener(tableCell.getTableRow().editableProperty(), _ -> updateEditablePseudoClass());
-        registerChangeListener(tableCell.getTableColumn().editableProperty(), _ -> updateEditablePseudoClass());
-        registerChangeListener(tableCell.getTableView().editableProperty(), _ -> updateEditablePseudoClass());
+        registerChangeListener(tableCell.effectivelyEditableProperty(), _ -> updateEditablePseudoClass());
 
         updateEditablePseudoClass();
     }
@@ -45,10 +42,7 @@ public class ExtendedTableCellSkin<S, T> extends TableCellSkin<S, T> {
     }
 
     private void updateEditablePseudoClass() {
-        boolean isEditable =
-                tableCell.isEditable() && tableCell.getTableRow().isEditable() && tableCell.getTableColumn()
-                        .isEditable() && tableCell.getTableView().isEditable();
-        tableCell.pseudoClassStateChanged(PSEUDO_CLASS_EDITABLE, isEditable);
+        tableCell.pseudoClassStateChanged(PSEUDO_CLASS_EDITABLE, tableCell.isEffectivelyEditable());
         tableCell.updateValidState();
     }
 }

@@ -1,6 +1,5 @@
 package tools.maran.extendedtable.tableview.cell;
 
-import javafx.beans.binding.Bindings;
 import javafx.scene.control.CheckBox;
 
 import tools.maran.extendedtable.table.common.CellCheckBox;
@@ -55,9 +54,7 @@ public class CheckBoxTableCell<S> extends ExtendedTableCell<S, Boolean> implemen
 
             if (checkBox == null) {
                 checkBox = createCheckBox();
-                checkBox.disableProperty().bind(Bindings.not(
-                        getTableView().editableProperty().and(getTableColumn().editableProperty())
-                                .and(getTableRow().editableProperty()).and(editableProperty())));
+                checkBox.disableProperty().bind(effectivelyEditableProperty().not());
             }
 
             checkBox.updateSelected(item);

@@ -1,5 +1,7 @@
 package tools.maran.extendedtable.treetableview.cell;
 
+import javafx.beans.binding.BooleanBinding;
+import javafx.beans.binding.BooleanExpression;
 import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
 import javafx.css.StyleOrigin;
@@ -27,6 +29,8 @@ import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> {
 
     private static final PseudoClass INVALID_PSEUDOCLASS = PseudoClass.getPseudoClass("invalid");
+
+    private BooleanBinding effectivelyEditable;
 
     /// Creates a new [ExtendedTreeTableCell] instance.
     public ExtendedTreeTableCell() {
@@ -76,6 +80,24 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> {
         }
     }
 
+    /// Whether this cell, its row, column and table are editable.
+    ///
+    /// @return the effectively editable property
+    public final BooleanExpression effectivelyEditableProperty() {
+        if (effectivelyEditable == null) {
+            effectivelyEditable = editableProperty().and(getTableColumn().editableProperty())
+                    .and(getTableRow().editableProperty()).and(getTreeTableView().editableProperty());
+        }
+        return effectivelyEditable;
+    }
+
+    /// Returns whether this cell, its row, column and table are editable.
+    ///
+    /// @return true, when everything is editable, false otherwise
+    public final boolean isEffectivelyEditable() {
+        return effectivelyEditableProperty().get();
+    }
+
     /// Refreshes this cell by calling [#updateItem(Object, boolean)] with the newest value.
     /// Note that unused rows (index = -1) or empty rows (index >= count) are not updated.
     public void refresh() {
@@ -112,7 +134,7 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> {
     public final void updateValidState() {
         boolean isValid = true;
         if (getTreeTableView() instanceof ExtendedTreeTableView<S> treeTableView) {
-            if (treeTableView.isValidationEnabled() && !isEmpty() && isEverythingEditable()) {
+            if (treeTableView.isValidationEnabled() && !isEmpty() && isEffectivelyEditable()) {
                 isValid = treeTableView.isValid(getTableRow().getTreeItem(), getTableColumn());
             }
         }
@@ -184,13 +206,8 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> {
                 && cellBounds.getMinX() + event.getX() < disclosureBounds.getMaxX();
     }
 
-    private boolean isEverythingEditable() {
-        return isEditable() && getTableColumn().isEditable() && getTableRow().isEditable()
-                && getTreeTableView().isEditable();
-    }
-
     private void onMousePressed(MouseEvent event) {
-        if (!isEverythingEditable()) {
+        if (!isEffectivelyEditable()) {
             return;
         }
 
