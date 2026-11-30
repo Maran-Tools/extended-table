@@ -6,6 +6,7 @@ import java.util.StringJoiner;
 import java.util.function.IntSupplier;
 
 import javafx.scene.control.TableColumnBase;
+import javafx.scene.control.TablePositionBase;
 import javafx.scene.control.TableSelectionModel;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
@@ -141,6 +142,14 @@ public final class CellKeyboard<T> {
         Clipboard.getSystemClipboard().setContent(content);
     }
 
+    /// Selects, scrolls to and edits the given cell, and returns true, when it is editing.
+    private boolean edit(int row, TableColumnBase<T, ?> column) {
+        table.getSelectionModel().clearAndSelect(row, column);
+        table.scrollIntoView(row, column);
+        table.edit(row, column);
+        return table.isEditing();
+    }
+
     private void editNextCell(KeyEvent event) {
         List<? extends TableColumnBase<T, ?>> columns = table.getVisibleLeafColumns().stream()
                 .filter(TableColumnBase::isEditable).toList();
@@ -149,36 +158,37 @@ public final class CellKeyboard<T> {
             return;
         }
 
-        int rows = rowCount.getAsInt();
         int step = event.isShiftDown() ? -1 : 1;
-        int row = Math.max(0, table.getFocusModel().getFocusedIndex());
-        int column = columns.indexOf(table.getFocusedColumn());
-
-        // A cell which cancels after the next one started requests the focus back to the table, ending the next edit.
-        table.edit(-1, null);
-        // A focused row or non-editable column is treated as being right before the first editable column.
+        // Not the focused cell, as an edit started from code does not move the focus.
+        TablePositionBase<?> editingCell = table.getEditingCell();
+        int row = editingCell.getRow();
+        int column = columns.indexOf(editingCell.getTableColumn());
+        // A non-editable column is treated as being right before the first editable column.
         if (column == -1 && step == -1) {
             column = 0;
         }
 
-        // Cells which refuse to edit are skipped, but at most one row.
+        // Ends the edit first, as the cell canceling later would end the next edit.
+        table.edit(-1, null);
+        editNextEditableCell(row, column, step, columns);
+
+        event.consume();
+    }
+
+    /// Edits the next cell after the given one, which can be edited. Cells which refuse to edit are skipped, but at
+    /// most one row.
+    private void editNextEditableCell(int row, int column, int step, List<? extends TableColumnBase<T, ?>> columns) {
         for (int i = 0; i < columns.size(); i++) {
             column += step;
             if (column == -1 || column == columns.size()) {
                 column = Math.floorMod(column, columns.size());
-                row = Math.floorMod(row + step, rows);
+                row = Math.floorMod(row + step, rowCount.getAsInt());
             }
 
-            table.getSelectionModel().clearAndSelect(row, columns.get(column));
-            table.scrollIntoView(row, columns.get(column));
-            table.edit(row, columns.get(column));
-
-            if (table.isEditing()) {
-                break;
+            if (edit(row, columns.get(column))) {
+                return;
             }
         }
-
-        event.consume();
     }
 
     private static String getCellText(TableColumnBase<?, ?> column, int row) {

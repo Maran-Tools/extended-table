@@ -407,6 +407,27 @@ class CellNavigationTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("TAB while editing a cell, whose edit was started without focusing it, edits the next cell of the editing one")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    void testTabWhileEditingAnUnfocusedCellEditsTheNextCell(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> firstColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> secondColumn = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null), new Row("2", "B", null)),
+                    firstColumn, secondColumn);
+            ExtendedTable extendedTable = (ExtendedTable) table;
+            tableType.select(table, 0, secondColumn);
+
+            extendedTable.edit(1, firstColumn);
+            pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);
+
+            assertEquals(1, extendedTable.getEditingCell().getRow());
+            assertSame(secondColumn, extendedTable.getEditingCell().getTableColumn());
+        });
+    }
+
     @DisplayName("TAB while editing commits the text and edits the next cell")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -503,6 +524,27 @@ class CellNavigationTest extends JavaFxTest {
             assertTrue(textFieldBounds.getMaxX() <= tableBounds.getMaxX(), "The text field should be fully visible");
             assertTrue(textFieldBounds.getMinX() > tableBounds.getMinX(),
                     "The table should only scroll as much as needed");
+        });
+    }
+
+    @DisplayName("TAB while editing skips a cell which can not be edited")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTabWhileEditingSkipsACellWhichCanNotBeEdited(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> firstColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> secondColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> thirdColumn = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null)), firstColumn, secondColumn,
+                    thirdColumn);
+            tableType.getCell(table, 0, secondColumn).setEditable(false);
+
+            tableType.edit(table, 0, firstColumn);
+            pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);
+
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+            assertSame(thirdColumn, extendedTable.getFocusedColumn());
+            assertSame(thirdColumn, extendedTable.getEditingCell().getTableColumn());
         });
     }
 

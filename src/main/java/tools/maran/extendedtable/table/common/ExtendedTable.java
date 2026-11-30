@@ -14,6 +14,7 @@ import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TableFocusModel;
+import javafx.scene.control.TablePositionBase;
 import javafx.scene.control.TableSelectionModel;
 
 import tools.maran.extendedtable.filter.FilterableColumn;
@@ -94,6 +95,11 @@ public interface ExtendedTable<S> {
     ///
     /// @return the comparator the items are sorted by, may be null
     Comparator<S> getComparator();
+
+    /// Returns the position of the editing cell, also of a cell which is not an extended cell, or null.
+    ///
+    /// @return the position of the editing cell
+    TablePositionBase<?> getEditingCell();
 
     /// Returns the fixed cell size of this table.
     ///
