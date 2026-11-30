@@ -151,6 +151,11 @@ public interface ExtendedTable<S> {
     /// @return the header text property
     StringProperty headerTextProperty();
 
+    /// Returns true, when the table is editable.
+    ///
+    /// @return true, when the table is editable
+    boolean isEditable();
+
     /// Returns true, when the table is considered to be in editing mode.
     ///
     /// @return true, when the table is considered to be in editing mode

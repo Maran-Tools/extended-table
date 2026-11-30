@@ -31,8 +31,8 @@ import tools.maran.extendedtable.filter.popup.FilterPopupControl;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.tableview.ExtendedTableView;
 import tools.maran.extendedtable.tableview.cell.ComboBoxTableCell;
-import tools.maran.extendedtable.tableview.column.AbstractFilterTableColumn;
 import tools.maran.extendedtable.tableview.cell.ExtendedTableCell;
+import tools.maran.extendedtable.tableview.column.AbstractFilterTableColumn;
 import tools.maran.extendedtable.tableview.column.CheckBoxTableColumn;
 import tools.maran.extendedtable.tableview.column.GenericTableColumn;
 import tools.maran.extendedtable.tableview.column.StringTableColumn;
@@ -271,6 +271,12 @@ public enum TableType {
     public void edit(Control table, int row, TableColumnBase<?, ?> column) {
         select(table, row, column);
         ((ExtendedTable) table).edit(row, (TableColumnBase) column);
+    }
+
+    /// Focuses the cell of the given row and column inside the table.
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    public void focus(Control table, int row, TableColumnBase<?, ?> column) {
+        ((ExtendedTable) table).getFocusModel().focus(row, column);
     }
 
     /// Returns the cell of the given row and column inside the table.

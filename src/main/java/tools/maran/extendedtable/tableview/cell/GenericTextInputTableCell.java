@@ -61,13 +61,13 @@ public abstract class GenericTextInputTableCell<S, T> extends ExtendedTableCell<
         super.commitEdit(newValue);
     }
 
-    /// Edits with the given text, which replaces the text of the [TextInputControl]. SPACE is consumed only, as the
-    /// typed space edits this cell then.
+    /// Edits with the given text, which replaces the text of the [TextInputControl]. SPACE is consumed only, when this
+    /// cell can be edited, as the typed space edits this cell then.
     @Override
     public boolean handleKey(String text) {
         // Otherwise SPACE starts the edit, and the typed space then reaches the text input only once it has a skin.
         if (text == null) {
-            return true;
+            return isEffectivelyEditable();
         }
 
         startEdit();

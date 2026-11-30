@@ -201,13 +201,20 @@ public final class CellKeyboard<T> {
     }
 
     private void passToCell(KeyEvent event, String text) {
-        int row = table.getFocusModel().getFocusedIndex();
-        TableColumnBase<T, ?> column = table.getFocusedColumn();
-        if (row == -1 || column == null) {
+        if (!table.isEditable()) {
             return;
         }
 
-        // The cell may be scrolled out of view, e.g. with the mouse wheel.
+        TableColumnBase<T, ?> column = table.getFocusedColumn();
+        if (column == null || !column.isEditable()) {
+            return;
+        }
+
+        int row = table.getFocusModel().getFocusedIndex();
+        if (row == -1) {
+            return;
+        }
+
         table.scrollIntoView(row, column);
         table.getProperties().put(ExtendedTableSkin.CELL_KEY, new CellKeyEvent<>(row, column, event, text));
     }

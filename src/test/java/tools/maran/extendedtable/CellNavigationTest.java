@@ -14,11 +14,13 @@ import java.util.stream.IntStream;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableColumnBase;
@@ -315,6 +317,28 @@ class CellNavigationTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("SPACE on a cell which can not be edited is left to JavaFX, which selects the focused cell")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    void testSpaceOnANonEditableCellSelectsIt(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            Control table = createShownTable(tableType, stringColumn);
+            tableType.setEditable(table, false);
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+            TableSelectionModel selectionModel = extendedTable.getSelectionModel();
+            selectionModel.setCellSelectionEnabled(true);
+            selectionModel.setSelectionMode(SelectionMode.MULTIPLE);
+            tableType.select(table, 0, stringColumn);
+            tableType.focus(table, 1, stringColumn);
+
+            pressKey(table, KeyCode.SPACE, false);
+
+            assertTrue(selectionModel.isSelected(1, stringColumn));
+        });
+    }
+
     @DisplayName("SPACE toggles and commits the CheckBox of the focused cell, ENTER edits it and focuses the CheckBox")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -599,6 +623,28 @@ class CellNavigationTest extends JavaFxTest {
 
             assertTrue(extendedTable.isEditing());
             assertEquals("x", ((TextField) table.getScene().getFocusOwner()).getText());
+        });
+    }
+
+    @DisplayName("Typing in a table, which is not editable, does not scroll to the focused cell")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTypingInANonEditableTableDoesNotScroll(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            List<Row> rows = IntStream.range(0, 100).mapToObj(i -> new Row("" + i, "A", null)).toList();
+            Control table = showEditableTable(tableType, rows, stringColumn);
+            tableType.setEditable(table, false);
+            tableType.select(table, 0, stringColumn);
+            tableType.scrollIntoView(table, 99, stringColumn);
+            table.layout();
+            ScrollBar vbar = lookupScrollBar(table, Orientation.VERTICAL);
+            double value = vbar.getValue();
+
+            typeKey(table, "x", false);
+            table.layout();
+
+            assertEquals(value, vbar.getValue());
         });
     }
 
