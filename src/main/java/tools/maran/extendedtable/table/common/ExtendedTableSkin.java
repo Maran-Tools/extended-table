@@ -1,17 +1,13 @@
 package tools.maran.extendedtable.table.common;
 
-import java.util.function.ToDoubleFunction;
+import java.util.function.DoubleSupplier;
 
-import javafx.beans.property.IntegerProperty;
-import javafx.beans.property.ObjectProperty;
 import javafx.css.PseudoClass;
 
-/// Bundles common methods extended table skins need to implement.
+/// Keys of the table properties and pseudo classes, which the extended table skins handle.
 ///
-/// @param <S>
-///         the item type
 /// @author Marius Hanl
-public interface ExtendedTableSkin<S> {
+public interface ExtendedTableSkin {
     /// Key for refreshing the table. That is every row with its cells.
     String REFRESH = "refresh";
     /// Key for autosizing columns. That is every column is sized to match the header width and/or the first 15 cells.
@@ -22,29 +18,9 @@ public interface ExtendedTableSkin<S> {
     String SCROLL_INTO_VIEW = "scrollIntoView";
     /// Key for passing the [CellKeyEvent] value to its cell, which consumes the event when it handles it.
     String CELL_KEY = "cellKey";
+    /// Key for the [DoubleSupplier], which returns the current horizontal scroll bar value. Set by the skin.
+    String HBAR_VALUE = "hbarValue";
+
     /// Pseudo class for the table header when shown.
     PseudoClass PSEUDO_CLASS_SHOW_HEADER = PseudoClass.getPseudoClass("show-header");
-
-    /// Returns the cell size property.
-    ///
-    /// @return the cell size property
-    ObjectProperty<ToDoubleFunction<S>> cellSizeProviderProperty();
-
-    /// Returns the fixed column count property.
-    ///
-    /// @return the fixed column count property
-    IntegerProperty fixedColumnCountProperty();
-
-    /// Returns the fixed column count.
-    ///
-    /// @return the fixed column count
-    int getFixedColumnCount();
-
-    /// Returns the value of the hbar.
-    ///
-    /// @return the value of the hbar
-    double getHBarValue();
-
-    /// Requests a cell layout which might be done when really needed.
-    void requestCellLayout();
 }

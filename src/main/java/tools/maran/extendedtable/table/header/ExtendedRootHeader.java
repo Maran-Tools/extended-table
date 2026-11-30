@@ -9,7 +9,7 @@ import javafx.scene.control.skin.TableColumnHeader;
 import javafx.scene.control.skin.TableViewSkinBase;
 import javafx.scene.shape.Rectangle;
 
-import tools.maran.extendedtable.table.common.ExtendedTableSkin;
+import tools.maran.extendedtable.table.common.ExtendedTable;
 
 /// Root header which lays out the fixed column headers if set.
 ///
@@ -30,14 +30,9 @@ public class ExtendedRootHeader extends ExtendedNestedTableColumnHeader {
         }
 
         TableViewSkinBase<?, ?, ?, ?, ?> tableSkin = getTableSkin();
-
-        if (tableSkin instanceof ExtendedTableSkin<?> extendedTableViewSkin) {
-            int fixedColumnCount = extendedTableViewSkin.getFixedColumnCount();
-            double hScrollValue = extendedTableViewSkin.getHBarValue();
-
-            if (fixedColumnCount > 0) {
-                layoutFixedColumnsImpl(fixedColumnCount, hScrollValue);
-            }
+        if (tableSkin != null && tableSkin.getSkinnable() instanceof ExtendedTable<?> table
+                && table.getFixedColumnCount() > 0) {
+            layoutFixedColumnsImpl(table.getFixedColumnCount(), ExtendedTable.getHBarValue(table));
         }
     }
 

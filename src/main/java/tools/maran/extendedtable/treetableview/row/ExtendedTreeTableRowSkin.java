@@ -12,7 +12,6 @@ import javafx.collections.MapChangeListener.Change;
 import javafx.collections.ObservableMap;
 import javafx.collections.WeakMapChangeListener;
 import javafx.scene.Node;
-import javafx.scene.control.Skin;
 import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeTableCell;
@@ -22,9 +21,9 @@ import javafx.scene.control.TreeTableView;
 import javafx.scene.control.skin.TableRowSkin;
 import javafx.scene.control.skin.TreeTableRowSkin;
 
+import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
 import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
-import tools.maran.extendedtable.treetableview.ExtendedTreeTableViewSkin;
 import tools.maran.extendedtable.treetableview.cell.ExtendedTreeTableCell;
 import tools.maran.extendedtable.treetableview.line.TreeLineDrawable;
 import tools.maran.extendedtable.treetableview.line.TreeLineDrawer;
@@ -176,12 +175,10 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         }
 
         TreeTableColumn<S, ?> treeColumn = resolveTreeColumn();
-        Skin<?> skin = treeTableView.getSkin();
-        if (skin instanceof ExtendedTreeTableViewSkin<?> extendedTableViewSkin) {
-            int fixedColumnCount = extendedTableViewSkin.getFixedColumnCount();
+        if (treeTableView instanceof ExtendedTreeTableView<S> extendedTreeTableView) {
+            int fixedColumnCount = extendedTreeTableView.getFixedColumnCount();
             if (fixedColumnCount > 0) {
-                double hScrollValue = extendedTableViewSkin.getHBarValue();
-                layoutFixedCells(x, y, fixedColumnCount, hScrollValue, treeColumn);
+                layoutFixedCells(x, y, fixedColumnCount, ExtendedTable.getHBarValue(extendedTreeTableView), treeColumn);
             }
         }
 

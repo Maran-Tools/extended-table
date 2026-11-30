@@ -12,7 +12,6 @@ import javafx.collections.MapChangeListener.Change;
 import javafx.collections.ObservableList;
 import javafx.collections.ObservableMap;
 import javafx.collections.WeakMapChangeListener;
-import javafx.scene.control.Skin;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableColumnBase;
@@ -20,9 +19,9 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.skin.TableRowSkin;
 
+import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
 import tools.maran.extendedtable.tableview.ExtendedTableView;
-import tools.maran.extendedtable.tableview.ExtendedTableViewSkin;
 import tools.maran.extendedtable.tableview.cell.ExtendedTableCell;
 
 /// Extended [TableRowSkin] for the [ExtendedTableRow] to support fixed cells.
@@ -119,12 +118,10 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
             return;
         }
 
-        Skin<?> skin = tableView.getSkin();
-        if (skin instanceof ExtendedTableViewSkin<?> extendedTableViewSkin) {
-            int fixedColumnCount = extendedTableViewSkin.getFixedColumnCount();
+        if (tableView instanceof ExtendedTableView<S> extendedTableView) {
+            int fixedColumnCount = extendedTableView.getFixedColumnCount();
             if (fixedColumnCount > 0) {
-                double hScrollValue = extendedTableViewSkin.getHBarValue();
-                layoutFixedCells(x, y, fixedColumnCount, hScrollValue);
+                layoutFixedCells(x, y, fixedColumnCount, ExtendedTable.getHBarValue(extendedTableView));
             }
         }
     }

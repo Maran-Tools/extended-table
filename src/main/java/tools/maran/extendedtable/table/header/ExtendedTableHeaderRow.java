@@ -5,7 +5,7 @@ import javafx.beans.value.WeakChangeListener;
 import javafx.scene.control.skin.TableHeaderRow;
 import javafx.scene.control.skin.TableViewSkinBase;
 
-import tools.maran.extendedtable.table.common.ExtendedTableSkin;
+import tools.maran.extendedtable.table.common.ExtendedTable;
 
 /// Extended [TableHeaderRow] which supports fixed columns.
 ///
@@ -16,8 +16,6 @@ public class ExtendedTableHeaderRow extends TableHeaderRow {
     private final WeakChangeListener<Number> weakFixedColumnChangeListener = new WeakChangeListener<>(
             fixedColumnChangeListener);
 
-    private ExtendedTableSkin<?> extendedTableSkin;
-
     /// Creates a new [ExtendedTableHeaderRow] instance.
     ///
     /// @param skin
@@ -25,10 +23,9 @@ public class ExtendedTableHeaderRow extends TableHeaderRow {
     public ExtendedTableHeaderRow(TableViewSkinBase<?, ?, ?, ?, ?> skin) {
         super(skin);
 
-        if (skin instanceof ExtendedTableSkin<?> tableSkin) {
-            extendedTableSkin = tableSkin;
+        if (skin.getSkinnable() instanceof ExtendedTable<?> table) {
             // Request layout so the fixed columns will be removed/added.
-            extendedTableSkin.fixedColumnCountProperty().addListener(weakFixedColumnChangeListener);
+            table.fixedColumnCountProperty().addListener(weakFixedColumnChangeListener);
         }
     }
 
@@ -43,9 +40,5 @@ public class ExtendedTableHeaderRow extends TableHeaderRow {
         ((ExtendedRootHeader) getRootHeader()).layoutFixedColumns();
 
         super.updateScrollX();
-
-        if (extendedTableSkin != null) {
-            extendedTableSkin.requestCellLayout();
-        }
     }
 }

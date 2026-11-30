@@ -2,6 +2,7 @@ package tools.maran.extendedtable.table.common;
 
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.function.DoubleSupplier;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
@@ -120,6 +121,16 @@ public interface ExtendedTable<S> {
     ///
     /// @return the column of the focused cell, or null when only a row or nothing is focused
     TableColumnBase<S, ?> getFocusedColumn();
+
+    /// Returns the current value of the horizontal scroll bar of the given table.
+    ///
+    /// @param table
+    ///         the table
+    /// @return the horizontal scroll bar value, or 0, when the table has no skin
+    static double getHBarValue(ExtendedTable<?> table) {
+        return table.getProperties().get(ExtendedTableSkin.HBAR_VALUE) instanceof DoubleSupplier supplier
+                ? supplier.getAsDouble() : 0;
+    }
 
     /// Returns a list of all buttons that should be shown in the table header.
     ///

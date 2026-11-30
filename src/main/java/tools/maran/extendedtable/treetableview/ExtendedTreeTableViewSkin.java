@@ -1,11 +1,9 @@
 package tools.maran.extendedtable.treetableview;
 
 import java.util.List;
-import java.util.function.ToDoubleFunction;
+import java.util.function.DoubleSupplier;
 
 import javafx.beans.property.BooleanProperty;
-import javafx.beans.property.IntegerProperty;
-import javafx.beans.property.ObjectProperty;
 import javafx.collections.MapChangeListener;
 import javafx.collections.MapChangeListener.Change;
 import javafx.collections.ObservableMap;
@@ -36,7 +34,7 @@ import tools.maran.extendedtable.table.virtualflow.ExtendedVirtualFlow;
 /// @param <S>
 ///         the source type
 /// @author Marius Hanl
-public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implements ExtendedTableSkin<S> {
+public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implements ExtendedTableSkin {
 
     private final MapChangeListener<Object, Object> propertiesMapListener = this::onPropertiesAdded;
 
@@ -49,6 +47,7 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
     public ExtendedTreeTableViewSkin(ExtendedTreeTableView<S> tableView) {
         super(tableView);
 
+        registerChangeListener(getExtendedVirtualFlow().getHorizontalBar().valueProperty(), _ -> requestCellLayout());
         registerChangeListener(tableView.showHeaderProperty(), _ -> headerVisibilityChanged(tableView.isShowHeader()));
         headerVisibilityChanged(tableView.isShowHeader());
 
@@ -58,12 +57,8 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         properties.remove(REFRESH_COLUMN);
         properties.remove(SCROLL_INTO_VIEW);
         properties.remove(CELL_KEY);
+        properties.put(HBAR_VALUE, (DoubleSupplier) () -> getExtendedVirtualFlow().getHorizontalBarValue());
         properties.addListener(propertiesMapListener);
-    }
-
-    @Override
-    public ObjectProperty<ToDoubleFunction<S>> cellSizeProviderProperty() {
-        return ((ExtendedTreeTableView<S>) getSkinnable()).cellSizeProviderProperty();
     }
 
     @Override
@@ -73,6 +68,7 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         }
 
         getSkinnable().getProperties().removeListener(propertiesMapListener);
+        getSkinnable().getProperties().remove(HBAR_VALUE);
 
         if (tableHeader != null) {
             tableHeader.dispose();
@@ -80,30 +76,6 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         }
 
         super.dispose();
-    }
-
-    @Override
-    public final IntegerProperty fixedColumnCountProperty() {
-        return ((ExtendedTreeTableView<S>) getSkinnable()).fixedColumnCountProperty();
-    }
-
-    @Override
-    public final int getFixedColumnCount() {
-        return ((ExtendedTreeTableView<S>) getSkinnable()).getFixedColumnCount();
-    }
-
-    @Override
-    public double getHBarValue() {
-        return getExtendedVirtualFlow().getHorizontalBarValue();
-    }
-
-    @Override
-    public void requestCellLayout() {
-        // JavaFX will request a layout when the fixed cell size is > 0.
-        // We also need this without a fixed cell size set when the fixed column count is > 0.
-        if (getSkinnable().getFixedCellSize() <= 0 && getFixedColumnCount() > 0) {
-            getExtendedVirtualFlow().requestCellLayout();
-        }
     }
 
     @Override
@@ -169,6 +141,10 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         return (ExtendedVirtualFlow<TreeTableRow<S>>) getVirtualFlow();
     }
 
+    private int getFixedColumnCount() {
+        return ((ExtendedTreeTableView<S>) getSkinnable()).getFixedColumnCount();
+    }
+
     private void headerVisibilityChanged(boolean isShowHeader) {
         if (tableHeader == null) {
             if (!isShowHeader) {
@@ -232,6 +208,14 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
             if (treeTableCell instanceof KeyHandlingCell keyCell && keyCell.handleKey(keyEvent.text())) {
                 keyEvent.event().consume();
             }
+        }
+    }
+
+    private void requestCellLayout() {
+        // JavaFX will request a layout when the fixed cell size is > 0.
+        // We also need this without a fixed cell size set when the fixed column count is > 0.
+        if (getSkinnable().getFixedCellSize() <= 0 && getFixedColumnCount() > 0) {
+            getExtendedVirtualFlow().requestCellLayout();
         }
     }
 

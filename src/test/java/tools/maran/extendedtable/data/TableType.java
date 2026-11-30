@@ -223,7 +223,7 @@ public enum TableType {
 
         @Override
         public void onEditStart(TableColumnBase<?, ?> column, Runnable handler) {
-            ((TreeTableColumn<?, ?>) column).addEventHandler(TreeTableColumn.editStartEvent(), _ -> handler.run());
+            column.addEventHandler(TreeTableColumn.editStartEvent(), _ -> handler.run());
         }
     };
 
@@ -270,7 +270,7 @@ public enum TableType {
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public void edit(Control table, int row, TableColumnBase<?, ?> column) {
         select(table, row, column);
-        ((ExtendedTable) table).edit(row, (TableColumnBase) column);
+        ((ExtendedTable) table).edit(row, column);
     }
 
     /// Focuses the cell of the given row and column inside the table.
@@ -293,13 +293,13 @@ public enum TableType {
     /// Scrolls as little as possible, so that the cell at the given row and column of the table is fully visible.
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public void scrollIntoView(Control table, int row, TableColumnBase<?, ?> column) {
-        ((ExtendedTable) table).scrollIntoView(row, (TableColumnBase) column);
+        ((ExtendedTable) table).scrollIntoView(row, column);
     }
 
     /// Selects the cell of the given row and column inside the table.
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public void select(Control table, int row, TableColumnBase<?, ?> column) {
-        ((ExtendedTable) table).getSelectionModel().select(row, (TableColumnBase) column);
+        ((ExtendedTable) table).getSelectionModel().select(row, column);
     }
 
     /// Replaces the columns of the table with the given columns.
