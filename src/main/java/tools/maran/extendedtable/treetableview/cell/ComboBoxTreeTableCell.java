@@ -2,14 +2,12 @@ package tools.maran.extendedtable.treetableview.cell;
 
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
-import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContentDisplay;
-import javafx.scene.control.skin.ComboBoxListViewSkin;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.util.Callback;
 import javafx.util.StringConverter;
+
+import tools.maran.extendedtable.table.common.CellComboBox;
 
 /// [ExtendedTreeTableCell] which shows a [ComboBox] on edit.
 ///
@@ -43,8 +41,9 @@ public class ComboBoxTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T> {
             return;
         }
 
+        // Commits the selected item instead of canceling.
         if (!isCancelEdit) {
-            commitCurrentComboBoxValue();
+            commitEdit(comboBox.getSelectionModel().getSelectedItem());
             return;
         }
 
@@ -81,13 +80,20 @@ public class ComboBoxTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T> {
         }
     }
 
-    /// Creates the [ComboBox] which is shown when this cell is edited.
+    /// Cancels the current edit and discards the selected item.
+    protected void cancelComboBox() {
+        isCancelEdit = true;
+
+        cancelEdit();
+    }
+
+    /// Creates the [ComboBox] which is shown when this cell is edited. The default is a [CellComboBox], so ESCAPE
+    /// cancels the edit, while hiding the popup otherwise commits the selected item.
     ///
     /// @return the newly created [ComboBox]
     protected ComboBox<T> createComboBox() {
-        ComboBox<T> cbx = new ComboBox<>(items);
-        cbx.setSkin(createComboBoxSkin(cbx));
-        cbx.getProperties().put("comboBoxRowsToMeasureWidth", 30);
+        CellComboBox<T> cbx = new CellComboBox<>(items);
+        cbx.setOnEscape(this::cancelComboBox);
 
         cbx.setConverter(new StringConverter<>() {
 
@@ -104,7 +110,7 @@ public class ComboBoxTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T> {
 
         cbx.setOnShowing(_ -> startEdit());
 
-        // Commits, unless the popup was hidden with ESCAPE.
+        // Commits, unless ESCAPE canceled the edit already.
         cbx.setOnHidden(_ -> cancelEdit());
 
         passClicksToCell(cbx);
@@ -144,19 +150,4 @@ public class ComboBoxTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T> {
         }
     }
 
-    private void commitCurrentComboBoxValue() {
-        commitEdit(comboBox.getSelectionModel().getSelectedItem());
-    }
-
-    private ComboBoxListViewSkin<T> createComboBoxSkin(ComboBox<T> comboBox) {
-        ComboBoxListViewSkin<T> skin = new ComboBoxListViewSkin<>(comboBox);
-
-        Node popupContent = skin.getPopupContent();
-        popupContent.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
-            if (e.getCode() == KeyCode.ESCAPE) {
-                isCancelEdit = true;
-            }
-        });
-        return skin;
-    }
 }
