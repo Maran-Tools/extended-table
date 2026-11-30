@@ -1,7 +1,10 @@
 package tools.maran.extendedtable;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -20,10 +23,10 @@ import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.tableview.ExtendedTableView;
 import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 
-/// Tests scrolling horizontally to a column of the [ExtendedTableView] and [ExtendedTreeTableView].
+/// Tests the fixed columns of the [ExtendedTableView] and [ExtendedTreeTableView].
 ///
 /// @author Marius Hanl
-class HorizontalScrollTest extends JavaFxTest {
+class FixedColumnTest extends JavaFxTest {
 
     @DisplayName("Scrolling to a column shows it fully, between the fixed columns and the vertical scroll bar")
     @ParameterizedTest
@@ -50,6 +53,35 @@ class HorizontalScrollTest extends JavaFxTest {
             table.layout();
             assertFullyVisible(tableType, table, columns.getFirst(), columns.get(1));
         });
+    }
+
+    @DisplayName("A removed column is not kept by the rows")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testRemovedColumnIsNotKept(TableType tableType) throws InterruptedException {
+        List<WeakReference<TableColumnBase<?, ?>>> removedColumns = new ArrayList<>();
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createStringColumn();
+            Control table = tableType.createTable(List.of(column), List.of(new Row("1", "A", null)));
+            showInStage(table, 300, 200);
+            tableType.setFixedColumnCount(table, 1);
+
+            for (int i = 0; i < 3; i++) {
+                removedColumns.add(new WeakReference<>(column));
+                column = tableType.createStringColumn();
+                tableType.setColumns(table, column);
+                table.layout();
+            }
+        });
+
+        for (int i = 0; i < 20 && removedColumns.stream().anyMatch(reference -> reference.get() != null); i++) {
+            System.gc();
+            Thread.sleep(50);
+        }
+
+        for (WeakReference<TableColumnBase<?, ?>> removedColumn : removedColumns) {
+            assertNull(removedColumn.get());
+        }
     }
 
     private static void assertFullyVisible(TableType tableType, Control table, TableColumnBase<?, ?> fixedColumn,

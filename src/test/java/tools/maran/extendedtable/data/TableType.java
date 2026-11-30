@@ -296,6 +296,12 @@ public enum TableType {
         ((ExtendedTable) table).getSelectionModel().select(row, (TableColumnBase) column);
     }
 
+    /// Replaces the columns of the table with the given columns.
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    public void setColumns(Control table, TableColumnBase<?, ?>... columns) {
+        ((ObservableList) ((ExtendedTable<?>) table).getColumns()).setAll(List.of(columns));
+    }
+
     public abstract void setEditable(Control table, boolean editable);
 
     public void setFixedColumnCount(Control table, int count) {

@@ -10,6 +10,7 @@ import java.util.function.ToDoubleFunction;
 import javafx.collections.MapChangeListener;
 import javafx.collections.MapChangeListener.Change;
 import javafx.collections.ObservableMap;
+import javafx.collections.WeakMapChangeListener;
 import javafx.scene.Node;
 import javafx.scene.control.Skin;
 import javafx.scene.control.TableColumnBase;
@@ -39,6 +40,8 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
     private static final String FIXED_TREE_TABLE_CELL = "fixed-tree-table-cell";
 
     private final MapChangeListener<Object, Object> propertiesMapListener = this::onPropertiesAdded;
+    private final WeakMapChangeListener<Object, Object> weakPropertiesMapListener =
+            new WeakMapChangeListener<>(propertiesMapListener);
 
     private WeakHashMap<TreeTableColumn<S, ?>, WeakReference<TreeTableCell<S, ?>>> cellMap;
     private TreeLineDrawer treeLineDrawer;
@@ -56,7 +59,7 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         }
 
         ObservableMap<Object, Object> properties = treeTableView.getProperties();
-        properties.addListener(propertiesMapListener);
+        properties.addListener(weakPropertiesMapListener);
 
         if (treeTableView instanceof ExtendedTreeTableView<S> extendedTreeTableView) {
             // Request layout so the tree lines are removed/added.
@@ -78,7 +81,7 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
 
         TreeTableView<S> treeTableView = getSkinnable().getTreeTableView();
         if (treeTableView != null) {
-            treeTableView.getProperties().removeListener(propertiesMapListener);
+            treeTableView.getProperties().removeListener(weakPropertiesMapListener);
         }
 
         super.dispose();

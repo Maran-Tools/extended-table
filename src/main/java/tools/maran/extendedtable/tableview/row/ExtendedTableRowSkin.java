@@ -11,6 +11,7 @@ import javafx.collections.MapChangeListener;
 import javafx.collections.MapChangeListener.Change;
 import javafx.collections.ObservableList;
 import javafx.collections.ObservableMap;
+import javafx.collections.WeakMapChangeListener;
 import javafx.scene.control.Skin;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -34,6 +35,8 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
     private static final String FIXED_TABLE_CELL = "fixed-table-cell";
 
     private final MapChangeListener<Object, Object> propertiesMapListener = this::onPropertiesAdded;
+    private final WeakMapChangeListener<Object, Object> weakPropertiesMapListener =
+            new WeakMapChangeListener<>(propertiesMapListener);
 
     private WeakHashMap<TableColumn<S, ?>, WeakReference<TableCell<S, ?>>> cellMap;
 
@@ -50,7 +53,7 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
         }
 
         ObservableMap<Object, Object> properties = tableView.getProperties();
-        properties.addListener(propertiesMapListener);
+        properties.addListener(weakPropertiesMapListener);
 
         if (tableView instanceof ExtendedTableView<S> extendedTableView) {
             // Request layout so the fixed cells will be removed/added.
@@ -68,7 +71,7 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
         TableView<S> tableView = getSkinnable().getTableView();
 
         if (tableView != null) {
-            tableView.getProperties().removeListener(propertiesMapListener);
+            tableView.getProperties().removeListener(weakPropertiesMapListener);
         }
 
         super.dispose();
