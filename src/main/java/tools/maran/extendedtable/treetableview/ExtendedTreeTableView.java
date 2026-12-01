@@ -2,6 +2,7 @@ package tools.maran.extendedtable.treetableview;
 
 import java.lang.ref.WeakReference;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -231,11 +232,11 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
         return fixedColumnCount;
     }
 
-    /// Returns all [TreeItem]s, regardless if they are visible (expanded) or not.
+    /// Returns all [TreeItem]s of the root, also the ones of collapsed items, but not the filtered out ones.
     ///
-    /// @return all [TreeItem]s
+    /// @return all [TreeItem]s, unmodifiable
     public final Collection<TreeItem<S>> getAllTreeItems() {
-        return allTreeItems;
+        return Collections.unmodifiableSet(allTreeItems);
     }
 
     @Override
@@ -278,11 +279,11 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
         return itemsProperty().get();
     }
 
-    /// Returns the values of the backing items, that is the [TreeItem]s of the root unwrapped to their value.
+    /// Returns the values of the backing items, that is the backing [TreeItem]s unwrapped to their value.
     ///
     /// @return the unwrapped backing items
     public List<S> getUnwrappedBackingItems() {
-        return getRoot().getChildren().stream().map(TreeItem::getValue).toList();
+        return getBackingItems().stream().map(TreeItem::getValue).toList();
     }
 
     @Override
@@ -453,7 +454,10 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
 
     @Override
     public final void setItems(ObservableList<TreeItem<S>> items) {
-        // Note: We do not need to change the itemsProperty() as it is already set to getRoot().getChildren() (reference).
+        // The items property is the children of the root, so setting them again changes nothing, as in a table view.
+        if (items == getItems()) {
+            return;
+        }
         tableFilter.setItems(items == null ? List.of() : items);
     }
 
