@@ -175,6 +175,10 @@ public final class TableSampler {
                 selected -> setStyleClass(table, "highlight-editable", selected));
     }
 
+    private static CheckMenuItem createHighlightFixedToggle(Node table) {
+        return createToggle("Highlight fixed cells", selected -> setStyleClass(table, "highlight-fixed", selected));
+    }
+
     private static CheckMenuItem createHighlightInvalidToggle(Node table) {
         CheckMenuItem toggle = createToggle("Highlight invalid cells",
                 selected -> setStyleClass(table, "hide-invalid", !selected));
@@ -278,7 +282,8 @@ public final class TableSampler {
 
         MenuButton options = new MenuButton("Options", null, createToggle("Editable", tableView.editableProperty()),
                 createToggle("Validation", tableView.validationEnabledProperty()),
-                createHighlightEditableToggle(tableView), createHighlightInvalidToggle(tableView),
+                createHighlightEditableToggle(tableView), createHighlightFixedToggle(tableView),
+                createHighlightInvalidToggle(tableView),
                 createToggle("Cell selection", tableView.getSelectionModel().cellSelectionEnabledProperty()),
                 createToggle("Multiple selection", selected -> tableView.getSelectionModel()
                         .setSelectionMode(selected ? SelectionMode.MULTIPLE : SelectionMode.SINGLE)),
@@ -446,7 +451,8 @@ public final class TableSampler {
 
         MenuButton options = new MenuButton("Options", null, createToggle("Editable", treeTableView.editableProperty()),
                 createToggle("Validation", treeTableView.validationEnabledProperty()),
-                createHighlightEditableToggle(treeTableView), createHighlightInvalidToggle(treeTableView),
+                createHighlightEditableToggle(treeTableView), createHighlightFixedToggle(treeTableView),
+                createHighlightInvalidToggle(treeTableView),
                 createToggle("Tree lines", treeTableView.showTreeLinesProperty()),
                 createToggle("Cell selection", treeTableView.getSelectionModel().cellSelectionEnabledProperty()),
                 createToggle("Multiple selection", selected -> treeTableView.getSelectionModel()

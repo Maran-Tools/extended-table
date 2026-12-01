@@ -1,6 +1,7 @@
 package tools.maran.extendedtable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -310,7 +311,7 @@ class ExtendedTreeTableViewTest extends ControlTest {
         });
     }
 
-    @DisplayName("The tree lines are drawn under the fixed cells when the tree column is scrolled under them")
+    @DisplayName("The tree lines are drawn under the fixed cells and clipped when the tree column scrolls under them")
     @Test
     void testTreeLinesAreDrawnUnderTheFixedCells() {
         runOnFxThread(() -> {
@@ -419,6 +420,9 @@ class ExtendedTreeTableViewTest extends ControlTest {
         IndexedCell<?> fixedCell = TableType.TREE_TABLE_VIEW.getCell(table, 1, column);
         List<Node> children = fixedCell.getParent().getChildrenUnmodifiable();
         assertTrue(children.indexOf(treeLineDrawer) < children.indexOf(fixedCell));
+
+        Rectangle clip = assertInstanceOf(Rectangle.class, treeLineDrawer.getClip());
+        assertEquals(fixedCell.getBoundsInParent().getMaxX() - treeLineDrawer.getLayoutX(), clip.getX(), 0.001);
     }
 
     /// Adds a column after the column of the setup with the given width.

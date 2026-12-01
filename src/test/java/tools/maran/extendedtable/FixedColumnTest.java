@@ -2,7 +2,9 @@ package tools.maran.extendedtable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.ref.WeakReference;
@@ -16,6 +18,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Control;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TableColumnBase;
+import javafx.scene.shape.Rectangle;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -112,6 +115,34 @@ class FixedColumnTest extends ControlTest {
         for (WeakReference<TableColumnBase<?, ?>> removedColumn : removedColumns) {
             assertNull(removedColumn.get());
         }
+    }
+
+    @DisplayName("The part of a scrolled cell overlapped by the fixed cells is clipped, until it is unfixed")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testScrolledCellIsClippedWhereOverlappedByTheFixedCells(TableType tableType) {
+        runOnFxThread(() -> {
+            List<TableColumnBase<?, ?>> columns = IntStream.range(0, 5)
+                    .<TableColumnBase<?, ?>>mapToObj(i -> tableType.createColumn("Column " + i, "Value"))
+                    .peek(column -> column.setPrefWidth(100)).toList();
+            Control table = tableType.createTable(columns, List.of(new Row("1", "1", "1")));
+            tableType.setFixedColumnCount(table, 1);
+            showInStage(table, 300, 200);
+            Node scrolledCell = tableType.getCell(table, 0, columns.get(1));
+            Node skinClip = scrolledCell.getClip();
+
+            lookupScrollBar(table, Orientation.HORIZONTAL).setValue(30);
+            table.layout();
+            Rectangle clip = assertInstanceOf(Rectangle.class, scrolledCell.getClip());
+            assertEquals(30, clip.getX());
+            assertEquals(70, clip.getWidth());
+            assertEquals(0, assertInstanceOf(Rectangle.class,
+                    tableType.getCell(table, 0, columns.getFirst()).getClip()).getX());
+
+            tableType.setFixedColumnCount(table, 0);
+            table.layout();
+            assertSame(skinClip, scrolledCell.getClip());
+        });
     }
 
     @DisplayName("Scrolling to a column shows it fully, between the fixed columns and the vertical scroll bar")

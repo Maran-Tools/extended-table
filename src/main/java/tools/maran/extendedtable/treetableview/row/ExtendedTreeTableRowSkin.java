@@ -20,6 +20,7 @@ import javafx.scene.control.TreeTableView;
 import javafx.scene.control.skin.TableRowSkin;
 import javafx.scene.control.skin.TreeTableRowSkin;
 
+import tools.maran.extendedtable.table.common.CellLayout;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
 import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
@@ -62,7 +63,7 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         if (treeTableView instanceof ExtendedTreeTableView<S> extendedTreeTableView) {
             // Request layout so the fixed cells will be removed/added.
             registerChangeListener(extendedTreeTableView.fixedColumnCountProperty(),
-                    _ -> onFixedColumnCountChanged(extendedTreeTableView.getFixedColumnCount()));
+                    _ -> getSkinnable().requestLayout());
             // Request layout so the cell size is recalculated.
             registerChangeListener(extendedTreeTableView.cellSizeProviderProperty(),
                     _ -> getSkinnable().requestLayout());
@@ -161,25 +162,21 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
             return;
         }
 
-        boolean showTreeLines = treeTableView instanceof ExtendedTreeTableView<S> extendedTreeTableView
-                && extendedTreeTableView.isShowTreeLines() && !getSkinnable().isEmpty();
-        if (showTreeLines && treeLineDrawer == null) {
-            treeLineDrawer = new TreeLineDrawer(this);
-        } else if (!showTreeLines && treeLineDrawer != null) {
-            getChildren().remove(treeLineDrawer);
-            treeLineDrawer = null;
+        if (cellMap == null) {
+            return;
         }
 
-        // Above the scrolled cells, the fixed cells are brought to the front afterwards.
-        if (treeLineDrawer != null) {
-            treeLineDrawer.toFront();
-        }
+        prepareTreeLines();
 
         TreeTableColumn<S, ?> treeColumn = resolveTreeColumn();
+        double treeClipX = x;
         if (treeTableView instanceof ExtendedTreeTableView<S> extendedTreeTableView) {
-            if (extendedTreeTableView.getFixedColumnCount() > 0) {
-                layoutFixedCells(x, y, extendedTreeTableView.getFixedLeafColumnCount(),
-                        ExtendedTable.getHBarValue(extendedTreeTableView), treeColumn);
+            int fixedLeafColumnCount = extendedTreeTableView.getFixedLeafColumnCount();
+            double fixedEndX = layoutFixedCells(x, y, fixedLeafColumnCount,
+                    ExtendedTable.getHBarValue(extendedTreeTableView), treeColumn);
+            // A fixed tree cell is never overlapped.
+            if (getVisibleLeafColumns().indexOf(treeColumn) >= fixedLeafColumnCount) {
+                treeClipX = fixedEndX;
             }
         }
 
@@ -193,6 +190,12 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
             disclosureNode.resize(disclosureWidth, disclosureHeight);
         }
 
+        drawTreeLines(treeColumn);
+
+        clipTreeCellContent(treeClipX);
+    }
+
+    private void drawTreeLines(TreeTableColumn<S, ?> treeColumn) {
         if (treeLineDrawer != null) {
             // Checked after the fixed cells, which re-adds a fixed tree cell removed by the super class.
             TreeTableCell<S, ?> treeCell = getTreeCell(treeColumn);
@@ -207,6 +210,25 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
                 treeLineDrawer.clear();
                 treeLineDrawer.drawTreeLines();
             }
+        }
+    }
+
+    private void prepareTreeLines() {
+        TreeTableView<S> treeTableView = getSkinnable().getTreeTableView();
+
+        boolean showTreeLines =
+                !getSkinnable().isEmpty() && treeTableView instanceof ExtendedTreeTableView<S> extendedTreeTableView
+                        && extendedTreeTableView.isShowTreeLines();
+        if (showTreeLines && treeLineDrawer == null) {
+            treeLineDrawer = new TreeLineDrawer(this);
+        } else if (!showTreeLines && treeLineDrawer != null) {
+            getChildren().remove(treeLineDrawer);
+            treeLineDrawer = null;
+        }
+
+        // Above the scrolled cells, the fixed cells are brought to the front afterward.
+        if (treeLineDrawer != null) {
+            treeLineDrawer.toFront();
         }
     }
 
@@ -234,6 +256,25 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         return cellSizeProvider.applyAsDouble(item);
     }
 
+    /// Clips the tree lines, the disclosure node and the tree item graphic of a scrolled tree cell like the cell, as
+    /// they are children of the row.
+    private void clipTreeCellContent(double clipX) {
+        if (treeLineDrawer != null) {
+            CellLayout.clipLeftOf(treeLineDrawer, clipX);
+        }
+
+        Node disclosureNode = getDisclosureNode();
+        if (disclosureNode != null) {
+            CellLayout.clipLeftOf(disclosureNode, clipX);
+        }
+
+        TreeItem<S> treeItem = getSkinnable().getTreeItem();
+        Node graphic = treeItem == null ? null : treeItem.getGraphic();
+        if (graphic != null && graphic.getParent() == getSkinnable()) {
+            CellLayout.clipLeftOf(graphic, clipX);
+        }
+    }
+
     /// Returns the cell of the given tree column, or null when it is not shown, e.g. when it is scrolled out of view
     /// with a fixed cell size.
     private TreeTableCell<S, ?> getTreeCell(TreeTableColumn<S, ?> treeColumn) {
@@ -242,7 +283,10 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         return treeCell == null || treeCell.getParent() == null ? null : treeCell;
     }
 
-    private void layoutFixedCells(double x, double y, int fixedLeafColumnCount, double hScrollValue,
+    /// Lays out the fixed cells over the scrolled cells and clips the part of every scrolled cell they overlap.
+    ///
+    /// @return the x where the fixed cells end
+    private double layoutFixedCells(double x, double y, int fixedLeafColumnCount, double hScrollValue,
             TreeTableColumn<S, ?> treeColumn) {
         TreeTableView<S> treeTableView = getSkinnable().getTreeTableView();
         double fixedCellSize = treeTableView.getFixedCellSize();
@@ -267,12 +311,14 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
 
             if (i >= fixedLeafColumnCount) {
                 tableCell.getStyleClass().remove(FIXED_TREE_TABLE_CELL);
+                CellLayout.clipLeftOf(tableCell, fixedColumnWidth > 0 ? newX : x);
                 continue;
             }
 
             if (!tableCell.getStyleClass().contains(FIXED_TREE_TABLE_CELL)) {
                 tableCell.getStyleClass().add(FIXED_TREE_TABLE_CELL);
             }
+            CellLayout.clipLeftOf(tableCell, x);
 
             double widthCol = snapSizeX(column.getWidth());
 
@@ -305,6 +351,7 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
                 newX = snapPositionX(newX + widthCol);
             }
         }
+        return fixedColumnWidth > 0 ? newX : x;
     }
 
     /// Moves the disclosure node and the tree item graphic with the fixed tree cell and draws them and the tree lines
@@ -332,13 +379,6 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         if (treeLineDrawer != null) {
             treeLineDrawer.toFront();
         }
-    }
-
-    private void onFixedColumnCountChanged(int count) {
-        if (count <= 0) {
-            removeFixedStyleClass();
-        }
-        getSkinnable().requestLayout();
     }
 
     private void onPropertiesAdded(Change<?, ?> change) {
@@ -410,17 +450,6 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         } else {
             treeLineDrawer.clear();
             treeLineDrawer.drawTreeLines();
-        }
-    }
-
-    private void removeFixedStyleClass() {
-        if (cellMap != null) {
-            for (WeakReference<TreeTableCell<S, ?>> cellReference : cellMap.values()) {
-                TreeTableCell<S, ?> cell = cellReference.get();
-                if (cell != null) {
-                    cell.getStyleClass().remove(FIXED_TREE_TABLE_CELL);
-                }
-            }
         }
     }
 

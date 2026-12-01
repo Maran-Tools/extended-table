@@ -18,6 +18,7 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.skin.TableRowSkin;
 
+import tools.maran.extendedtable.table.common.CellLayout;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
 import tools.maran.extendedtable.tableview.ExtendedTableView;
@@ -55,8 +56,7 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
 
         if (tableView instanceof ExtendedTableView<S> extendedTableView) {
             // Request layout so the fixed cells will be removed/added.
-            registerChangeListener(extendedTableView.fixedColumnCountProperty(),
-                    _ -> onFixedColumnCountChanged(extendedTableView.getFixedColumnCount()));
+            registerChangeListener(extendedTableView.fixedColumnCountProperty(), _ -> getSkinnable().requestLayout());
             // Request layout so the cell size is recalculated.
             registerChangeListener(extendedTableView.cellSizeProviderProperty(), _ -> getSkinnable().requestLayout());
         }
@@ -121,11 +121,13 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
             return;
         }
 
+        if (cellMap == null) {
+            return;
+        }
+
         if (tableView instanceof ExtendedTableView<S> extendedTableView) {
-            if (extendedTableView.getFixedColumnCount() > 0) {
-                layoutFixedCells(x, y, extendedTableView.getFixedLeafColumnCount(),
-                        ExtendedTable.getHBarValue(extendedTableView));
-            }
+            layoutFixedCells(x, y, extendedTableView.getFixedLeafColumnCount(),
+                    ExtendedTable.getHBarValue(extendedTableView));
         }
     }
 
@@ -177,12 +179,14 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
 
             if (i >= fixedLeafColumnCount) {
                 tableCell.getStyleClass().remove(FIXED_TABLE_CELL);
+                CellLayout.clipLeftOf(tableCell, fixedColumnWidth > 0 ? newX : x);
                 continue;
             }
 
             if (!tableCell.getStyleClass().contains(FIXED_TABLE_CELL)) {
                 tableCell.getStyleClass().add(FIXED_TABLE_CELL);
             }
+            CellLayout.clipLeftOf(tableCell, x);
 
             double widthCol = snapSizeX(column.getWidth());
 
@@ -211,13 +215,6 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
                 newX = snapPositionX(newX + widthCol);
             }
         }
-    }
-
-    private void onFixedColumnCountChanged(int count) {
-        if (count <= 0) {
-            removeFixedStyleClass();
-        }
-        getSkinnable().requestLayout();
     }
 
     private void onPropertiesAdded(Change<?, ?> change) {
@@ -273,17 +270,6 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
 
                 if (tableCell instanceof ExtendedTableCell<S, ?> extendedTableCell) {
                     extendedTableCell.refresh();
-                }
-            }
-        }
-    }
-
-    private void removeFixedStyleClass() {
-        if (cellMap != null) {
-            for (WeakReference<TableCell<S, ?>> cellReference : cellMap.values()) {
-                TableCell<S, ?> cell = cellReference.get();
-                if (cell != null) {
-                    cell.getStyleClass().remove(FIXED_TABLE_CELL);
                 }
             }
         }

@@ -27,23 +27,6 @@
     -fx-background-color: null;
 }
 
-/* Fixed cells keep their opaque background of the library. */
-.hide-invalid .fixed-table-cell:invalid {
-    -fx-background-color: -fx-table-cell-border-color, -fx-background;
-    -fx-background-insets: 0, 0 0 1 0;
-}
-
-.hide-invalid .fixed-tree-table-cell:invalid {
-    -fx-background-color: -fx-background;
-    -fx-background-insets: 0;
-}
-
-.hide-invalid:focused:row-selection .table-row-cell:focused > .fixed-table-cell:invalid,
-.hide-invalid:focused:row-selection .tree-table-row-cell:focused > .fixed-tree-table-cell:invalid {
-    -fx-background-color: -fx-background, -fx-cell-focus-inner-border, -fx-background;
-    -fx-background-insets: 0, 1 0 1 0, 2 1 2 0;
-}
-
 .hide-invalid .table-cell:invalid:selected,
 .hide-invalid .tree-table-cell:invalid:selected {
     -fx-background-color: -fx-table-cell-border-color, -fx-background;
@@ -54,4 +37,11 @@
 .hide-invalid:focused:cell-selection .tree-table-cell:invalid:focused {
     -fx-background-color: -fx-background, -fx-cell-focus-inner-border, -fx-background;
     -fx-background-insets: 0, 1, 2;
+}
+
+/* Tints fixed cells gray over the row background and draws a stronger divider, like the pinned columns of AG-Grid. */
+.highlight-fixed .fixed-table-cell,
+.highlight-fixed .fixed-tree-table-cell {
+    -fx-background-color: rgba(128, 128, 128, 0.12);
+    -fx-border-color: transparent derive(-fx-table-cell-border-color, -30%) transparent transparent;
 }
