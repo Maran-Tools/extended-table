@@ -73,10 +73,11 @@ class CheckBoxColumnTest extends JavaFxTest {
     void testClickingTheCheckBoxOfASelectedCellDoesNotEdit(TableType tableType) {
         runOnFxThread(() -> {
             Row rowC = new Row("false", "C", null);
-            Control table = showEditableTable(tableType, rowC);
+            Control table = showCheckBoxTable(tableType, rowC);
             CheckBox checkBox = lookupInRow(table, ".check-box", 2);
 
             click(checkBox);
+            assertEquals("true", rowC.first());
             click(checkBox);
 
             ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
@@ -93,7 +94,7 @@ class CheckBoxColumnTest extends JavaFxTest {
     void testClickingTheCheckBoxSelectsOnlyItsRow(TableType tableType) {
         runOnFxThread(() -> {
             Row rowC = new Row("false", "C", null);
-            Control table = showEditableTable(tableType, rowC);
+            Control table = showCheckBoxTable(tableType, rowC);
             TableSelectionModel<?> selectionModel = ((ExtendedTable<?>) table).getSelectionModel();
             // Row 2 is already selected, which JavaFX only reduces to the clicked row on the release.
             selectionModel.select(0);
@@ -157,7 +158,7 @@ class CheckBoxColumnTest extends JavaFxTest {
     @EnumSource(TableType.class)
     void testRightClickingTheCheckBoxKeepsTheSelection(TableType tableType) {
         runOnFxThread(() -> {
-            Control table = showEditableTable(tableType, new Row("false", "C", null));
+            Control table = showCheckBoxTable(tableType, new Row("false", "C", null));
             TableSelectionModel<?> selectionModel = ((ExtendedTable<?>) table).getSelectionModel();
             selectionModel.select(0);
             selectionModel.select(2);
@@ -174,7 +175,7 @@ class CheckBoxColumnTest extends JavaFxTest {
     void testShortcutClickingTheCheckBoxAddsItsRowToTheSelection(TableType tableType) {
         runOnFxThread(() -> {
             Row rowC = new Row("false", "C", null);
-            Control table = showEditableTable(tableType, rowC);
+            Control table = showCheckBoxTable(tableType, rowC);
             TableSelectionModel<?> selectionModel = ((ExtendedTable<?>) table).getSelectionModel();
             selectionModel.select(0);
 
@@ -185,7 +186,7 @@ class CheckBoxColumnTest extends JavaFxTest {
         });
     }
 
-    private static Control showEditableTable(TableType tableType, Row lastRow) {
+    private static Control showCheckBoxTable(TableType tableType, Row lastRow) {
         Control table = tableType.createTable(List.of(tableType.createCheckBoxColumn()),
                 List.of(new Row("false", "A", null), new Row("false", "B", null), lastRow));
         tableType.setEditable(table, true);

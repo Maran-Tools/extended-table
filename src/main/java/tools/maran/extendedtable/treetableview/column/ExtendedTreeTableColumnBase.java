@@ -32,6 +32,7 @@ import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 ///   This can be overridden or reused by setting a custom [cellFactory][#setCellFactory(Callback)].
 /// - Call [#setWriteFunction(BiConsumer)] to specify what this column should do when a commit is triggered by the user.
 ///   A handler is registered that will trigger when a commit event is fired and therefore execute the write function (when editable).
+/// - Unlike in JavaFX, the column is not sortable by default, see [#setSortable(boolean)].
 ///
 /// @param <S>
 ///         the source type

@@ -28,6 +28,7 @@ import javafx.stage.Window;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 
 import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
@@ -72,9 +73,23 @@ public abstract class JavaFxTest {
         }
     }
 
+    /// Rethrows an exception inside a listener, which JavaFX passes on to the uncaught exception handler instead.
+    @BeforeEach
+    protected void rethrowUncaughtExceptions() {
+        runOnFxThread(() -> Thread.currentThread().setUncaughtExceptionHandler((_, throwable) -> {
+            if (throwable instanceof RuntimeException exception) {
+                throw exception;
+            }
+            throw new RuntimeException(throwable);
+        }));
+    }
+
     @AfterEach
     protected void closeWindows() {
-        runOnFxThread(() -> List.copyOf(Window.getWindows()).forEach(Window::hide));
+        runOnFxThread(() -> {
+            List.copyOf(Window.getWindows()).forEach(Window::hide);
+            Thread.currentThread().setUncaughtExceptionHandler(null);
+        });
     }
 
     /// Runs the given [Supplier] on the JavaFX application thread and returns its value.

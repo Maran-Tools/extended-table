@@ -14,8 +14,6 @@ import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.maran.extendedtable.data.Row;
@@ -30,22 +28,6 @@ class ExtendedTableViewTest extends JavaFxTest {
 
     private final Row rowA = new Row("A", "1", "T8");
     private final Row rowB = new Row("B", "2", "T9");
-
-    /// Rethrows an exception inside a listener, which JavaFX passes on to the uncaught exception handler instead.
-    @BeforeEach
-    void setUp() {
-        runOnFxThread(() -> Thread.currentThread().setUncaughtExceptionHandler((_, throwable) -> {
-            if (throwable instanceof RuntimeException exception) {
-                throw exception;
-            }
-            throw new RuntimeException(throwable);
-        }));
-    }
-
-    @AfterEach
-    void tearDown() {
-        runOnFxThread(() -> Thread.currentThread().setUncaughtExceptionHandler(null));
-    }
 
     @DisplayName("Binding the items shows them as they are, without an error")
     @Test

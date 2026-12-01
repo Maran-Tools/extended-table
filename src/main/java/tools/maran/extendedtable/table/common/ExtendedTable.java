@@ -168,9 +168,9 @@ public interface ExtendedTable<S> {
     /// @return the text that is currently set in the header
     String getHeaderText();
 
-    /// Returns the current underlying data model.
+    /// Returns the items currently shown, which are a subset of the [backing items][#getBackingItems()] while filtered.
     ///
-    /// @return the current underlying data model
+    /// @return the items currently shown
     ObservableList<S> getItems();
 
     /// Returns the properties of this table.

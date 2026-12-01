@@ -23,7 +23,6 @@ import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -51,14 +50,6 @@ class ExtendedTreeTableViewTest extends JavaFxTest {
     @BeforeEach
     void setUp() {
         runOnFxThread(() -> {
-            // Rethrows an exception inside a listener, which JavaFX passes on to the uncaught exception handler instead.
-            Thread.currentThread().setUncaughtExceptionHandler((_, throwable) -> {
-                if (throwable instanceof RuntimeException exception) {
-                    throw exception;
-                }
-                throw new RuntimeException(throwable);
-            });
-
             itemA = new TreeItem<>(new Row("false", "A", null));
             itemA1 = new TreeItem<>(new Row("false", "A1", null));
             itemB = new TreeItem<>(new Row("false", "B", null));
@@ -72,11 +63,6 @@ class ExtendedTreeTableViewTest extends JavaFxTest {
             table.getColumns().add(column);
             table.setItems(FXCollections.observableArrayList(List.of(itemA, itemB)));
         });
-    }
-
-    @AfterEach
-    void tearDown() {
-        runOnFxThread(() -> Thread.currentThread().setUncaughtExceptionHandler(null));
     }
 
     @DisplayName("All tree items contain the children of added items, but not the filtered out items")

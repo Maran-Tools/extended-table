@@ -45,30 +45,10 @@ import tools.maran.extendedtable.tableview.ExtendedTableView;
 /// Tests the keyboard handling of the cells, such as the navigation, the copy of their text and editing by typing.
 ///
 /// @author Marius Hanl
-class CellNavigationTest extends JavaFxTest {
+class CellKeyboardTest extends JavaFxTest {
 
     /// `-fx-focus-color` of Modena.
     private static final Color MODENA_FOCUS_COLOR = Color.web("#039ed3");
-
-    @DisplayName("SHORTCUT + C copies after a click edits a JavaFX cell, which shows no editor")
-    @Test
-    void testCopyAfterAClickEditsAJavaFxCell() {
-        runOnFxThread(() -> {
-            TableColumn<Row, String> column = new TableColumn<>();
-            column.setCellValueFactory(features -> new SimpleStringProperty(features.getValue().first()));
-            ExtendedTableView<Row> table = new ExtendedTableView<>(
-                    FXCollections.observableArrayList(new Row("1", "A", null)));
-            table.getColumns().setAll(List.of(column));
-            table.setEditable(true);
-            showInStage(table, 400, 300);
-            table.getSelectionModel().select(0);
-            table.edit(0, column);
-
-            pressShortcut(table, KeyCode.C);
-
-            assertEquals("1", Clipboard.getSystemClipboard().getString());
-        });
-    }
 
     @DisplayName("SHORTCUT + C on a focused header button does not copy the cells")
     @ParameterizedTest
@@ -176,6 +156,26 @@ class CellNavigationTest extends JavaFxTest {
             selectRows(table, 1);
             pressShortcut(table, KeyCode.C);
             assertEquals("", Clipboard.getSystemClipboard().getString());
+        });
+    }
+
+    @DisplayName("SHORTCUT + C copies while a JavaFX cell is edited, which shows no editor")
+    @Test
+    void testCopyWhileAJavaFxCellIsEdited() {
+        runOnFxThread(() -> {
+            TableColumn<Row, String> column = new TableColumn<>();
+            column.setCellValueFactory(features -> new SimpleStringProperty(features.getValue().first()));
+            ExtendedTableView<Row> table = new ExtendedTableView<>(
+                    FXCollections.observableArrayList(new Row("1", "A", null)));
+            table.getColumns().setAll(List.of(column));
+            table.setEditable(true);
+            showInStage(table, 400, 300);
+            table.getSelectionModel().select(0);
+            table.edit(0, column);
+
+            pressShortcut(table, KeyCode.C);
+
+            assertEquals("1", Clipboard.getSystemClipboard().getString());
         });
     }
 
