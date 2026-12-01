@@ -2,6 +2,7 @@ package tools.maran.extendedtable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -62,6 +63,26 @@ class CheckBoxColumnTest extends JavaFxTest {
 
             click(lookupInRow(table, ".check-box", 0), MouseButton.PRIMARY, true);
 
+            assertSame(table, table.getScene().getFocusOwner());
+        });
+    }
+
+    @DisplayName("Clicking the checkbox of a selected cell toggles it without starting an edit")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testClickingTheCheckBoxOfASelectedCellDoesNotEdit(TableType tableType) {
+        runOnFxThread(() -> {
+            Row rowC = new Row("false", "C", null);
+            Control table = showEditableTable(tableType, rowC);
+            CheckBox checkBox = lookupInRow(table, ".check-box", 2);
+
+            click(checkBox);
+            click(checkBox);
+
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+            assertEquals("false", rowC.first());
+            assertNull(extendedTable.getEditingCell());
+            assertFalse(extendedTable.isEditing());
             assertSame(table, table.getScene().getFocusOwner());
         });
     }

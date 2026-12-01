@@ -7,7 +7,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
-/// [CheckBox] of a cell, which commits every toggle to the cell. A toggle while editing keeps the edit, so TAB moves
+/// [CheckBox] of a cell, which commits every toggle to the cell. A key toggle while editing keeps the edit, so TAB moves
 /// it on. ENTER toggles like SPACE.
 ///
 /// @author Marius Hanl
@@ -34,16 +34,16 @@ public class CellCheckBox extends CheckBox {
     }
 
     private void commitToCell() {
+        // startEdit() calls updateItem(), which updates this CheckBox again.
         boolean isSelected = isSelected();
         // Also skips updateItem() selecting the cell item.
         if (Objects.equals(cell.getItem(), isSelected)) {
             return;
         }
 
-        boolean wasEditing = cell.isEditing();
+        // A click on a selected cell starts an edit before the toggle, which must not be kept.
+        boolean wasEditing = !isArmed() && cell.isEditing();
 
-        // startEdit() will call updateItem(), which will update this CheckBox again,
-        // so we save the previous selected flag.
         cell.startEdit();
         cell.commitEdit(isSelected);
 
