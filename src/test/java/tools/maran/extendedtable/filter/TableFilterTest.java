@@ -14,7 +14,7 @@ import javafx.collections.ObservableList;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import tools.maran.extendedtable.JavaFxTest;
+import tools.maran.extendedtable.ControlTest;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.data.TableType.ItemTable;
 import tools.maran.extendedtable.table.common.ExtendedTable;
@@ -22,7 +22,7 @@ import tools.maran.extendedtable.table.common.ExtendedTable;
 /// Tests [TableFilter] directly on every table.
 ///
 /// @author Marius Hanl
-class TableFilterTest extends JavaFxTest {
+class TableFilterTest extends ControlTest {
 
     @DisplayName("The backing items are created from the current items when first needed")
     @ParameterizedTest

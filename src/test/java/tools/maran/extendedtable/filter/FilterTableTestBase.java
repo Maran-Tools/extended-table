@@ -18,7 +18,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 
-import tools.maran.extendedtable.JavaFxTest;
+import tools.maran.extendedtable.ControlTest;
 import tools.maran.extendedtable.data.FilterTableFixture;
 import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
@@ -29,7 +29,7 @@ import tools.maran.extendedtable.table.common.TableI18N;
 /// Base class for tests of the filterable columns, which performs the actions on a shown table like a user would.
 ///
 /// @author Marius Hanl
-public abstract class FilterTableTestBase extends JavaFxTest {
+public abstract class FilterTableTestBase extends ControlTest {
 
     protected static final int COLUMN_1 = 0;
     protected static final int COLUMN_2 = 1;

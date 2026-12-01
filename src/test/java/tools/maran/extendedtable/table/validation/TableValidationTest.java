@@ -13,14 +13,14 @@ import javafx.collections.ObservableList;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import tools.maran.extendedtable.JavaFxTest;
+import tools.maran.extendedtable.ControlTest;
 import tools.maran.extendedtable.tableview.ExtendedTableView;
 import tools.maran.extendedtable.tableview.column.StringTableColumn;
 
 /// Tests the [TableValidation] with its own shown items, independent of the items of the table.
 ///
 /// @author Marius Hanl
-class TableValidationTest extends JavaFxTest {
+class TableValidationTest extends ControlTest {
 
     private final ObservableList<Item> shownItems = FXCollections.observableArrayList(
             item -> new Observable[] {item.value});

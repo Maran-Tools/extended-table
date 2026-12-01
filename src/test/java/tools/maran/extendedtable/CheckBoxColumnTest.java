@@ -35,7 +35,7 @@ import tools.maran.extendedtable.treetableview.column.CheckBoxTreeTableColumn;
 /// Tests the [CheckBoxTableColumn] and [CheckBoxTreeTableColumn].
 ///
 /// @author Marius Hanl
-class CheckBoxColumnTest extends JavaFxTest {
+class CheckBoxColumnTest extends ControlTest {
 
     @DisplayName("A checkbox cell is styled like the one of JavaFX, centered without padding")
     @ParameterizedTest

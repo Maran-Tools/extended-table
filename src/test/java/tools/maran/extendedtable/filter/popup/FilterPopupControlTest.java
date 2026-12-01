@@ -23,13 +23,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import tools.maran.extendedtable.JavaFxTest;
+import tools.maran.extendedtable.ControlTest;
 import tools.maran.extendedtable.filter.popup.FilterPopupControl.Status;
 
 /// Tests the [FilterPopupControl].
 ///
 /// @author Marius Hanl
-class FilterPopupControlTest extends JavaFxTest {
+class FilterPopupControlTest extends ControlTest {
 
     @DisplayName("With a theme, which overrides the padding of a context menu, the content keeps its padding")
     @Test

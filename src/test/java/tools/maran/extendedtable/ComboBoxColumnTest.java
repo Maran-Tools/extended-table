@@ -25,7 +25,7 @@ import tools.maran.extendedtable.table.common.ExtendedTable;
 /// Tests the ComboBox columns.
 ///
 /// @author Marius Hanl
-class ComboBoxColumnTest extends JavaFxTest {
+class ComboBoxColumnTest extends ControlTest {
 
     @DisplayName("Clicking the ComboBox of a cell selects only its row, like a click on the cell")
     @ParameterizedTest

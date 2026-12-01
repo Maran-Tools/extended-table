@@ -25,7 +25,7 @@ import tools.maran.extendedtable.tableview.column.StringTableColumn;
 /// Tests the [ExtendedTableView].
 ///
 /// @author Marius Hanl
-class ExtendedTableViewTest extends JavaFxTest {
+class ExtendedTableViewTest extends ControlTest {
 
     private final Row rowA = new Row("A", "1", "T8");
     private final Row rowB = new Row("B", "2", "T9");

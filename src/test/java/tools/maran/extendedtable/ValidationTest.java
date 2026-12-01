@@ -33,7 +33,7 @@ import tools.maran.extendedtable.treetableview.column.StringTreeTableColumn;
 /// Tests the validation of the [ExtendedTableView] and [ExtendedTreeTableView].
 ///
 /// @author Marius Hanl
-class ValidationTest extends JavaFxTest {
+class ValidationTest extends ControlTest {
 
     @DisplayName("An added invalid item makes the table invalid and removing it valid again")
     @ParameterizedTest

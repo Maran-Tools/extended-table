@@ -28,7 +28,7 @@ import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 /// Tests the fixed columns of the [ExtendedTableView] and [ExtendedTreeTableView].
 ///
 /// @author Marius Hanl
-class FixedColumnTest extends JavaFxTest {
+class FixedColumnTest extends ControlTest {
 
     @DisplayName("A fixed cell stays at the left edge when scrolled and is no longer styled as fixed when unfixed")
     @ParameterizedTest

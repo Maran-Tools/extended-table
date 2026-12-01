@@ -38,7 +38,7 @@ import tools.maran.extendedtable.treetableview.line.TreeLineDrawer;
 /// Tests the [ExtendedTreeTableView].
 ///
 /// @author Marius Hanl
-class ExtendedTreeTableViewTest extends JavaFxTest {
+class ExtendedTreeTableViewTest extends ControlTest {
 
     private ExtendedTreeTableView<Row> table;
     private StringTreeTableColumn<Row> column;

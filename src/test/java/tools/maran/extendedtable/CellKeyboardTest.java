@@ -45,7 +45,7 @@ import tools.maran.extendedtable.tableview.ExtendedTableView;
 /// Tests the keyboard handling of the cells, such as the navigation, the copy of their text and editing by typing.
 ///
 /// @author Marius Hanl
-class CellKeyboardTest extends JavaFxTest {
+class CellKeyboardTest extends ControlTest {
 
     /// `-fx-focus-color` of Modena.
     private static final Color MODENA_FOCUS_COLOR = Color.web("#039ed3");

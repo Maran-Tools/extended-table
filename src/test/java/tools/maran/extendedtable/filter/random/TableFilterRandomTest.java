@@ -21,7 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import tools.maran.extendedtable.JavaFxTest;
+import tools.maran.extendedtable.ControlTest;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.data.TableType.ItemTable;
 import tools.maran.extendedtable.filter.KeyColumn;
@@ -31,7 +31,7 @@ import tools.maran.extendedtable.table.common.ExtendedTable;
 /// Tests [TableFilter] of every table with random changes of many items, so the bits span over multiple words.
 ///
 /// @author Marius Hanl
-class TableFilterRandomTest extends JavaFxTest {
+class TableFilterRandomTest extends ControlTest {
 
     private long seed;
     private Random random;

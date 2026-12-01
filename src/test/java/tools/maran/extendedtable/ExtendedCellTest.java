@@ -30,7 +30,7 @@ import tools.maran.extendedtable.treetableview.cell.ExtendedTreeTableCell;
 /// Tests the [ExtendedTableCell] and [ExtendedTreeTableCell].
 ///
 /// @author Marius Hanl
-class ExtendedCellTest extends JavaFxTest {
+class ExtendedCellTest extends ControlTest {
 
     @DisplayName("Cancelling the edit of a text cell, e.g. by a focus loss, commits the typed text")
     @ParameterizedTest

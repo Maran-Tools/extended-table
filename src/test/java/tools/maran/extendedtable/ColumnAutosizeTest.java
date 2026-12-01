@@ -21,7 +21,7 @@ import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 /// Tests the column autosizing of the [ExtendedTableView] and [ExtendedTreeTableView].
 ///
 /// @author Marius Hanl
-class ColumnAutosizeTest extends JavaFxTest {
+class ColumnAutosizeTest extends ControlTest {
 
     private static final String LONG_VALUE = "A value that is much wider than the column";
     private static final double DEFAULT_COLUMN_WIDTH = 80;
