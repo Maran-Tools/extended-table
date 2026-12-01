@@ -69,8 +69,6 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
     private FilterPopupControl<S> filterPopupControl;
     private FilterPane<SelectableItem<S>> filterPane;
 
-    private final Callback<S, String> readFunction;
-
     private ObservableList<SelectableItem<S>> selectableItems;
     private Map<S, SelectableItem<S>> itemToSelectableItemMap;
 
@@ -88,7 +86,6 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
     ///         the [FilterPopupControl]
     FilterPopupControlSkin(FilterPopupControl<S> filterPopupControl) {
         this.filterPopupControl = filterPopupControl;
-        readFunction = filterPopupControl.getReadFunction();
 
         filterPopupControl.addEventHandler(WindowEvent.WINDOW_SHOWN, weakWindowShownListener);
         filterPopupControl.addEventHandler(WindowEvent.WINDOW_HIDDEN, weakWindowHiddenListener);
@@ -210,6 +207,7 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
 
     private void initBackingItems() {
         ObservableList<S> items = getSkinnable().getBackingItems();
+        Callback<S, String> readFunction = getSkinnable().getReadFunction();
         itemToSelectableItemMap = new IdentityHashMap<>(items.size());
 
         Map<String, SelectableItem<S>> itemTextMap = HashMap.newHashMap(items.size() / 8);
@@ -393,9 +391,9 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
         if (keyEvent.getCode() == KeyCode.ENTER && !keyEvent.isControlDown()) {
             ListView<SelectableItem<S>> itemListView = filterPane.getItemListView();
             boolean select = !itemListView.getItems().stream().allMatch(SelectableItem::isSelected);
-            itemListView.getItems().forEach(item -> item.setSelected(select));
+            filterPane.getSelectStateCheckBox().setSelected(select);
+            setSelectionState();
             itemListView.refresh();
-            updateSelectionIndicatorLbl();
         }
     }
 

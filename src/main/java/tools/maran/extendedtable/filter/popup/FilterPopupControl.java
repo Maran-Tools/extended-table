@@ -134,10 +134,10 @@ public class FilterPopupControl<S> extends PopupControl {
         return ownerNode == null ? super.getStyleableParent() : ownerNode;
     }
 
-    /// Refreshes the given item.
+    /// Rebuilds all entries the next time the popup is shown, as the text of the given item may have changed.
     ///
     /// @param item
-    ///         the item
+    ///         the changed item
     public void refreshItem(S item) {
         getProperties().put(REFRESH_ITEM, item);
     }

@@ -194,16 +194,14 @@ public abstract class AbstractFilterTreeTableColumn<S, T> extends ExtendedTreeTa
     }
 
     private FilterPopupControl<TreeItem<S>> createDefaultFilterPopupControl() {
-        FilterPopupControl<TreeItem<S>> filter = new FilterPopupControl<>();
-        TreeTableView<S> treeTableView = getTreeTableView();
-        if (treeTableView != null) {
-            filter.fixedCellSizeProperty().bind(treeTableView.fixedCellSizeProperty());
-        }
-        return filter;
+        FilterPopupControl<TreeItem<S>> popupControl = new FilterPopupControl<>();
+        popupControl.fixedCellSizeProperty()
+                .bind(treeTableViewProperty().flatMap(TreeTableView::fixedCellSizeProperty));
+        return popupControl;
     }
 
     private FilterPopupControl<TreeItem<S>> createFilterPopupControl() {
-        if (filterPopupFactory == null) {
+        if (filterPopupFactory == null || getTreeTableView() == null) {
             return null;
         }
         FilterPopupControl<TreeItem<S>> popupControl = filterPopupFactory.get();

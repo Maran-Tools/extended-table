@@ -28,7 +28,8 @@ public interface FilterableColumn<S> {
     /// Returns the [FilterPopupControl], which is created by the
     /// [filter popup factory][#setFilterPopupFactory(Supplier)] on the first call.
     ///
-    /// @return the [FilterPopupControl], or null if the factory is null or returns null
+    /// @return the [FilterPopupControl], or null if it was not created yet and the column is not in a table, or the
+    ///         factory is null or returns null
     FilterPopupControl<S> getFilterPopup();
 
     /// Returns whether the filtering of this column is disabled or not.
@@ -37,10 +38,10 @@ public interface FilterableColumn<S> {
     boolean isFilteringDisabled();
 
     /// Sets the factory which creates the [FilterPopupControl] when the filter of this column is opened
-    /// for the first time. The column connects the created popup to the table afterward.
+    /// for the first time. The column connects the created popup to its table afterward.
     ///
-    /// The default factory creates a [FilterPopupControl]
-    /// and binds its [FilterPopupControl#fixedCellSizeProperty()] to the fixed cell size of the table.
+    /// The default factory binds the [FilterPopupControl#fixedCellSizeProperty()] to the fixed cell size of the table,
+    /// a custom factory decides about it.
     ///
     /// @param filterPopupFactory
     ///         the filter popup factory

@@ -138,7 +138,7 @@ treeTableView.setItems(FXCollections.observableArrayList(persons.stream().map(Tr
 ### Filter
 
 The items in the filter popup will always match the underlying items of the table.
-The popup is created by the `FilterPopupFactory` of the column when the filter is opened for the first time.
+The popup is created by the filter popup factory of the column (`setFilterPopupFactory(..)`) when the filter is opened for the first time.
 Developers can override it and set the `Comparator`, which sorts the items inside the filter, or the `FilterStrategy`, which decides when a text matches an item.
 The column connects the popup to the table afterward.
 With the default `FilterStrategy`, every whitespace separated word or double-quoted phrase must be contained in the item text, case-insensitive and in any order.

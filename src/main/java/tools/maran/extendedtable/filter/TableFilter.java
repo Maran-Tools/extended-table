@@ -166,7 +166,7 @@ public final class TableFilter<S> {
     /// Shows all backing items again and resets the filter of every column.
     public void restoreBackingItems() {
         if (isFiltered()) {
-            showItems(getBackingItems());
+            setTableItems(getBackingItems());
         }
 
         resetFilters();
@@ -288,7 +288,7 @@ public final class TableFilter<S> {
             return;
         }
 
-        showItems(shownBackingItems(allFilteredOutItems));
+        setTableItems(shownBackingItems(allFilteredOutItems));
         filteredImpl().set(true);
     }
 
@@ -428,10 +428,6 @@ public final class TableFilter<S> {
             shownItems.setAll(items);
             isInternalItemsChange = false;
         }
-    }
-
-    private void showItems(List<S> items) {
-        setTableItems(items);
     }
 
     /// Returns the backing index of every item of the table, which are the backing items not filtered out.

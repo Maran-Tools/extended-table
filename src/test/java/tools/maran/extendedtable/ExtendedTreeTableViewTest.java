@@ -130,6 +130,26 @@ class ExtendedTreeTableViewTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("The filter popup of the default factory uses the fixed cell size of the table of its column")
+    @Test
+    void testFilterPopupOfTheDefaultFactoryUsesTheFixedCellSize() {
+        runOnFxThread(() -> {
+            StringTreeTableColumn<Row> otherColumn = new StringTreeTableColumn<>();
+            otherColumn.setReadFunction(Row::second);
+            assertNull(otherColumn.getFilterPopup());
+
+            table.getColumns().add(otherColumn);
+            table.setFixedCellSize(30);
+            assertEquals(30, otherColumn.getFilterPopup().getFixedCellSize());
+
+            ExtendedTreeTableView<Row> otherTable = new ExtendedTreeTableView<>();
+            otherTable.setFixedCellSize(40);
+            table.getColumns().remove(otherColumn);
+            otherTable.getColumns().add(otherColumn);
+            assertEquals(40, otherColumn.getFilterPopup().getFixedCellSize());
+        });
+    }
+
     @DisplayName("Selecting the header checkbox selects all top level items, even when children are expanded")
     @Test
     void testHeaderCheckBoxSelectsAllTopLevelItems() {

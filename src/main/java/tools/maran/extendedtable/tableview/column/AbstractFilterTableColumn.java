@@ -193,16 +193,13 @@ public abstract class AbstractFilterTableColumn<S, T> extends ExtendedTableColum
     }
 
     private FilterPopupControl<S> createDefaultFilterPopupControl() {
-        FilterPopupControl<S> filter = new FilterPopupControl<>();
-        TableView<S> tableView = getTableView();
-        if (tableView != null) {
-            filter.fixedCellSizeProperty().bind(tableView.fixedCellSizeProperty());
-        }
-        return filter;
+        FilterPopupControl<S> popupControl = new FilterPopupControl<>();
+        popupControl.fixedCellSizeProperty().bind(tableViewProperty().flatMap(TableView::fixedCellSizeProperty));
+        return popupControl;
     }
 
     private FilterPopupControl<S> createFilterPopupControl() {
-        if (filterPopupFactory == null) {
+        if (filterPopupFactory == null || getTableView() == null) {
             return null;
         }
         FilterPopupControl<S> popupControl = filterPopupFactory.get();

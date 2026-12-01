@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
@@ -16,7 +15,6 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.text.Font;
 
@@ -61,22 +59,9 @@ class FilterPopupControlTest extends JavaFxTest {
             selectableItem.setSelected(true);
             listView.getSelectionModel().select(0);
 
-            press(listView, KeyCode.ENTER, true);
+            pressShortcut(listView, KeyCode.ENTER);
 
             assertEquals(Status.APPLY, popup.getStatus());
-        });
-    }
-
-    @DisplayName("ESCAPE in the item list hides the popup")
-    @Test
-    void testEscapeInTheItemListHides() {
-        runOnFxThread(() -> {
-            FilterPopupControl<String> popup = createPopupWithItems();
-            show(popup);
-
-            press(getListView(popup), KeyCode.ESCAPE, false);
-
-            assertFalse(popup.isShowing());
         });
     }
 
@@ -87,22 +72,7 @@ class FilterPopupControlTest extends JavaFxTest {
             FilterPopupControl<String> popup = createPopupWithItems();
             show(popup);
 
-            press(getListView(popup), KeyCode.ENTER, true);
-
-            assertTrue(popup.isShowing());
-        });
-    }
-
-    @DisplayName("ENTER does not apply the filter, although the apply button is the default button")
-    @Test
-    void testEnterDoesNotApply() {
-        runOnFxThread(() -> {
-            FilterPopupControl<String> popup = createPopupWithItems();
-            show(popup);
-
-            ((SelectableItem<?>) getListView(popup).getItems().getFirst()).setSelected(true);
-
-            press(getFilterPane(popup), KeyCode.ENTER, false);
+            pressShortcut(getListView(popup), KeyCode.ENTER);
 
             assertTrue(popup.isShowing());
         });
@@ -121,6 +91,21 @@ class FilterPopupControlTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("ENTER does not apply the filter, although the apply button is the default button")
+    @Test
+    void testEnterDoesNotApply() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+
+            ((SelectableItem<?>) getListView(popup).getItems().getFirst()).setSelected(true);
+
+            pressKey(getFilterPane(popup), KeyCode.ENTER, false);
+
+            assertTrue(popup.isShowing());
+        });
+    }
+
     @DisplayName("ENTER in the filter text field selects all items, another ENTER deselects them")
     @Test
     void testEnterTogglesTheSelection() {
@@ -133,11 +118,42 @@ class FilterPopupControlTest extends JavaFxTest {
             selectableItem.setSelected(true);
             TextField filterTextField = (TextField) getFilterPane(popup).lookup(".text-field");
 
-            press(filterTextField, KeyCode.ENTER, false);
+            pressKey(filterTextField, KeyCode.ENTER, false);
             assertTrue(listView.getItems().stream().allMatch(item -> ((SelectableItem<?>) item).isSelected()));
 
-            press(filterTextField, KeyCode.ENTER, false);
+            pressKey(filterTextField, KeyCode.ENTER, false);
             assertTrue(listView.getItems().stream().noneMatch(item -> ((SelectableItem<?>) item).isSelected()));
+        });
+    }
+
+    @DisplayName("ENTER in the filter text field with a text selects only the matching items")
+    @Test
+    void testEnterWithAFilterTextSelectsOnlyTheMatchingItems() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+            TextField filterTextField = (TextField) getFilterPane(popup).lookup(".text-field");
+
+            filterTextField.setText("B");
+            pressKey(filterTextField, KeyCode.ENTER, false);
+            filterTextField.setText("");
+
+            List<?> items = getListView(popup).getItems();
+            assertFalse(((SelectableItem<?>) items.get(0)).isSelected());
+            assertTrue(((SelectableItem<?>) items.get(1)).isSelected());
+        });
+    }
+
+    @DisplayName("ESCAPE in the item list hides the popup")
+    @Test
+    void testEscapeInTheItemListHides() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+
+            pressKey(getListView(popup), KeyCode.ESCAPE, false);
+
+            assertFalse(popup.isShowing());
         });
     }
 
@@ -152,7 +168,7 @@ class FilterPopupControlTest extends JavaFxTest {
             AtomicBoolean ownerPressed = new AtomicBoolean();
             owner.setOnKeyPressed(_ -> ownerPressed.set(true));
 
-            press(owner, code, false);
+            pressKey(owner, code, false);
 
             assertFalse(ownerPressed.get());
         });
@@ -197,7 +213,7 @@ class FilterPopupControlTest extends JavaFxTest {
             TextField filterTextField = (TextField) getFilterPane(popup).lookup(".text-field");
             filterTextField.requestFocus();
 
-            press(filterTextField, KeyCode.TAB, false);
+            pressKey(filterTextField, KeyCode.TAB, false);
 
             Node focusOwner = filterTextField.getScene().getFocusOwner();
             assertNotSame(filterTextField, focusOwner);
@@ -218,10 +234,6 @@ class FilterPopupControlTest extends JavaFxTest {
 
     private static ListView<?> getListView(FilterPopupControl<String> popup) {
         return (ListView<?>) getFilterPane(popup).lookup(".list-view");
-    }
-
-    private static void press(Node node, KeyCode code, boolean control) {
-        Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, control, false, false));
     }
 
     private static Label show(FilterPopupControl<String> popup) {

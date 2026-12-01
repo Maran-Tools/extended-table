@@ -1,6 +1,7 @@
 package tools.maran.extendedtable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.ArrayList;
@@ -70,6 +71,27 @@ class ExtendedTableViewTest extends JavaFxTest {
             table.getBackingItems().add(rowB);
 
             assertEquals(List.of(rowA), rows);
+        });
+    }
+
+    @DisplayName("The filter popup of the default factory uses the fixed cell size of the table of its column")
+    @Test
+    void testFilterPopupOfTheDefaultFactoryUsesTheFixedCellSize() {
+        runOnFxThread(() -> {
+            StringTableColumn<Row> column = new StringTableColumn<>();
+            column.setReadFunction(Row::first);
+            assertNull(column.getFilterPopup());
+
+            ExtendedTableView<Row> table = new ExtendedTableView<>(FXCollections.observableArrayList(rowA));
+            table.getColumns().add(column);
+            table.setFixedCellSize(30);
+            assertEquals(30, column.getFilterPopup().getFixedCellSize());
+
+            ExtendedTableView<Row> otherTable = new ExtendedTableView<>(FXCollections.observableArrayList(rowB));
+            otherTable.setFixedCellSize(40);
+            table.getColumns().remove(column);
+            otherTable.getColumns().add(column);
+            assertEquals(40, column.getFilterPopup().getFixedCellSize());
         });
     }
 
