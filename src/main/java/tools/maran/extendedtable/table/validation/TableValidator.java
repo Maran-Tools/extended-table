@@ -1,9 +1,10 @@
 package tools.maran.extendedtable.table.validation;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.Set;
 
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
@@ -13,16 +14,16 @@ import javafx.scene.control.TableColumnBase;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 
 /// Validator for an [ExtendedTable].
-/// The [TableValidator] is built on heavy caching so that a validation may only be triggered once for an
-/// item and column unless otherwise specified.
-/// [#evaluateValidity()] is therefore lightweight but should still be only triggered when needed.
+/// The [TableValidator] only keeps the invalid columns of invalid items, so valid items cost no memory and
+/// [#evaluateValidity()] is lightweight.
 ///
 /// @param <S>
 ///         the item type
 /// @author Marius Hanl
 public class TableValidator<S> {
 
-    private final Map<S, ItemValidationResult<S>> itemValidationResultMap;
+    // The invalid columns of every invalid item. Valid items are not contained.
+    private final Map<S, Set<TableColumnBase<S, ?>>> invalidColumnsMap = new IdentityHashMap<>();
     private final Collection<? extends TableColumnBase<S, ?>> columns;
 
     private ReadOnlyBooleanWrapper valid;
@@ -36,36 +37,35 @@ public class TableValidator<S> {
     public TableValidator(ObservableList<? extends TableColumnBase<S, ?>> columns, Collection<S> items) {
         this.columns = columns;
 
-        itemValidationResultMap = new IdentityHashMap<>(items.size());
-
         setAll(items);
         evaluateValidity();
     }
 
-    /// Evaluates the validity based on the results and updates the [#validProperty()] accordingly.
-    public void evaluateValidity() {
-        if (itemValidationResultMap.isEmpty()) {
-            setValid(true);
-            return;
-        }
-
-        setValid(itemValidationResultMap.values().stream().allMatch(ItemValidationResult::isValid));
-    }
-
-    /// Returns whether the item is valid.
+    /// Validates the given item for every column. An already added item is revalidated.
     ///
     /// @param item
-    ///         the item
-    /// @return true when valid, false otherwise
-    public boolean isValid(S item) {
-        ItemValidationResult<S> result = itemValidationResultMap.get(item);
-        if (result == null) {
-            // This can happen when the cell is e.g. updated or when the autosizing happens.
-            // We can ignore this, as the validation will catch up and the cell is updated accordingly.
-            return true;
+    ///         the item to validate
+    public void add(S item) {
+        Set<TableColumnBase<S, ?>> invalidColumns = null;
+        for (TableColumnBase<S, ?> column : columns) {
+            if (column instanceof ValidatableColumn && !((ValidatableColumn<S>) column).validate(item)) {
+                if (invalidColumns == null) {
+                    invalidColumns = new HashSet<>();
+                }
+                invalidColumns.add(column);
+            }
         }
 
-        return result.isValid();
+        if (invalidColumns == null) {
+            invalidColumnsMap.remove(item);
+        } else {
+            invalidColumnsMap.put(item, invalidColumns);
+        }
+    }
+
+    /// Evaluates the validity based on the results and updates the [#validProperty()] accordingly.
+    public void evaluateValidity() {
+        setValid(invalidColumnsMap.isEmpty());
     }
 
     /// Returns whether the item in the given column is valid.
@@ -76,14 +76,8 @@ public class TableValidator<S> {
     ///         the [TableColumnBase]
     /// @return true when valid, false otherwise
     public boolean isValid(S item, TableColumnBase<S, ?> tableColumn) {
-        ItemValidationResult<S> result = itemValidationResultMap.get(item);
-        if (result == null) {
-            // This can happen when the cell is e.g. updated or when the autosizing happens.
-            // We can ignore this, as the validation will catch up and the cell is updated accordingly.
-            return true;
-        }
-
-        return result.isValid(tableColumn);
+        Set<TableColumnBase<S, ?>> invalidColumns = invalidColumnsMap.get(item);
+        return invalidColumns == null || !invalidColumns.contains(tableColumn);
     }
 
     /// Returns whether all items are valid, see [#validProperty()].
@@ -93,24 +87,21 @@ public class TableValidator<S> {
         return validProperty().get();
     }
 
-    /// Revalidates the given items for every column.
-    ///
-    /// @param items
-    ///         the items to revalidate
-    public void revalidate(Collection<? extends S> items) {
-        for (S item : items) {
-            revalidate(item);
-        }
-    }
-
-    /// Revalidates the given item for every column.
+    /// Returns whether the item is valid.
     ///
     /// @param item
-    ///         the item to revalidate
-    public void revalidate(S item) {
-        for (TableColumnBase<S, ?> column : columns) {
-            evaluateValidation(item, column);
-        }
+    ///         the item
+    /// @return true when valid, false otherwise
+    public boolean isValid(S item) {
+        return !invalidColumnsMap.containsKey(item);
+    }
+
+    /// Removes the given item, so it no longer counts for the validity.
+    ///
+    /// @param item
+    ///         the item to remove
+    public void remove(S item) {
+        invalidColumnsMap.remove(item);
     }
 
     /// Sets all items.
@@ -118,9 +109,11 @@ public class TableValidator<S> {
     /// @param items
     ///         the items
     public void setAll(Collection<? extends S> items) {
-        itemValidationResultMap.clear();
+        invalidColumnsMap.clear();
 
-        revalidate(items);
+        for (S item : items) {
+            add(item);
+        }
     }
 
     /// Returns the valid property.
@@ -128,15 +121,6 @@ public class TableValidator<S> {
     /// @return the valid property
     public final ReadOnlyBooleanProperty validProperty() {
         return validPropertyImpl().getReadOnlyProperty();
-    }
-
-    private void evaluateValidation(S item, TableColumnBase<S, ?> column) {
-        if (column instanceof ValidatableColumn) {
-            ValidatableColumn<S> validatableColumn = (ValidatableColumn<S>) column;
-            boolean isValid = validatableColumn.validate(item);
-
-            itemValidationResultMap.computeIfAbsent(item, _ -> new ItemValidationResult<>()).putResult(column, isValid);
-        }
     }
 
     private void setValid(boolean value) {
@@ -150,29 +134,4 @@ public class TableValidator<S> {
         return valid;
     }
 
-    /// Result for a validation (of all [TableColumnBase]) of an item.
-    ///
-    /// @param columnResultMap
-    ///         the map from column to the result
-    /// @param <S>
-    ///         the item type
-    private record ItemValidationResult<S>(WeakHashMap<TableColumnBase<S, ?>, Boolean> columnResultMap) {
-
-        ItemValidationResult() {
-            this(new WeakHashMap<>());
-        }
-
-        public boolean isValid() {
-            return columnResultMap.values().stream().allMatch(b -> b);
-        }
-
-        public boolean isValid(TableColumnBase<S, ?> tableColumn) {
-            return columnResultMap.getOrDefault(tableColumn, true);
-        }
-
-        public void putResult(TableColumnBase<S, ?> column, boolean isValid) {
-            columnResultMap.put(column, isValid);
-        }
-
-    }
 }

@@ -85,7 +85,7 @@ import tools.maran.extendedtable.treetableview.row.ExtendedTreeTableRow;
 public class ExtendedTreeTableView<S> extends TreeTableView<S> implements ExtendedTable<TreeItem<S>> {
 
     private final TableFilter<TreeItem<S>> tableFilter = new TableFilter<>(this,
-            items -> getRoot().getChildren().setAll(items), this::resetValidator);
+            items -> getRoot().getChildren().setAll(items), this::revalidate);
 
     private final ListChangeListener<TreeItem<S>> childrenListener = tableFilter::itemsChanged;
     private final WeakListChangeListener<TreeItem<S>> weakChildrenListener = new WeakListChangeListener<>(
@@ -407,7 +407,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     /// Revalidates all items if the validation is enabled.
     public void revalidate() {
         if (tableValidator != null) {
-            tableValidator.revalidate(getAllTreeItems());
+            tableValidator.setAll(getAllTreeItems());
             tableValidator.evaluateValidity();
         }
     }
@@ -540,14 +540,32 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     }
 
     private void addRemoveTreeItems(TreeModificationEvent<S> e) {
+        // Changes of the root children revalidate the whole table via the TableFilter.
+        TableValidator<TreeItem<S>> validator = e.getTreeItem() == getRoot() ? null : tableValidator;
+
         // Removed first, as items which are moved (e.g. by setAll(..)) are contained in both.
-        e.getRemovedChildren().forEach(this::removeTreeItem);
-        e.getAddedChildren().forEach(this::addTreeItem);
+        for (TreeItem<S> treeItem : e.getRemovedChildren()) {
+            removeTreeItem(treeItem, validator);
+        }
+        for (TreeItem<S> treeItem : e.getAddedChildren()) {
+            addTreeItem(treeItem, validator);
+        }
+
+        if (validator != null) {
+            validator.evaluateValidity();
+        }
     }
 
-    private void addTreeItem(TreeItem<S> treeItem) {
+    /// Adds the tree item and its descendants, and validates them when a validator is given.
+    private void addTreeItem(TreeItem<S> treeItem, TableValidator<TreeItem<S>> validator) {
         allTreeItems.add(treeItem);
-        treeItem.getChildren().forEach(this::addTreeItem);
+        if (validator != null) {
+            validator.add(treeItem);
+        }
+
+        for (TreeItem<S> child : treeItem.getChildren()) {
+            addTreeItem(child, validator);
+        }
     }
 
     /// Finds the previous or next cell to select/edit.
@@ -591,7 +609,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
 
     private void onCommit(CommitEvent<TreeItem<S>> event) {
         if (tableValidator != null) {
-            tableValidator.revalidate(event.getItem());
+            tableValidator.add(event.getItem());
             tableValidator.evaluateValidity();
         }
     }
@@ -601,16 +619,15 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
         getProperties().put(ExtendedTableSkin.REFRESH, true);
     }
 
-    private void removeTreeItem(TreeItem<S> treeItem) {
+    /// Removes the tree item and its descendants, also from the validator when given.
+    private void removeTreeItem(TreeItem<S> treeItem, TableValidator<TreeItem<S>> validator) {
         allTreeItems.remove(treeItem);
-        treeItem.getChildren().forEach(this::removeTreeItem);
-    }
+        if (validator != null) {
+            validator.remove(treeItem);
+        }
 
-    /// Revalidates all items if the validation is enabled.
-    private void resetValidator() {
-        if (tableValidator != null) {
-            tableValidator.setAll(getAllTreeItems());
-            tableValidator.evaluateValidity();
+        for (TreeItem<S> child : treeItem.getChildren()) {
+            removeTreeItem(child, validator);
         }
     }
 
@@ -635,7 +652,9 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
             ObservableList<TreeItem<S>> newChildren = root.getChildren();
             newChildren.addListener(weakChildrenListener);
 
-            newChildren.forEach(this::addTreeItem);
+            for (TreeItem<S> treeItem : newChildren) {
+                addTreeItem(treeItem, null);
+            }
 
             rootRef = new WeakReference<>(root);
         }

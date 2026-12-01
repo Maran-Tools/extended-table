@@ -79,7 +79,7 @@ import tools.maran.extendedtable.tableview.row.ExtendedTableRow;
 public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<S> {
 
     private final TableFilter<S> tableFilter = new TableFilter<>(this,
-            items -> setItems(FXCollections.observableArrayList(items)), this::resetValidator);
+            items -> setItems(FXCollections.observableArrayList(items)), this::revalidate);
 
     private final ListChangeListener<S> itemsChangedListener = tableFilter::itemsChanged;
     private final WeakListChangeListener<S> weakItemsChangedListener = new WeakListChangeListener<>(
@@ -348,7 +348,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     /// Revalidates all items if the validation is enabled.
     public void revalidate() {
         if (tableValidator != null) {
-            tableValidator.revalidate(getItems());
+            tableValidator.setAll(getItems());
             tableValidator.evaluateValidity();
         }
     }
@@ -506,7 +506,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
 
     private void onCommit(CommitEvent<S> event) {
         if (tableValidator != null) {
-            tableValidator.revalidate(event.getItem());
+            tableValidator.add(event.getItem());
             tableValidator.evaluateValidity();
         }
     }
@@ -514,14 +514,6 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     /// Request the cells to refresh themselves.
     private void refreshCells() {
         getProperties().put(ExtendedTableSkin.REFRESH, true);
-    }
-
-    /// Revalidates all items if the validation is enabled.
-    private void resetValidator() {
-        if (tableValidator != null) {
-            tableValidator.setAll(getItems());
-            tableValidator.evaluateValidity();
-        }
     }
 
     private void traverseToNextCell(KeyEvent event) {
