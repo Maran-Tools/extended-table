@@ -1,9 +1,5 @@
 package tools.maran.extendedtable.tableview.row;
 
-import java.lang.ref.Reference;
-import java.lang.ref.WeakReference;
-import java.util.List;
-import java.util.WeakHashMap;
 import java.util.function.ToDoubleFunction;
 
 import javafx.collections.MapChangeListener;
@@ -18,9 +14,8 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.skin.TableRowSkin;
 
-import tools.maran.extendedtable.table.common.CellLayout;
-import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
+import tools.maran.extendedtable.table.common.FixedCells;
 import tools.maran.extendedtable.tableview.ExtendedTableView;
 import tools.maran.extendedtable.tableview.cell.ExtendedTableCell;
 
@@ -37,7 +32,7 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
     private final WeakMapChangeListener<Object, Object> weakPropertiesMapListener =
             new WeakMapChangeListener<>(propertiesMapListener);
 
-    private WeakHashMap<TableColumn<S, ?>, WeakReference<TableCell<S, ?>>> cellMap;
+    private FixedCells<TableCell<S, ?>> fixedCells;
 
     /// Creates a new [ExtendedTableRowSkin] instance.
     ///
@@ -105,10 +100,7 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
     @SuppressWarnings("rawtypes")
     protected TableCell<S, ?> createCell(TableColumnBase tcb) {
         TableCell<S, ?> cell = super.createCell(tcb);
-        if (cellMap == null) {
-            cellMap = new WeakHashMap<>();
-        }
-        cellMap.put(cell.getTableColumn(), new WeakReference<>(cell));
+        fixedCells().put(cell.getTableColumn(), cell);
         return cell;
     }
 
@@ -121,14 +113,12 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
             return;
         }
 
-        if (cellMap == null) {
+        // No cells are created yet.
+        if (fixedCells == null) {
             return;
         }
 
-        if (tableView instanceof ExtendedTableView<S> extendedTableView) {
-            layoutFixedCells(x, y, extendedTableView.getFixedLeafColumnCount(),
-                    ExtendedTable.getHBarValue(extendedTableView));
-        }
+        layoutFixedCells(x, y, tableView);
     }
 
     /// Returns the cell size provided for the item of the row, or a value <= 0 when none is provided.
@@ -155,70 +145,22 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
         return cellSizeProvider.applyAsDouble(item);
     }
 
-    private void layoutFixedCells(double x, double y, int fixedLeafColumnCount, double hScrollValue) {
-        TableView<S> tableView = getSkinnable().getTableView();
-        double fixedCellSize = tableView.getFixedCellSize();
+    /// Returns the fixed cells, created lazily as the super constructor already creates cells.
+    private FixedCells<TableCell<S, ?>> fixedCells() {
+        if (fixedCells == null) {
+            fixedCells = new FixedCells<>(getSkinnable(), getChildren(), FIXED_TABLE_CELL);
+        }
+        return fixedCells;
+    }
 
-        double fixedColumnWidth = 0;
-        double newX = snapPositionX(x + Math.abs(hScrollValue - x));
-
-        List<? extends TableColumn<S, ?>> columns = getVisibleLeafColumns();
-        for (int i = 0; i < columns.size(); i++) {
-            TableColumn<S, ?> column = columns.get(i);
-            Reference<TableCell<S, ?>> tableCellReference = cellMap.get(column);
-            if (tableCellReference == null) {
-                cellMap.remove(column);
-                continue;
-            }
-
-            TableCell<S, ?> tableCell = tableCellReference.get();
-            if (tableCell == null) {
-                cellMap.remove(column);
-                continue;
-            }
-
-            if (i >= fixedLeafColumnCount) {
-                tableCell.getStyleClass().remove(FIXED_TABLE_CELL);
-                CellLayout.clipLeftOf(tableCell, fixedColumnWidth > 0 ? newX : x);
-                continue;
-            }
-
-            if (!tableCell.getStyleClass().contains(FIXED_TABLE_CELL)) {
-                tableCell.getStyleClass().add(FIXED_TABLE_CELL);
-            }
-            CellLayout.clipLeftOf(tableCell, x);
-
-            double widthCol = snapSizeX(column.getWidth());
-
-            if (hScrollValue + fixedColumnWidth > x) {
-                fixedColumnWidth = snapSpaceX(fixedColumnWidth + widthCol);
-
-                // Re-add table cell when removed by the layoutChildren(..) method in super class.
-                if (!getChildren().contains(tableCell)) {
-                    getChildren().add(tableCell);
-                } else {
-                    tableCell.toFront();
-                }
-
-                double height;
-                if (fixedCellSize > 0) {
-                    height = snapSizeY(fixedCellSize);
-                } else {
-                    // Same as in JavaFX api.
-                    height = Math.max(snapSpaceY(getSkinnable().getHeight()), snapSizeY(tableCell.prefHeight(-1)));
-                }
-
-                tableCell.resize(widthCol, height);
-                tableCell.relocate(newX, y);
-                tableCell.requestLayout();
-
-                newX = snapPositionX(newX + widthCol);
-            }
+    private void layoutFixedCells(double x, double y, TableView<S> tableView) {
+        if (tableView instanceof ExtendedTableView<S> extendedTableView) {
+            fixedCells.layout(extendedTableView, x, y);
         }
     }
 
     private void onPropertiesAdded(Change<?, ?> change) {
-        if (!change.wasAdded() || cellMap == null) {
+        if (!change.wasAdded()) {
             return;
         }
 
@@ -237,20 +179,7 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
 
         if (ExtendedTableSkin.REFRESH_COLUMN.equals(change.getKey())) {
             TableColumn<S, ?> column = (TableColumn<S, ?>) change.getValueAdded();
-
-            WeakReference<TableCell<S, ?>> cellRef = cellMap.get(column);
-            if (cellRef == null) {
-                return;
-            }
-
-            TableCell<S, ?> tableCell = cellRef.get();
-            if (tableCell == null) {
-                return;
-            }
-
-            if (tableCell instanceof ExtendedTableCell<S, ?> extendedTableCell) {
-                extendedTableCell.refresh();
-            }
+            refresh(fixedCells().get(column));
         }
         if (ExtendedTableSkin.REFRESH.equals(change.getKey())) {
             // Update row first, then the cells.
@@ -258,20 +187,13 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
                 extendedTableRow.refresh();
             }
 
-            for (WeakReference<TableCell<S, ?>> cellRef : cellMap.values()) {
-                if (cellRef == null) {
-                    continue;
-                }
+            fixedCells().forEach(ExtendedTableRowSkin::refresh);
+        }
+    }
 
-                TableCell<S, ?> tableCell = cellRef.get();
-                if (tableCell == null) {
-                    continue;
-                }
-
-                if (tableCell instanceof ExtendedTableCell<S, ?> extendedTableCell) {
-                    extendedTableCell.refresh();
-                }
-            }
+    private static void refresh(TableCell<?, ?> tableCell) {
+        if (tableCell instanceof ExtendedTableCell<?, ?> extendedTableCell) {
+            extendedTableCell.refresh();
         }
     }
 }
