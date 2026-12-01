@@ -67,6 +67,7 @@ Both tables can replace their JavaFX counterpart, the main difference being the 
 A read and a write function take the place of the cell value factory and commit, which is all that is needed for editing, validation and filtering.
 The second difference is the data model: `setItems(...)` sets the *backing items*, while `getItems()` only returns the
 rows currently visible, so items should be added or removed via `getBackingItems()` and all filters are dropped with `restoreBackingItems()`.
+Unlike in JavaFX, the extended columns are not sortable by default, which is enabled with `setSortable(true)`.
 
 ### ExtendedTableView
 

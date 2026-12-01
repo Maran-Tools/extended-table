@@ -3,7 +3,9 @@ package tools.maran.extendedtable.manual;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
@@ -12,6 +14,7 @@ import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
@@ -29,6 +32,7 @@ import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TabPane.TabClosingPolicy;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeTableColumn;
 import javafx.scene.layout.HBox;
@@ -84,6 +88,10 @@ public final class TableSampler {
     private static <T> void add(ExtendedTable<T> table, int index, T item) {
         List<T> items = table.getItems();
         List<T> backingItems = table.getBackingItems();
+        if (items.isEmpty()) {
+            backingItems.add(item);
+            return;
+        }
         int backingIndex = index < items.size() ? backingItems.indexOf(items.get(index))
                 : backingItems.indexOf(items.getLast()) + 1;
         backingItems.add(backingIndex, item);
@@ -112,7 +120,6 @@ public final class TableSampler {
     private static IntegerTableColumn<Person> createAgeColumn() {
         IntegerTableColumn<Person> column = new IntegerTableColumn<>("Age");
         column.setReadFunction(Person::age);
-        column.setWriteFunction(Person::setAge);
         column.setValidator(TableSampler::isValidAge);
         return column;
     }
@@ -187,12 +194,11 @@ public final class TableSampler {
     private static LongTableColumn<Person> createIdColumn() {
         LongTableColumn<Person> column = new LongTableColumn<>("ID");
         column.setReadFunction(Person::id);
-        column.setEditable(false);
         column.setFilterPopupFactory(() -> {
-            FilterPopupControl<Person> pc = new FilterPopupControl<>();
-            pc.fixedCellSizeProperty().bind(column.getTableView().fixedCellSizeProperty());
-            pc.setPrefWidth(200);
-            return pc;
+            FilterPopupControl<Person> popupControl = new FilterPopupControl<>();
+            popupControl.fixedCellSizeProperty().bind(column.getTableView().fixedCellSizeProperty());
+            popupControl.setPrefWidth(200);
+            return popupControl;
         });
         return column;
     }
@@ -265,7 +271,7 @@ public final class TableSampler {
                 createDepartmentColumn(), createSalaryColumn(), createEmailColumn(), createHireDateColumn(),
                 createNotesColumn());
 
-        tableView.getColumns().forEach(column -> column.setSortable(true));
+        setSortable(tableView.getColumns());
 
         tableView.setItems(FXCollections.observableArrayList(GENERATOR.generate(ITEM_COUNT)));
         tableView.setValidationEnabled(true);
@@ -277,7 +283,9 @@ public final class TableSampler {
                 createToggle("Multiple selection", selected -> tableView.getSelectionModel()
                         .setSelectionMode(selected ? SelectionMode.MULTIPLE : SelectionMode.SINGLE)),
                 createFixedCellSizeToggle(tableView.fixedCellSizeProperty()));
-        tableView.getHeaderButtons().addAll(options,
+        tableView.getHeaderButtons().addAll(createValidationButton(tableView, tableView.validProperty(),
+                () -> tableView.getBackingItems(), () -> tableView.getItems().getFirst(),
+                () -> showFirstInvalid(tableView)), options,
                 createSpinner("Fixed columns", tableView.fixedColumnCountProperty(), tableView.getColumns().size()),
                 createButton("Autosize columns", tableView::autosizeColumns),
                 createActionsButton(tableView, GENERATOR::generate));
@@ -310,7 +318,6 @@ public final class TableSampler {
     private static IntegerTreeTableColumn<Person> createTreeAgeColumn() {
         IntegerTreeTableColumn<Person> column = new IntegerTreeTableColumn<>("Age");
         column.setReadFunction(Person::age);
-        column.setWriteFunction(Person::setAge);
         column.setValidator(TableSampler::isValidAge);
         return column;
     }
@@ -360,12 +367,11 @@ public final class TableSampler {
     private static LongTreeTableColumn<Person> createTreeIdColumn() {
         LongTreeTableColumn<Person> column = new LongTreeTableColumn<>("ID");
         column.setReadFunction(Person::id);
-        column.setEditable(false);
         column.setFilterPopupFactory(() -> {
-            FilterPopupControl<TreeItem<Person>> pc = new FilterPopupControl<>();
-            pc.fixedCellSizeProperty().bind(column.getTreeTableView().fixedCellSizeProperty());
-            pc.setPrefWidth(200);
-            return pc;
+            FilterPopupControl<TreeItem<Person>> popupControl = new FilterPopupControl<>();
+            popupControl.fixedCellSizeProperty().bind(column.getTreeTableView().fixedCellSizeProperty());
+            popupControl.setPrefWidth(200);
+            return popupControl;
         });
         return column;
     }
@@ -431,7 +437,7 @@ public final class TableSampler {
                         createTreeDepartmentColumn(), createTreeSalaryColumn(), createTreeEmailColumn(),
                         createTreeHireDateColumn(), createTreeNotesColumn());
 
-        treeTableView.getColumns().forEach(column -> column.setSortable(true));
+        setSortable(treeTableView.getColumns());
 
         IntFunction<List<TreeItem<Person>>> treeItemGenerator = count -> GENERATOR.generate(count).stream()
                 .map(TableSampler::createTreeItem).toList();
@@ -446,7 +452,9 @@ public final class TableSampler {
                 createToggle("Multiple selection", selected -> treeTableView.getSelectionModel()
                         .setSelectionMode(selected ? SelectionMode.MULTIPLE : SelectionMode.SINGLE)),
                 createFixedCellSizeToggle(treeTableView.fixedCellSizeProperty()));
-        treeTableView.getHeaderButtons().addAll(options,
+        treeTableView.getHeaderButtons().addAll(createValidationButton(treeTableView, treeTableView.validProperty(),
+                () -> getAllPersons(treeTableView.getBackingItems()),
+                () -> treeTableView.getItems().getFirst().getValue(), () -> showFirstInvalid(treeTableView)), options,
                 createSpinner("Fixed columns", treeTableView.fixedColumnCountProperty(),
                         treeTableView.getColumns().size()),
                 createButton("Expand all", () -> setExpanded(treeTableView, true)),
@@ -455,6 +463,29 @@ public final class TableSampler {
                 createActionsButton(treeTableView, treeItemGenerator));
 
         return treeTableView;
+    }
+
+    /// Shows whether the table is valid, selects the first invalid row and makes the persons valid or invalid.
+    private static MenuButton createValidationButton(ExtendedTable<?> table, ReadOnlyBooleanProperty valid,
+            Supplier<List<Person>> persons, Supplier<Person> firstShownPerson, Runnable showFirstInvalid) {
+        MenuItem firstInvalid = createMenuItem("First invalid", showFirstInvalid);
+        firstInvalid.disableProperty().bind(valid);
+        MenuItem makeAllValid = createMenuItem("Make all items valid", () -> {
+            persons.get().forEach(TableSampler::makeValid);
+            table.refresh();
+        });
+        MenuItem makeFirstInvalid = createMenuItem("Make first item invalid (remove email)", () -> {
+            if (!table.getItems().isEmpty()) {
+                firstShownPerson.get().setEmail(null);
+                table.refresh();
+            }
+        });
+
+        MenuButton button = new MenuButton(null, null, firstInvalid, new SeparatorMenuItem(), makeAllValid,
+                makeFirstInvalid);
+        button.textProperty().bind(valid.map(isValid -> isValid ? "Validation: Valid" : "Validation: Invalid"));
+        button.styleProperty().bind(valid.map(isValid -> isValid ? "" : "-fx-text-fill: #FF3838;"));
+        return button;
     }
 
     private static String departmentLabel(Department department) {
@@ -467,6 +498,16 @@ public final class TableSampler {
 
     private static String formatDate(LocalDate date) {
         return date == null ? null : DATE_FORMATTER.format(date);
+    }
+
+    /// Returns the persons of the given tree items and their descendants.
+    private static List<Person> getAllPersons(List<TreeItem<Person>> treeItems) {
+        List<Person> persons = new ArrayList<>();
+        for (TreeItem<Person> treeItem : treeItems) {
+            persons.add(treeItem.getValue());
+            persons.addAll(getAllPersons(treeItem.getChildren()));
+        }
+        return persons;
     }
 
     private static boolean isNotBlank(String value) {
@@ -485,6 +526,24 @@ public final class TableSampler {
         return salary == null || salary >= 0;
     }
 
+    private static void makeValid(Person person) {
+        if (!isNotBlank(person.firstName())) {
+            person.setFirstName("First");
+        }
+        if (!isNotBlank(person.lastName())) {
+            person.setLastName("Last");
+        }
+        if (!isValidAge(person.age())) {
+            person.setAge(30);
+        }
+        if (!isValidEmail(person.email())) {
+            person.setEmail((person.firstName() + "." + person.lastName() + "@example.com").toLowerCase(Locale.ROOT));
+        }
+        if (!isValidSalary(person.salary())) {
+            person.setSalary(50_000.0);
+        }
+    }
+
     private static LocalDate parseDate(String text) {
         if (text == null || text.isBlank()) {
             return null;
@@ -499,7 +558,9 @@ public final class TableSampler {
 
     /// Removes the visible item at the given index from the backing items.
     private static <T> void remove(ExtendedTable<T> table, int index) {
-        table.getBackingItems().remove(table.getItems().get(index));
+        if (!table.getItems().isEmpty()) {
+            table.getBackingItems().remove(table.getItems().get(index));
+        }
     }
 
     private static void setExpanded(ExtendedTreeTableView<Person> treeTableView, boolean expanded) {
@@ -513,11 +574,44 @@ public final class TableSampler {
         treeTableView.getRoot().setExpanded(true);
     }
 
+    private static void setSortable(List<? extends TableColumnBase<?, ?>> columns) {
+        for (TableColumnBase<?, ?> column : columns) {
+            column.setSortable(true);
+            setSortable(column.getColumns());
+        }
+    }
+
     private static void setStyleClass(Node node, String styleClass, boolean add) {
         node.getStyleClass().remove(styleClass);
         if (add) {
             node.getStyleClass().add(styleClass);
         }
+    }
+
+    private static void showFirstInvalid(ExtendedTableView<Person> tableView) {
+        List<Person> items = tableView.getItems();
+        for (int i = 0; i < items.size(); i++) {
+            if (!tableView.isValid(items.get(i))) {
+                showRow(tableView, i);
+                tableView.scrollTo(i);
+                return;
+            }
+        }
+    }
+
+    private static void showFirstInvalid(ExtendedTreeTableView<Person> treeTableView) {
+        for (int i = 0; i < treeTableView.getExpandedItemCount(); i++) {
+            if (!treeTableView.isValid(treeTableView.getTreeItem(i))) {
+                showRow(treeTableView, i);
+                treeTableView.scrollTo(i);
+                return;
+            }
+        }
+    }
+
+    private static void showRow(ExtendedTable<?> table, int row) {
+        table.getSelectionModel().clearAndSelect(row);
+        ((Node) table).requestFocus();
     }
 
     private static void showStage() {

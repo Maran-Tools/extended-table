@@ -1,6 +1,6 @@
 package tools.maran.extendedtable.manual;
 
-/// Launches the {@link TableSampler} application.
+/// Launches the [TableSampler] application.
 ///
 /// @author Marius Hanl
 public class Sampler {

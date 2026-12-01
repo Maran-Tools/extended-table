@@ -2,7 +2,6 @@ package tools.maran.extendedtable.manual;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 /// Generates the [Person]s shown by the [TableSampler].
 ///
@@ -16,9 +15,9 @@ public final class PersonGenerator {
     private long nextId = 1;
     private long nextChildId = FIRST_CHILD_ID;
 
-    /// Creates a new [PersonGenerator] instance which always generates the same data.
+    /// Creates a new [PersonGenerator] instance which generates random data.
     public PersonGenerator() {
-        data = new PersonData(new Random().nextLong());
+        data = new PersonData();
     }
 
     /// Generates the given number of persons, some of them with children.

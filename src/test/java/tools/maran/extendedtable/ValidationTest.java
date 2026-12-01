@@ -286,6 +286,24 @@ class ValidationTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("Setting the own items again after unbinding validates them")
+    @Test
+    void testSettingTheOwnItemsAgainAfterUnbindingValidatesThem() {
+        runOnFxThread(() -> {
+            ExtendedTableView<Row> table = createValidatedTable(new Row(null, "A", null));
+            ObservableList<Row> items = table.getItems();
+            table.itemsProperty().bind(new SimpleObjectProperty<>(
+                    FXCollections.observableArrayList(new Row(null, "", null))));
+
+            table.itemsProperty().unbind();
+            table.setItems(items);
+            assertTrue(table.isValid());
+
+            items.add(new Row(null, "", null));
+            assertFalse(table.isValid());
+        });
+    }
+
     @DisplayName("Setting valid items after unbinding invalid items makes the table valid")
     @Test
     void testSettingValidItemsAfterUnbindingMakesTableValid() {

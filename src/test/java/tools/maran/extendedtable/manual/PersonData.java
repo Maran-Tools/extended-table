@@ -31,12 +31,9 @@ public final class PersonData {
 
     private final Random random;
 
-    /// Creates a new [PersonData] instance.
-    ///
-    /// @param seed
-    ///         the seed of the [Random] used to pick the values
-    public PersonData(long seed) {
-        random = new Random(seed);
+    /// Creates a new [PersonData] instance, which picks the values randomly.
+    public PersonData() {
+        random = new Random();
     }
 
     /// Returns whether the person with the given id is an active employee.

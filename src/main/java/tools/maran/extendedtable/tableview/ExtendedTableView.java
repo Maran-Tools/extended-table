@@ -450,8 +450,8 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     private void itemsInvalidated() {
         ObservableList<S> newItems = getItems();
         boolean isBound = itemsProperty().isBound();
-        // Setting the own items below calls this again, unless they are bound.
-        if (newItems == items && !isBound) {
+        // Setting the own items below calls this again, unless they are bound or a bound list was shown.
+        if (newItems == items && !isBound && shownItems == items) {
             return;
         }
 
@@ -469,8 +469,10 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
             shownItems = newItems == null ? List.of() : newItems;
         } else {
             shownItems = items;
-            tableFilter.setItems(newItems == null ? List.of() : newItems);
-            setItems(items);
+            if (newItems != items) {
+                tableFilter.setItems(newItems == null ? List.of() : newItems);
+                setItems(items);
+            }
         }
         // Only a change of the own items is validated incrementally.
         if (oldShownItems != items || shownItems != items) {
