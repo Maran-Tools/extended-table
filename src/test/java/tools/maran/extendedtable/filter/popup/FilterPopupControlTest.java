@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javafx.scene.Node;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -157,6 +158,26 @@ class FilterPopupControlTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("SPACE and ENTER in the item list toggle the selected item, without hiding the popup")
+    @ParameterizedTest
+    @EnumSource(value = KeyCode.class, names = {"SPACE", "ENTER"})
+    void testKeyInTheItemListTogglesTheSelectedItem(KeyCode code) {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+            ListView<?> listView = getListView(popup);
+            listView.getSelectionModel().select(0);
+            SelectableItem<?> selectableItem = (SelectableItem<?>) listView.getItems().getFirst();
+
+            pressKey(listView, code, false);
+            assertTrue(selectableItem.isSelected());
+
+            pressKey(listView, code, false);
+            assertFalse(selectableItem.isSelected());
+            assertTrue(popup.isShowing());
+        });
+    }
+
     @DisplayName("ENTER, TAB and ESCAPE in the popup are not redirected to the owner")
     @ParameterizedTest
     @EnumSource(value = KeyCode.class, names = {"ENTER", "TAB", "ESCAPE"})
@@ -200,6 +221,25 @@ class FilterPopupControlTest extends JavaFxTest {
             Region filterPane = getFilterPane(popup);
             assertEquals(1600, filterPane.getWidth());
             assertEquals(500, filterPane.getHeight());
+        });
+    }
+
+    @DisplayName("The select all checkbox selects the matching items of every search, also when some are selected")
+    @Test
+    void testSelectAllCheckBoxSelectsTheMatchingItemsOfEverySearch() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+            TextField filterTextField = (TextField) getFilterPane(popup).lookup(".text-field");
+            CheckBox selectAllCheckBox = (CheckBox) getFilterPane(popup).lookup(".check-box");
+
+            filterTextField.setText("A");
+            selectAllCheckBox.fire();
+            filterTextField.setText("B");
+            selectAllCheckBox.fire();
+            filterTextField.setText("");
+
+            assertTrue(getListView(popup).getItems().stream().allMatch(item -> ((SelectableItem<?>) item).isSelected()));
         });
     }
 

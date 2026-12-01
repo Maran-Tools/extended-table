@@ -161,12 +161,13 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
             return;
         }
 
-        if (treeTableView instanceof ExtendedTreeTableView<S> extendedTreeTableView) {
-            boolean showTreeLines = extendedTreeTableView.isShowTreeLines();
-
-            if (showTreeLines && treeLineDrawer == null) {
-                treeLineDrawer = new TreeLineDrawer(this);
-            }
+        boolean showTreeLines = treeTableView instanceof ExtendedTreeTableView<S> extendedTreeTableView
+                && extendedTreeTableView.isShowTreeLines() && !getSkinnable().isEmpty();
+        if (showTreeLines && treeLineDrawer == null) {
+            treeLineDrawer = new TreeLineDrawer(this);
+        } else if (!showTreeLines && treeLineDrawer != null) {
+            getChildren().remove(treeLineDrawer);
+            treeLineDrawer = null;
         }
 
         // Above the scrolled cells, the fixed cells are brought to the front afterwards.

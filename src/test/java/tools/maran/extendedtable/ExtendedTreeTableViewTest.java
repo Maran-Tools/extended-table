@@ -116,6 +116,23 @@ class ExtendedTreeTableViewTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("Empty rows have no tree lines, so rows filled after hiding them show none")
+    @Test
+    void testEmptyRowsHaveNoTreeLines() {
+        runOnFxThread(() -> {
+            table.setShowTreeLines(true);
+            showInStage(table, 300, 200);
+
+            table.setShowTreeLines(false);
+            for (int i = 0; i < 10; i++) {
+                table.getItems().add(new TreeItem<>(new Row("false", "C" + i, null)));
+            }
+            table.layout();
+
+            assertNull(table.lookup(".tree-line-drawer"));
+        });
+    }
+
     @DisplayName("The filter popup of the default factory uses the fixed cell size of the table of its column")
     @Test
     void testFilterPopupOfTheDefaultFactoryUsesTheFixedCellSize() {

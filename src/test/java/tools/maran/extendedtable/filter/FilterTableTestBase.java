@@ -220,11 +220,7 @@ public abstract class FilterTableTestBase extends JavaFxTest {
     static void selectEntries(FilterPopupControl<?> filterPopup, String text) {
         filterTextField(filterPopup).setText(text);
 
-        CheckBox selectAllCheckBox = selectAllCheckBox(filterPopup);
-        // Firing the check box toggles it, so it needs to be unselected to actually select the shown entries.
-        // This matters when entries were selected before, which leaves the check box selected (and indeterminate).
-        selectAllCheckBox.setSelected(false);
-        selectAllCheckBox.fire();
+        selectAllCheckBox(filterPopup).fire();
     }
 
     static String selectedMessage(int selected, int all) {

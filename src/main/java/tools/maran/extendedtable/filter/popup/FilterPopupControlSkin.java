@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -233,7 +234,7 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
         filterPane.setOnKeyPressed(this::onFilterKeyPress);
 
         CheckBox selectStateCbx = filterPane.getSelectStateCheckBox();
-        selectStateCbx.setOnAction(_ -> setSelectionState());
+        selectStateCbx.setOnAction(_ -> toggleShownItemsSelection());
 
         TextField filterTxt = filterPane.getFilterTextField();
         filterTxt.textProperty().addListener(weakFilterChangeListener);
@@ -389,11 +390,8 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
 
     private void onTextFieldEnterPress(KeyEvent keyEvent) {
         if (keyEvent.getCode() == KeyCode.ENTER && !keyEvent.isControlDown()) {
-            ListView<SelectableItem<S>> itemListView = filterPane.getItemListView();
-            boolean select = !itemListView.getItems().stream().allMatch(SelectableItem::isSelected);
-            filterPane.getSelectStateCheckBox().setSelected(select);
-            setSelectionState();
-            itemListView.refresh();
+            toggleShownItemsSelection();
+            filterPane.getItemListView().refresh();
         }
     }
 
@@ -403,10 +401,11 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
         }
     }
 
-    private void setSelectionState() {
+    private void toggleShownItemsSelection() {
         suppressSelectionComputing = true;
-        boolean selected = filterPane.getSelectStateCheckBox().isSelected();
-        filterPane.getItemListView().getItems().forEach(item -> item.setSelected(selected));
+        List<SelectableItem<S>> shownItems = filterPane.getItemListView().getItems();
+        boolean selected = !shownItems.stream().allMatch(SelectableItem::isSelected);
+        shownItems.forEach(item -> item.setSelected(selected));
         suppressSelectionComputing = false;
 
         computeSelectionState();

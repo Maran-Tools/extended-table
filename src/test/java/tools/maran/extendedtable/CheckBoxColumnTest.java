@@ -7,11 +7,14 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.function.Consumer;
 
+import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Control;
+import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumnBase;
@@ -46,6 +49,32 @@ class CheckBoxColumnTest extends JavaFxTest {
             Labeled checkBoxCell = (Labeled) table.lookup(tableType.getCellSelector());
             assertEquals(Pos.CENTER, checkBoxCell.getAlignment());
             assertEquals(Insets.EMPTY, checkBoxCell.getPadding());
+        });
+    }
+
+    @DisplayName("The checkbox is only enabled and the cell only editable, when the table, column, row and cell are")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testCheckBoxIsOnlyEnabledWhenEverythingIsEditable(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
+            Control table = tableType.createTable(List.of(column), List.of(new Row("false", "A", null)));
+            tableType.setEditable(table, true);
+            showInStage(table, 400, 300);
+
+            IndexedCell<?> cell = tableType.getCell(table, 0, column);
+            IndexedCell<?> row = (IndexedCell<?>) cell.getParent();
+            assertEffectivelyEditable(table, cell, true);
+
+            List<Consumer<Boolean>> editableSetters = List.of(editable -> tableType.setEditable(table, editable),
+                    column::setEditable, row::setEditable, cell::setEditable);
+            for (Consumer<Boolean> setEditable : editableSetters) {
+                setEditable.accept(false);
+                assertEffectivelyEditable(table, cell, false);
+
+                setEditable.accept(true);
+                assertEffectivelyEditable(table, cell, true);
+            }
         });
     }
 
@@ -184,6 +213,13 @@ class CheckBoxColumnTest extends JavaFxTest {
             assertEquals(List.of(0, 2), selectionModel.getSelectedIndices());
             assertEquals("false", rowC.first());
         });
+    }
+
+    private static void assertEffectivelyEditable(Control table, IndexedCell<?> cell, boolean editable) {
+        table.layout();
+        CheckBox checkBox = (CheckBox) cell.getGraphic();
+        assertEquals(!editable, checkBox.isDisabled());
+        assertEquals(editable, cell.getPseudoClassStates().contains(PseudoClass.getPseudoClass("editable")));
     }
 
     private static Control showCheckBoxTable(TableType tableType, Row lastRow) {
