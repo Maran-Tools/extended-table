@@ -99,6 +99,7 @@ public abstract class ExtendedTableColumnBase<S, T> extends TableColumn<S, T> im
     }
 
     /// Sets the validator which supplies the item (row) and its value (cell).
+    /// When changed while the validation of the table is enabled, the table needs to be revalidated.
     ///
     /// @param validator
     ///         the validator
@@ -107,6 +108,7 @@ public abstract class ExtendedTableColumnBase<S, T> extends TableColumn<S, T> im
     }
 
     /// Sets the validator which supplies the value (cell).
+    /// When changed while the validation of the table is enabled, the table needs to be revalidated.
     ///
     /// @param validator
     ///         the validator

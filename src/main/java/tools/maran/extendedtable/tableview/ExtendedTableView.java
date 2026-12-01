@@ -501,6 +501,8 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     }
 
     private boolean wasUpdated(ListChangeListener.Change<?> change) {
+        change.reset();
+
         boolean wasUpdated = false;
         while (!wasUpdated && change.next()) {
             wasUpdated = change.wasUpdated();

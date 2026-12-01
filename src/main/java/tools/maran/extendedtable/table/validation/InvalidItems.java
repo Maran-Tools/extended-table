@@ -22,7 +22,8 @@ final class InvalidItems<S> {
     private final Map<S, Set<TableColumnBase<S, ?>>> invalidColumnsMap = new IdentityHashMap<>();
     private final ExtendedTable<S> table;
 
-    private List<TableColumnBase<S, ?>> columns = List.of();
+    // Collected again when null, after the columns of the table changed.
+    private List<TableColumnBase<S, ?>> columns;
 
     /// Creates a new [InvalidItems] instance without any invalid item.
     ///
@@ -37,6 +38,10 @@ final class InvalidItems<S> {
     /// @param item
     ///         the item to validate
     void add(S item) {
+        if (columns == null) {
+            columns = validatableColumns();
+        }
+
         Set<TableColumnBase<S, ?>> invalidColumns = null;
         for (TableColumnBase<S, ?> column : columns) {
             if (!((ValidatableColumn<S>) column).validate(item)) {
@@ -54,20 +59,16 @@ final class InvalidItems<S> {
         }
     }
 
+    /// Collects the columns again when an item is validated next.
+    void columnsChanged() {
+        columns = null;
+    }
+
     /// Returns whether there is no invalid item.
     ///
     /// @return true, when every item is valid
     boolean isEmpty() {
         return invalidColumnsMap.isEmpty();
-    }
-
-    /// Returns whether the item is valid for every column.
-    ///
-    /// @param item
-    ///         the item
-    /// @return true, when valid
-    boolean isValid(S item) {
-        return !invalidColumnsMap.containsKey(item);
     }
 
     /// Returns whether the item is valid for the given column.
@@ -82,6 +83,15 @@ final class InvalidItems<S> {
         return invalidColumns == null || !invalidColumns.contains(column);
     }
 
+    /// Returns whether the item is valid for every column.
+    ///
+    /// @param item
+    ///         the item
+    /// @return true, when valid
+    boolean isValid(S item) {
+        return !invalidColumnsMap.containsKey(item);
+    }
+
     /// Forgets the given item, so it no longer counts as invalid.
     ///
     /// @param item
@@ -90,13 +100,13 @@ final class InvalidItems<S> {
         invalidColumnsMap.remove(item);
     }
 
-    /// Collects the columns of the table and validates only the given items.
+    /// Validates only the given items, with the columns of the table collected again.
     ///
     /// @param items
     ///         the items
     void setAll(Collection<? extends S> items) {
         invalidColumnsMap.clear();
-        columns = validatableColumns();
+        columns = null;
         items.forEach(this::add);
     }
 

@@ -6,6 +6,7 @@ import java.util.IdentityHashMap;
 import java.util.Set;
 import java.util.function.Supplier;
 
+import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
@@ -24,9 +25,9 @@ public final class TableValidation<S> {
 
     private final ExtendedTable<S> table;
     private final Supplier<Collection<S>> shownItems;
+    private final InvalidationListener columnsListener = _ -> notifyColumnsChanged();
 
-    private final ReadOnlyBooleanWrapper valid;
-
+    private ReadOnlyBooleanWrapper valid;
     private InvalidItems<S> invalidItems;
     private BooleanProperty enabled;
 
@@ -39,7 +40,6 @@ public final class TableValidation<S> {
     public TableValidation(ExtendedTable<S> table, Supplier<Collection<S>> shownItems) {
         this.table = table;
         this.shownItems = shownItems;
-        valid = new ReadOnlyBooleanWrapper(table, "valid", true);
     }
 
     /// Validates the given item, e.g. after it was added or changed.
@@ -64,7 +64,9 @@ public final class TableValidation<S> {
                     if (get()) {
                         invalidItems = new InvalidItems<>(table);
                         invalidItems.setAll(shownItems.get());
+                        table.getVisibleLeafColumns().addListener(columnsListener);
                     } else {
+                        table.getVisibleLeafColumns().removeListener(columnsListener);
                         invalidItems = null;
                     }
                     updateValid();
@@ -86,7 +88,7 @@ public final class TableValidation<S> {
     ///
     /// @return true, when valid
     public boolean isValid() {
-        return valid.get();
+        return valid == null || valid.get();
     }
 
     /// Returns whether the item is valid for every column.
@@ -161,11 +163,12 @@ public final class TableValidation<S> {
         }
     }
 
-    /// Validates all shown items again.
+    /// Validates all shown items again and refreshes the cells, which show whether they are valid.
     public void revalidate() {
         if (invalidItems != null) {
             invalidItems.setAll(shownItems.get());
             updateValid();
+            table.refreshCells();
         }
     }
 
@@ -174,7 +177,7 @@ public final class TableValidation<S> {
     ///
     /// @return the valid property
     public ReadOnlyBooleanProperty validProperty() {
-        return valid.getReadOnlyProperty();
+        return validPropertyImpl().getReadOnlyProperty();
     }
 
     private static boolean containsSame(Collection<?> items, Object item) {
@@ -192,7 +195,22 @@ public final class TableValidation<S> {
         return set;
     }
 
+    private void notifyColumnsChanged() {
+        invalidItems.columnsChanged();
+    }
+
     private void updateValid() {
-        valid.set(invalidItems == null || invalidItems.isEmpty());
+        boolean isValid = invalidItems == null || invalidItems.isEmpty();
+        // Created only when needed, as most tables are always valid.
+        if (valid != null || !isValid) {
+            validPropertyImpl().set(isValid);
+        }
+    }
+
+    private ReadOnlyBooleanWrapper validPropertyImpl() {
+        if (valid == null) {
+            valid = new ReadOnlyBooleanWrapper(table, "valid", true);
+        }
+        return valid;
     }
 }

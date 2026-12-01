@@ -11,6 +11,10 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.css.PseudoClass;
+import javafx.scene.control.Cell;
+import javafx.scene.control.Control;
+import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TreeItem;
 
 import org.junit.jupiter.api.DisplayName;
@@ -20,6 +24,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import tools.maran.extendedtable.data.FilterTableFixture;
 import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
+import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.tableview.ExtendedTableView;
 import tools.maran.extendedtable.tableview.column.StringTableColumn;
 import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
@@ -125,6 +130,24 @@ class ValidationTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("Items added after a column was added to a validated table are validated by it")
+    @Test
+    void testItemsAddedAfterAColumnWasAddedAreValidatedByIt() {
+        runOnFxThread(() -> {
+            StringTableColumn<Row> column = new StringTableColumn<>();
+            column.setReadFunction(Row::second);
+            column.setValidator(ValidationTest::isNotBlank);
+            ExtendedTableView<Row> table = new ExtendedTableView<>(
+                    FXCollections.observableArrayList(new Row(null, "A", null)));
+            table.setValidationEnabled(true);
+
+            table.getColumns().add(column);
+            table.getBackingItems().add(new Row(null, "", null));
+
+            assertFalse(table.isValid());
+        });
+    }
+
     @DisplayName("An invalid child moved within a tree item keeps the tree table invalid")
     @Test
     void testMovedInvalidChildKeepsTableInvalid() {
@@ -162,6 +185,30 @@ class ValidationTest extends JavaFxTest {
             table.setValidationEnabled(false);
             table.setValidationEnabled(true);
             assertTrue(table.isValid());
+        });
+    }
+
+    @DisplayName("Only the invalid editable cell is marked as invalid, until a valid value is committed")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testOnlyTheInvalidCellIsMarkedAsInvalid(TableType tableType) {
+        runOnFxThread(() -> {
+            FilterTableFixture fixture = createValidatedFixture(tableType, new Row("1", "A", "1"),
+                    new Row("2", "", "2"));
+            Control table = (Control) fixture.getTable();
+            tableType.setEditable(table, true);
+            showInStage(table, 400, 300);
+            List<? extends TableColumnBase<?, ?>> columns = ((ExtendedTable<?>) table).getColumns();
+
+            assertTrue(isMarkedAsInvalid(tableType, table, 1, columns.get(1)));
+            assertFalse(isMarkedAsInvalid(tableType, table, 1, columns.get(0)));
+            assertFalse(isMarkedAsInvalid(tableType, table, 0, columns.get(1)));
+
+            @SuppressWarnings("unchecked")
+            Cell<String> invalidCell = (Cell<String>) tableType.getCell(table, 1, columns.get(1));
+            invalidCell.startEdit();
+            invalidCell.commitEdit("B");
+            assertFalse(isMarkedAsInvalid(tableType, table, 1, columns.get(1)));
         });
     }
 
@@ -213,6 +260,29 @@ class ValidationTest extends JavaFxTest {
 
             child.setValue(new Row(null, "B", null));
             assertTrue(table.isValid());
+        });
+    }
+
+    @DisplayName("Revalidating after a validator change updates the invalid marks of the cells")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testRevalidatingAfterAValidatorChangeUpdatesTheInvalidMarks(TableType tableType) {
+        runOnFxThread(() -> {
+            FilterTableFixture fixture = createValidatedFixture(tableType, new Row("1", "", "1"));
+            Control table = (Control) fixture.getTable();
+            tableType.setEditable(table, true);
+            showInStage(table, 400, 300);
+            TableColumnBase<?, ?> column = ((ExtendedTable<?>) table).getColumns().get(1);
+            assertTrue(isMarkedAsInvalid(tableType, table, 0, column));
+
+            fixture.enableValidation(1, _ -> true);
+            if (table instanceof ExtendedTableView<?> tableView) {
+                tableView.revalidate();
+            } else {
+                ((ExtendedTreeTableView<?>) table).revalidate();
+            }
+
+            assertFalse(isMarkedAsInvalid(tableType, table, 0, column));
         });
     }
 
@@ -278,6 +348,12 @@ class ValidationTest extends JavaFxTest {
         table.setItems(FXCollections.observableArrayList(List.of(item)));
         table.setValidationEnabled(true);
         return table;
+    }
+
+    private static boolean isMarkedAsInvalid(TableType tableType, Control table, int row,
+            TableColumnBase<?, ?> column) {
+        return tableType.getCell(table, row, column).getPseudoClassStates()
+                .contains(PseudoClass.getPseudoClass("invalid"));
     }
 
     private static boolean isNotBlank(String value) {

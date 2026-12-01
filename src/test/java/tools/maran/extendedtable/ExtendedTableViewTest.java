@@ -120,7 +120,7 @@ class ExtendedTableViewTest extends JavaFxTest {
     void testUpdatedItemOfABoundListRefreshesItsCell() {
         runOnFxThread(() -> {
             StringProperty value = new SimpleStringProperty("A");
-            ExtendedTableView<StringProperty> table = createStringPropertyTable();
+            ExtendedTableView<StringProperty> table = createValidatedStringPropertyTable();
             table.itemsProperty().bind(new SimpleObjectProperty<>(createExtractorList(value)));
             showInStage(table, 200, 200);
 
@@ -136,7 +136,7 @@ class ExtendedTableViewTest extends JavaFxTest {
     void testUpdatedItemOfASetListRefreshesItsCell() {
         runOnFxThread(() -> {
             StringProperty value = new SimpleStringProperty("A");
-            ExtendedTableView<StringProperty> table = createStringPropertyTable();
+            ExtendedTableView<StringProperty> table = createValidatedStringPropertyTable();
             table.setItems(createExtractorList(value));
             showInStage(table, 200, 200);
 
@@ -153,11 +153,12 @@ class ExtendedTableViewTest extends JavaFxTest {
         return items;
     }
 
-    private static ExtendedTableView<StringProperty> createStringPropertyTable() {
+    private static ExtendedTableView<StringProperty> createValidatedStringPropertyTable() {
         StringTableColumn<StringProperty> column = new StringTableColumn<>();
         column.setReadFunction(StringProperty::get);
         ExtendedTableView<StringProperty> table = new ExtendedTableView<>();
         table.getColumns().add(column);
+        table.setValidationEnabled(true);
         return table;
     }
 }
