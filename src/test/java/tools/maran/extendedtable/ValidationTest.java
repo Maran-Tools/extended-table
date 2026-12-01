@@ -5,14 +5,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
+import javafx.beans.Observable;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.scene.control.TreeItem;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import tools.maran.extendedtable.data.FilterTableFixture;
 import tools.maran.extendedtable.data.Row;
+import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.tableview.ExtendedTableView;
-import tools.maran.extendedtable.tableview.column.StringTableColumn;
 import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 import tools.maran.extendedtable.treetableview.column.StringTreeTableColumn;
 
@@ -20,6 +27,22 @@ import tools.maran.extendedtable.treetableview.column.StringTreeTableColumn;
 ///
 /// @author Marius Hanl
 class ValidationTest extends JavaFxTest {
+
+    @DisplayName("An added invalid item makes the table invalid and removing it valid again")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testAddedAndRemovedInvalidItem(TableType tableType) {
+        runOnFxThread(() -> {
+            FilterTableFixture fixture = createValidatedFixture(tableType, new Row("1", "A", "1"));
+            Row invalidRow = new Row("2", "", "2");
+
+            fixture.addBackingRow(1, invalidRow);
+            assertFalse(fixture.isValid());
+
+            fixture.removeBackingRow(invalidRow);
+            assertTrue(fixture.isValid());
+        });
+    }
 
     @DisplayName("An invalid child added to a tree item makes the tree table invalid")
     @Test
@@ -32,6 +55,37 @@ class ValidationTest extends JavaFxTest {
             parent.getChildren().add(new TreeItem<>(new Row(null, "", null)));
 
             assertFalse(table.isValid());
+        });
+    }
+
+    @DisplayName("Committing a value revalidates the item")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testCommitRevalidatesItem(TableType tableType) {
+        runOnFxThread(() -> {
+            FilterTableFixture fixture = createValidatedFixture(tableType, new Row("1", "A", "1"));
+            assertTrue(fixture.isValid());
+
+            fixture.commitValue(0, 1, "");
+            assertFalse(fixture.isValid());
+
+            fixture.commitValue(0, 1, "B");
+            assertTrue(fixture.isValid());
+        });
+    }
+
+    @DisplayName("Filtering out an invalid item makes the table valid")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testFilteredOutInvalidItemMakesTableValid(TableType tableType) {
+        runOnFxThread(() -> {
+            Row validRow = new Row("1", "A", "1");
+            FilterTableFixture fixture = createValidatedFixture(tableType, validRow, new Row("2", "", "2"));
+            assertFalse(fixture.isValid());
+
+            fixture.filter(0, List.of(validRow));
+
+            assertTrue(fixture.isValid());
         });
     }
 
@@ -85,25 +139,36 @@ class ValidationTest extends JavaFxTest {
         });
     }
 
-    @DisplayName("A replaced invalid item does not keep the table invalid after a revalidation")
+    @DisplayName("An updated item of a list with an extractor is revalidated")
     @Test
-    void testReplacedInvalidItemIsNotValidatedAnymore() {
+    void testUpdatedItemIsRevalidated() {
         runOnFxThread(() -> {
-            StringTableColumn<Row> column = new StringTableColumn<>();
-            column.setReadFunction(Row::second);
+            StringTableColumn<StringProperty> column = new StringTableColumn<>();
+            column.setReadFunction(StringProperty::get);
             column.setValidator(ValidationTest::isNotBlank);
 
-            ExtendedTableView<Row> table = new ExtendedTableView<>(
-                    FXCollections.observableArrayList(new Row(null, "A", null), new Row(null, "", null)));
+            StringProperty value = new SimpleStringProperty("A");
+            ObservableList<StringProperty> items = FXCollections.observableArrayList(
+                    item -> new Observable[] {item});
+            items.add(value);
+            ExtendedTableView<StringProperty> table = new ExtendedTableView<>(items);
             table.getColumns().add(column);
             table.setValidationEnabled(true);
+            assertTrue(table.isValid());
+
+            value.set("");
             assertFalse(table.isValid());
 
-            table.getItems().setAll(new Row(null, "A", null), new Row(null, "B", null));
-            table.revalidate();
-
+            value.set("B");
             assertTrue(table.isValid());
         });
+    }
+
+    private static FilterTableFixture createValidatedFixture(TableType tableType, Row... rows) {
+        FilterTableFixture fixture = tableType.createFixture();
+        fixture.setRows(List.of(rows));
+        fixture.enableValidation(1, ValidationTest::isNotBlank);
+        return fixture;
     }
 
     private static ExtendedTreeTableView<Row> createValidatedTreeTable(TreeItem<Row> item) {

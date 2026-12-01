@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import javafx.beans.property.SimpleStringProperty;
@@ -215,6 +216,12 @@ public enum TableType {
         }
 
         @Override
+        public void enableValidation(int columnIndex, Predicate<String> validator) {
+            ((StringTableColumn<Row>) tableView.getColumns().get(columnIndex)).setValidator(validator);
+            tableView.setValidationEnabled(true);
+        }
+
+        @Override
         public void filter(int columnIndex, List<Row> rows) {
             tableView.filter((AbstractFilterTableColumn<Row, ?>) tableView.getColumns().get(columnIndex), rows);
         }
@@ -247,6 +254,11 @@ public enum TableType {
         @Override
         public boolean isFiltered() {
             return tableView.isFiltered();
+        }
+
+        @Override
+        public boolean isValid() {
+            return tableView.isValid();
         }
 
         @Override
@@ -348,6 +360,12 @@ public enum TableType {
         }
 
         @Override
+        public void enableValidation(int columnIndex, Predicate<String> validator) {
+            ((StringTreeTableColumn<Row>) treeTableView.getColumns().get(columnIndex)).setValidator(validator);
+            treeTableView.setValidationEnabled(true);
+        }
+
+        @Override
         public void filter(int columnIndex, List<Row> rows) {
             treeTableView.filter((AbstractFilterTreeTableColumn<Row, ?>) treeTableView.getColumns().get(columnIndex),
                     toTreeItems(rows));
@@ -382,6 +400,11 @@ public enum TableType {
         @Override
         public boolean isFiltered() {
             return treeTableView.isFiltered();
+        }
+
+        @Override
+        public boolean isValid() {
+            return treeTableView.isValid();
         }
 
         @Override

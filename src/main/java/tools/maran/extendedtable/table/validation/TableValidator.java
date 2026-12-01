@@ -64,7 +64,7 @@ public class TableValidator<S> {
     }
 
     /// Evaluates the validity based on the results and updates the [#validProperty()] accordingly.
-    public void evaluateValidity() {
+    public final void evaluateValidity() {
         setValid(invalidColumnsMap.isEmpty());
     }
 
@@ -75,7 +75,7 @@ public class TableValidator<S> {
     /// @param tableColumn
     ///         the [TableColumnBase]
     /// @return true when valid, false otherwise
-    public boolean isValid(S item, TableColumnBase<S, ?> tableColumn) {
+    public final boolean isValid(S item, TableColumnBase<S, ?> tableColumn) {
         Set<TableColumnBase<S, ?>> invalidColumns = invalidColumnsMap.get(item);
         return invalidColumns == null || !invalidColumns.contains(tableColumn);
     }
@@ -92,7 +92,7 @@ public class TableValidator<S> {
     /// @param item
     ///         the item
     /// @return true when valid, false otherwise
-    public boolean isValid(S item) {
+    public final boolean isValid(S item) {
         return !invalidColumnsMap.containsKey(item);
     }
 

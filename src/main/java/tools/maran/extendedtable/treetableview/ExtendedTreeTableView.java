@@ -85,7 +85,7 @@ import tools.maran.extendedtable.treetableview.row.ExtendedTreeTableRow;
 public class ExtendedTreeTableView<S> extends TreeTableView<S> implements ExtendedTable<TreeItem<S>> {
 
     private final TableFilter<TreeItem<S>> tableFilter = new TableFilter<>(this,
-            items -> getRoot().getChildren().setAll(items), this::revalidate);
+            items -> getRoot().getChildren().setAll(items));
 
     private final ListChangeListener<TreeItem<S>> childrenListener = tableFilter::itemsChanged;
     private final WeakListChangeListener<TreeItem<S>> weakChildrenListener = new WeakListChangeListener<>(
@@ -540,19 +540,16 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     }
 
     private void addRemoveTreeItems(TreeModificationEvent<S> e) {
-        // Changes of the root children revalidate the whole table via the TableFilter.
-        TableValidator<TreeItem<S>> validator = e.getTreeItem() == getRoot() ? null : tableValidator;
-
         // Removed first, as items which are moved (e.g. by setAll(..)) are contained in both.
         for (TreeItem<S> treeItem : e.getRemovedChildren()) {
-            removeTreeItem(treeItem, validator);
+            removeTreeItem(treeItem, tableValidator);
         }
         for (TreeItem<S> treeItem : e.getAddedChildren()) {
-            addTreeItem(treeItem, validator);
+            addTreeItem(treeItem, tableValidator);
         }
 
-        if (validator != null) {
-            validator.evaluateValidity();
+        if (tableValidator != null) {
+            tableValidator.evaluateValidity();
         }
     }
 
@@ -662,6 +659,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
         ObservableList<TreeItem<S>> items = root == null ? null : root.getChildren();
         setItemsImpl(items);
         tableFilter.itemsReplaced(items);
+        revalidate();
     }
 
     private void setItemsImpl(ObservableList<TreeItem<S>> items) {

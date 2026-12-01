@@ -2,11 +2,13 @@ package tools.maran.extendedtable.filter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,6 +30,13 @@ class TableFilterTest extends JavaFxTest {
         runOnFxThread(() -> backingItemsAreCreatedFromTheCurrentItems(tableType.createItemTable()));
     }
 
+    @DisplayName("Changes of the items keep the backing items in sync while not filtered")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testItemChangesKeepBackingItemsInSync(TableType tableType) {
+        runOnFxThread(() -> itemChangesKeepBackingItemsInSync(tableType.createItemTable()));
+    }
+
     private static <T> void backingItemsAreCreatedFromTheCurrentItems(ItemTable<T> itemTable) {
         ExtendedTable<T> table = itemTable.table();
         Supplier<T> newItem = itemTable.newItemFactory();
@@ -40,6 +49,25 @@ class TableFilterTest extends JavaFxTest {
 
         assertEquals(12, table.getBackingItems().size());
         assertEquals(filteredItems, table.getItems());
+    }
+
+    private static <T> void itemChangesKeepBackingItemsInSync(ItemTable<T> itemTable) {
+        ExtendedTable<T> table = itemTable.table();
+        Supplier<T> newItem = itemTable.newItemFactory();
+        table.setItems(FXCollections.observableArrayList(newItems(newItem, 10)));
+        ObservableList<T> items = table.getItems();
+
+        items.set(2, newItem.get());
+        assertEquals(items, table.getBackingItems());
+
+        items.removeAll(items.get(1), items.get(5), items.get(7));
+        assertEquals(items, table.getBackingItems());
+
+        FXCollections.sort(items, Comparator.comparingInt(System::identityHashCode));
+        assertEquals(items, table.getBackingItems());
+
+        items.setAll(newItems(newItem, 4));
+        assertEquals(items, table.getBackingItems());
     }
 
     private static <T> List<T> newItems(Supplier<T> newItem, int count) {

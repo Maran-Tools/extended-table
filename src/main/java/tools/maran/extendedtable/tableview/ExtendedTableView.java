@@ -79,9 +79,9 @@ import tools.maran.extendedtable.tableview.row.ExtendedTableRow;
 public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<S> {
 
     private final TableFilter<S> tableFilter = new TableFilter<>(this,
-            items -> setItems(FXCollections.observableArrayList(items)), this::revalidate);
+            items -> setItems(FXCollections.observableArrayList(items)));
 
-    private final ListChangeListener<S> itemsChangedListener = tableFilter::itemsChanged;
+    private final ListChangeListener<S> itemsChangedListener = this::itemsChanged;
     private final WeakListChangeListener<S> weakItemsChangedListener = new WeakListChangeListener<>(
             itemsChangedListener);
 
@@ -502,6 +502,34 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
         }
 
         tableFilter.itemsReplaced(newItems);
+        revalidate();
+    }
+
+    private void itemsChanged(ListChangeListener.Change<? extends S> change) {
+        tableFilter.itemsChanged(change);
+        if (tableValidator == null) {
+            return;
+        }
+
+        // Removed first, as items which are moved (e.g. by setAll(..)) are contained in both.
+        change.reset();
+        while (change.next()) {
+            for (S item : change.getRemoved()) {
+                tableValidator.remove(item);
+            }
+        }
+        change.reset();
+        while (change.next()) {
+            if (change.wasUpdated()) {
+                for (int i = change.getFrom(); i < change.getTo(); i++) {
+                    tableValidator.add(change.getList().get(i));
+                }
+            }
+            for (S item : change.getAddedSubList()) {
+                tableValidator.add(item);
+            }
+        }
+        tableValidator.evaluateValidity();
     }
 
     private void onCommit(CommitEvent<S> event) {

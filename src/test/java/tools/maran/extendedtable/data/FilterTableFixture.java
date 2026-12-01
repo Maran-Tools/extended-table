@@ -2,6 +2,7 @@ package tools.maran.extendedtable.data;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 
 import javafx.scene.layout.Region;
 
@@ -18,6 +19,9 @@ public interface FilterTableFixture {
     /// Commits the value like the table does when a user finishes editing a cell.
     void commitValue(int rowIndex, int columnIndex, String value);
 
+    /// Sets the validator of the column and enables the validation of the table.
+    void enableValidation(int columnIndex, Predicate<String> validator);
+
     /// Filters the column in code, so it only lets the given rows through.
     void filter(int columnIndex, List<Row> rows);
 
@@ -32,6 +36,8 @@ public interface FilterTableFixture {
     boolean isColumnFiltered(int columnIndex);
 
     boolean isFiltered();
+
+    boolean isValid();
 
     void moveColumn(int fromIndex, int toIndex);
 

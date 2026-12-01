@@ -38,7 +38,6 @@ public final class TableFilter<S> {
 
     private final ExtendedTable<S> table;
     private final Consumer<List<S>> itemsSetter;
-    private final Runnable onItemsChanged;
 
     private ObservableList<S> backingItems;
     private ReadOnlyBooleanWrapper filtered;
@@ -52,12 +51,9 @@ public final class TableFilter<S> {
     ///         the table whose items are filtered
     /// @param itemsSetter
     ///         shows the given items in the table
-    /// @param onItemsChanged
-    ///         called after the backing items or the items shown in the table changed
-    public TableFilter(ExtendedTable<S> table, Consumer<List<S>> itemsSetter, Runnable onItemsChanged) {
+    public TableFilter(ExtendedTable<S> table, Consumer<List<S>> itemsSetter) {
         this.table = table;
         this.itemsSetter = itemsSetter;
-        this.onItemsChanged = onItemsChanged;
         filteredOutItems = new IdentityHashMap<>(48);
 
         table.getVisibleLeafColumns().addListener((InvalidationListener) _ -> resetRemovedColumns());
@@ -132,7 +128,9 @@ public final class TableFilter<S> {
         }
 
         if (!isFiltered()) {
-            setBackingItems(table.getItems());
+            isInternalBackingItemsChange = true;
+            applyChange(change, table.getItems(), getBackingItems());
+            isInternalBackingItemsChange = false;
             return;
         }
 
@@ -287,8 +285,6 @@ public final class TableFilter<S> {
             handleFilteredChange(change, items);
         }
         isInternalItemsChange = false;
-
-        onItemsChanged.run();
     }
 
     private ReadOnlyBooleanWrapper filteredImpl() {
@@ -446,16 +442,12 @@ public final class TableFilter<S> {
         isInternalBackingItemsChange = true;
         getBackingItems().setAll(items);
         isInternalBackingItemsChange = false;
-
-        onItemsChanged.run();
     }
 
     private void showItems(List<S> items) {
         isInternalItemsChange = true;
         itemsSetter.accept(items);
         isInternalItemsChange = false;
-
-        onItemsChanged.run();
     }
 
     private static <T> void sortByOrderOf(List<T> items, List<T> order) {
