@@ -1,7 +1,6 @@
 package tools.maran.extendedtable.table.header;
 
 import java.lang.ref.WeakReference;
-import java.util.Objects;
 
 import javafx.beans.InvalidationListener;
 import javafx.collections.ListChangeListener;
@@ -56,6 +55,8 @@ public class ExtendedTableHeader extends HBox {
 
         extendedTable.headerTextProperty().addListener(headerTextUpdateListener);
         extendedTable.itemsProperty().addListener(itemsInvalidatedListener);
+        // Filtered out items may be removed without changing the shown items.
+        extendedTable.getBackingItems().addListener(itemsChangedListener);
 
         itemsRef = new WeakReference<>(null);
         itemsInvalidated();
@@ -74,6 +75,7 @@ public class ExtendedTableHeader extends HBox {
         extendedTable.getHeaderButtons().removeListener(headerButtonsChangedListener);
         extendedTable.headerTextProperty().removeListener(headerTextUpdateListener);
         extendedTable.itemsProperty().removeListener(itemsInvalidatedListener);
+        extendedTable.getBackingItems().removeListener(itemsChangedListener);
 
         ObservableList<?> oldItems = itemsRef.get();
         if (oldItems != null) {
@@ -138,8 +140,9 @@ public class ExtendedTableHeader extends HBox {
             size = extendedTable.getItems().size();
         }
 
-        String headerText = Objects.toString(extendedTable.getHeaderText(), "");
-        headerLabel.setText(String.format("%s (%d/%d)", headerText, size, backingItemsSize));
+        String counter = String.format("(%d/%d)", size, backingItemsSize);
+        String headerText = extendedTable.getHeaderText();
+        headerLabel.setText(headerText == null || headerText.isEmpty() ? counter : headerText + " " + counter);
     }
 
 }

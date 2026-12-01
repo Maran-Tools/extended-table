@@ -23,6 +23,6 @@ public interface ExtendedTableSkin {
     /// Key for the [DoubleSupplier], which returns the current horizontal scroll bar value. Set by the skin.
     String HBAR_VALUE = "hbarValue";
 
-    /// Pseudo class for the table header when shown.
+    /// Pseudo class of the table while its header is shown.
     PseudoClass PSEUDO_CLASS_SHOW_HEADER = PseudoClass.getPseudoClass("show-header");
 }
