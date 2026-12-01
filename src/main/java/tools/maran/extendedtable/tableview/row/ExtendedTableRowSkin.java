@@ -55,7 +55,8 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
 
         if (tableView instanceof ExtendedTableView<S> extendedTableView) {
             // Request layout so the fixed cells will be removed/added.
-            registerChangeListener(extendedTableView.fixedColumnCountProperty(), _ -> getSkinnable().requestLayout());
+            registerChangeListener(extendedTableView.fixedColumnCountProperty(),
+                    _ -> onFixedColumnCountChanged(extendedTableView.getFixedColumnCount()));
             // Request layout so the cell size is recalculated.
             registerChangeListener(extendedTableView.cellSizeProviderProperty(), _ -> getSkinnable().requestLayout());
         }
@@ -121,9 +122,9 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
         }
 
         if (tableView instanceof ExtendedTableView<S> extendedTableView) {
-            int fixedColumnCount = extendedTableView.getFixedColumnCount();
-            if (fixedColumnCount > 0) {
-                layoutFixedCells(x, y, fixedColumnCount, ExtendedTable.getHBarValue(extendedTableView));
+            if (extendedTableView.getFixedColumnCount() > 0) {
+                layoutFixedCells(x, y, extendedTableView.getFixedLeafColumnCount(),
+                        ExtendedTable.getHBarValue(extendedTableView));
             }
         }
     }
@@ -152,31 +153,16 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
         return cellSizeProvider.applyAsDouble(item);
     }
 
-    private TableColumnBase<S, ?> getTopMostColumn(TableColumnBase<S, ?> column) {
-        TableColumnBase<S, ?> topMostColumn = column;
-        while (topMostColumn.getParentColumn() != null) {
-            topMostColumn = topMostColumn.getParentColumn();
-        }
-
-        return topMostColumn;
-    }
-
-    private void layoutFixedCells(double x, double y, int fixedColumnCount, double hScrollValue) {
+    private void layoutFixedCells(double x, double y, int fixedLeafColumnCount, double hScrollValue) {
         TableView<S> tableView = getSkinnable().getTableView();
         double fixedCellSize = tableView.getFixedCellSize();
 
         double fixedColumnWidth = 0;
-        int fixedColumnCounter = fixedColumnCount;
         double newX = snapPositionX(x + Math.abs(hScrollValue - x));
 
-        TableColumnBase<S, ?> previousTopMostColumn = null;
         List<? extends TableColumn<S, ?>> columns = getVisibleLeafColumns();
-
-        for (TableColumn<S, ?> column : columns) {
-            if (!column.isVisible()) {
-                continue;
-            }
-
+        for (int i = 0; i < columns.size(); i++) {
+            TableColumn<S, ?> column = columns.get(i);
             Reference<TableCell<S, ?>> tableCellReference = cellMap.get(column);
             if (tableCellReference == null) {
                 cellMap.remove(column);
@@ -189,24 +175,14 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
                 continue;
             }
 
-            TableColumnBase<S, ?> currentTopMostColumn = getTopMostColumn(column);
-            boolean differentTopMostColumn = currentTopMostColumn != previousTopMostColumn;
-            if (fixedColumnCounter <= 0 && differentTopMostColumn) {
+            if (i >= fixedLeafColumnCount) {
                 tableCell.getStyleClass().remove(FIXED_TABLE_CELL);
                 continue;
-            }
-
-            // When this is the cell of the same top most column we don't decrement the counter as they belong
-            // together.
-            if (differentTopMostColumn) {
-                fixedColumnCounter--;
             }
 
             if (!tableCell.getStyleClass().contains(FIXED_TABLE_CELL)) {
                 tableCell.getStyleClass().add(FIXED_TABLE_CELL);
             }
-
-            previousTopMostColumn = currentTopMostColumn;
 
             double widthCol = snapSizeX(column.getWidth());
 
@@ -235,6 +211,13 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
                 newX = snapPositionX(newX + widthCol);
             }
         }
+    }
+
+    private void onFixedColumnCountChanged(int count) {
+        if (count <= 0) {
+            removeFixedStyleClass();
+        }
+        getSkinnable().requestLayout();
     }
 
     private void onPropertiesAdded(Change<?, ?> change) {
@@ -295,4 +278,14 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
         }
     }
 
+    private void removeFixedStyleClass() {
+        if (cellMap != null) {
+            for (WeakReference<TableCell<S, ?>> cellReference : cellMap.values()) {
+                TableCell<S, ?> cell = cellReference.get();
+                if (cell != null) {
+                    cell.getStyleClass().remove(FIXED_TABLE_CELL);
+                }
+            }
+        }
+    }
 }

@@ -103,16 +103,16 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
     protected void scrollHorizontally(TableColumn<S, ?> col) {
         List<? extends TableColumn<S, ?>> columns = getSkinnable().getVisibleLeafColumns();
         int index = columns.indexOf(col);
-        int fixedColumnCount = getFixedColumnCount();
+        int fixedLeafColumnCount = ((ExtendedTableView<S>) getSkinnable()).getFixedLeafColumnCount();
         // Fixed columns are always visible.
-        if (index < fixedColumnCount) {
+        if (index < fixedLeafColumnCount) {
             return;
         }
 
         double fixedWidth = 0;
         double start = 0;
         for (int i = 0; i < index; i++) {
-            if (i < fixedColumnCount) {
+            if (i < fixedLeafColumnCount) {
                 fixedWidth += columns.get(i).getWidth();
             } else {
                 start += columns.get(i).getWidth();

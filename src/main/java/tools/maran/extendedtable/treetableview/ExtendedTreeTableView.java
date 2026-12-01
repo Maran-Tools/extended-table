@@ -51,8 +51,9 @@ import tools.maran.extendedtable.treetableview.row.ExtendedTreeTableRow;
 ///
 /// The [ExtendedTreeTableView] can replace a normal [TreeTableView] and filtering will work out of the
 /// box if [FilterableColumn]s are used. Additionally,
-/// [#setFixedColumnCount(int)] can be used to set the amount of fixed columns of this table. The amount
-/// counting from the first column will be fixed. Columns can be reordered, and the fixed columns change accordingly.
+/// [#setFixedColumnCount(int)] can be used to set the amount of fixed columns of this table, counting the top-level
+/// columns from the first one, so a nested column is fixed with all its children. Columns can be reordered, and the
+/// fixed columns change accordingly.
 ///
 /// ## Filtering
 ///
@@ -109,7 +110,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     private final WeakEventHandler<TreeModificationEvent<S>> weakValueChangedHandler = new WeakEventHandler<>(
             valueChangedHandler);
 
-    // The number of columns that should be fixed starting from the first column.
+    // The number of top-level columns that should be fixed starting from the first column.
     private IntegerProperty fixedColumnCount;
     // Provides the cell size of a row (item). Ignored when a fixed cell size is set.
     private ObjectProperty<ToDoubleFunction<S>> cellSizeProvider;
@@ -222,10 +223,6 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
         return tableFilter.filteredProperty();
     }
 
-    /// Returns the fixed column count property, that is the number of columns which should be fixed starting
-    /// from the first column.
-    ///
-    /// @return the fixed column count property
     @Override
     public final IntegerProperty fixedColumnCountProperty() {
         if (fixedColumnCount == null) {
@@ -253,9 +250,6 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
         return cellSizeProvider == null ? null : cellSizeProviderProperty().get();
     }
 
-    /// Returns the fixed column count.
-    ///
-    /// @return the fixed column count
     @Override
     public final int getFixedColumnCount() {
         return fixedColumnCount == null ? 0 : fixedColumnCountProperty().get();
@@ -447,10 +441,6 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
         editingProperty().set(isEditing);
     }
 
-    /// Sets the fixed column count.
-    ///
-    /// @param count
-    ///         the fixed column count
     @Override
     public final void setFixedColumnCount(int count) {
         fixedColumnCountProperty().set(count);

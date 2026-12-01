@@ -73,7 +73,8 @@ public interface ExtendedTable<S> {
     ///         when a filtered item is not inside the backing items
     void filter(FilterableColumn<S> column, Collection<S> filteredItems);
 
-    /// Returns the property with the number of columns, from the first one, which stay fixed while scrolled.
+    /// Returns the property with the number of top-level columns, from the first one, which stay fixed while scrolled.
+    /// A nested column is fixed with all its children.
     ///
     /// @return the fixed column count property
     IntegerProperty fixedColumnCountProperty();
@@ -107,10 +108,34 @@ public interface ExtendedTable<S> {
     /// @return the fixed cell size, or a value of 0 or smaller when no fixed cell size is used
     double getFixedCellSize();
 
-    /// Returns the number of columns, from the first one, which stay fixed while scrolled.
+    /// Returns the number of top-level columns, from the first one, which stay fixed while scrolled.
     ///
     /// @return the fixed column count
     int getFixedColumnCount();
+
+    /// Returns the number of leading visible leaf columns which stay fixed while scrolled, as a nested column is fixed
+    /// with all its children.
+    ///
+    /// @return the fixed leaf column count
+    default int getFixedLeafColumnCount() {
+        int fixedColumnCount = getFixedColumnCount();
+        int fixedLeafColumnCount = 0;
+        TableColumnBase<S, ?> previousTopMostColumn = null;
+        for (TableColumnBase<S, ?> column : getVisibleLeafColumns()) {
+            TableColumnBase<S, ?> topMostColumn = column;
+            while (topMostColumn.getParentColumn() != null) {
+                topMostColumn = topMostColumn.getParentColumn();
+            }
+            if (topMostColumn != previousTopMostColumn) {
+                if (fixedColumnCount-- <= 0) {
+                    break;
+                }
+                previousTopMostColumn = topMostColumn;
+            }
+            fixedLeafColumnCount++;
+        }
+        return fixedLeafColumnCount;
+    }
 
     /// Returns the focus model of this table.
     ///
@@ -239,7 +264,7 @@ public interface ExtendedTable<S> {
     ///         true, when the table is currently considered to be in editing mode
     void setEditing(boolean isEditing);
 
-    /// Sets the number of columns, from the first one, which stay fixed while scrolled.
+    /// Sets the number of top-level columns, from the first one, which stay fixed while scrolled.
     ///
     /// @param count
     ///         the fixed column count

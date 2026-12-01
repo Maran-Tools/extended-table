@@ -1,5 +1,7 @@
 package tools.maran.extendedtable;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -28,30 +30,58 @@ import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 /// @author Marius Hanl
 class FixedColumnTest extends JavaFxTest {
 
-    @DisplayName("Scrolling to a column shows it fully, between the fixed columns and the vertical scroll bar")
+    @DisplayName("A fixed cell stays at the left edge when scrolled and is no longer styled as fixed when unfixed")
     @ParameterizedTest
     @EnumSource(TableType.class)
-    void testScrollingToAColumnShowsItFully(TableType tableType) {
+    void testFixedCellStaysAtTheLeftEdgeWhenScrolled(TableType tableType) {
         runOnFxThread(() -> {
             List<TableColumnBase<?, ?>> columns = IntStream.range(0, 5)
                     .<TableColumnBase<?, ?>>mapToObj(i -> tableType.createColumn("Column " + i, "Value"))
                     .peek(column -> column.setPrefWidth(100)).toList();
-            List<Row> rows = IntStream.range(0, 50).mapToObj(i -> new Row("" + i, "" + i, "" + i)).toList();
-            Control table = tableType.createTable(columns, rows);
+            Control table = tableType.createTable(columns, List.of(new Row("1", "1", "1")));
             tableType.setFixedColumnCount(table, 1);
             showInStage(table, 300, 200);
+            Node fixedCell = tableType.getCell(table, 0, columns.getFirst());
+            double minX = cellBounds(fixedCell).getMinX();
+            String fixedStyleClass = "fixed-" + tableType.getCellSelector().substring(1);
 
-            tableType.scrollIntoView(table, -1, columns.get(2));
+            ScrollBar hbar = lookupScrollBar(table, Orientation.HORIZONTAL);
+            hbar.setValue(hbar.getMax());
             table.layout();
-            assertFullyVisible(tableType, table, columns.getFirst(), columns.get(2));
+            assertEquals(minX, cellBounds(fixedCell).getMinX());
+            assertTrue(fixedCell.getStyleClass().contains(fixedStyleClass));
 
-            tableType.scrollIntoView(table, -1, columns.get(4));
+            tableType.setFixedColumnCount(table, 0);
             table.layout();
-            assertFullyVisible(tableType, table, columns.getFirst(), columns.get(4));
+            assertFalse(fixedCell.getStyleClass().contains(fixedStyleClass));
+        });
+    }
 
-            tableType.scrollIntoView(table, -1, columns.get(1));
+    @DisplayName("A fixed nested column stays at the left edge with all its children when scrolled")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testFixedNestedColumnStaysAtTheLeftEdgeWithAllItsChildren(TableType tableType) {
+        runOnFxThread(() -> {
+            List<TableColumnBase<?, ?>> leafColumns = IntStream.range(0, 8)
+                    .<TableColumnBase<?, ?>>mapToObj(i -> tableType.createColumn("Column " + i, "Value"))
+                    .peek(column -> column.setPrefWidth(100)).toList();
+            List<TableColumnBase<?, ?>> columns = new ArrayList<>(leafColumns);
+            columns.set(1, tableType.createNestedColumn("Nested", leafColumns.get(1), leafColumns.get(2)));
+            columns.remove(2);
+            Control table = tableType.createTable(columns, List.of(new Row("1", "1", "1")));
+            tableType.setFixedColumnCount(table, 2);
+            showInStage(table, 500, 200);
+            Node lastNestedCell = tableType.getCell(table, 0, leafColumns.get(2));
+            double minX = cellBounds(lastNestedCell).getMinX();
+            String fixedStyleClass = "fixed-" + tableType.getCellSelector().substring(1);
+
+            ScrollBar hbar = lookupScrollBar(table, Orientation.HORIZONTAL);
+            hbar.setValue(hbar.getMax());
             table.layout();
-            assertFullyVisible(tableType, table, columns.getFirst(), columns.get(1));
+
+            assertEquals(minX, cellBounds(lastNestedCell).getMinX());
+            assertTrue(lastNestedCell.getStyleClass().contains(fixedStyleClass));
+            assertFalse(tableType.getCell(table, 0, leafColumns.getLast()).getStyleClass().contains(fixedStyleClass));
         });
     }
 
@@ -82,6 +112,58 @@ class FixedColumnTest extends JavaFxTest {
         for (WeakReference<TableColumnBase<?, ?>> removedColumn : removedColumns) {
             assertNull(removedColumn.get());
         }
+    }
+
+    @DisplayName("Scrolling to a column shows it fully, between the fixed columns and the vertical scroll bar")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testScrollingToAColumnShowsItFully(TableType tableType) {
+        runOnFxThread(() -> {
+            List<TableColumnBase<?, ?>> columns = IntStream.range(0, 5)
+                    .<TableColumnBase<?, ?>>mapToObj(i -> tableType.createColumn("Column " + i, "Value"))
+                    .peek(column -> column.setPrefWidth(100)).toList();
+            List<Row> rows = IntStream.range(0, 50).mapToObj(i -> new Row("" + i, "" + i, "" + i)).toList();
+            Control table = tableType.createTable(columns, rows);
+            tableType.setFixedColumnCount(table, 1);
+            showInStage(table, 300, 200);
+
+            tableType.scrollIntoView(table, -1, columns.get(2));
+            table.layout();
+            assertFullyVisible(tableType, table, columns.getFirst(), columns.get(2));
+
+            tableType.scrollIntoView(table, -1, columns.get(4));
+            table.layout();
+            assertFullyVisible(tableType, table, columns.getFirst(), columns.get(4));
+
+            tableType.scrollIntoView(table, -1, columns.get(1));
+            table.layout();
+            assertFullyVisible(tableType, table, columns.getFirst(), columns.get(1));
+        });
+    }
+
+    @DisplayName("Scrolling to a column shows it fully next to a fixed nested column with all its children")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testScrollingToAColumnShowsItFullyNextToAFixedNestedColumn(TableType tableType) {
+        runOnFxThread(() -> {
+            List<TableColumnBase<?, ?>> leafColumns = IntStream.range(0, 8)
+                    .<TableColumnBase<?, ?>>mapToObj(i -> tableType.createColumn("Column " + i, "Value"))
+                    .peek(column -> column.setPrefWidth(100)).toList();
+            List<TableColumnBase<?, ?>> columns = new ArrayList<>(leafColumns);
+            columns.set(1, tableType.createNestedColumn("Nested", leafColumns.get(1), leafColumns.get(2)));
+            columns.remove(2);
+            List<Row> rows = IntStream.range(0, 50).mapToObj(i -> new Row("" + i, "" + i, "" + i)).toList();
+            Control table = tableType.createTable(columns, rows);
+            tableType.setFixedColumnCount(table, 2);
+            showInStage(table, 500, 200);
+
+            tableType.scrollIntoView(table, -1, leafColumns.getLast());
+            table.layout();
+            tableType.scrollIntoView(table, -1, leafColumns.get(3));
+            table.layout();
+
+            assertFullyVisible(tableType, table, leafColumns.get(2), leafColumns.get(3));
+        });
     }
 
     private static void assertFullyVisible(TableType tableType, Control table, TableColumnBase<?, ?> fixedColumn,

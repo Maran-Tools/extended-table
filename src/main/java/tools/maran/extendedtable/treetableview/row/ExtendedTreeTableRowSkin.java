@@ -38,8 +38,8 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
     private static final String FIXED_TREE_TABLE_CELL = "fixed-tree-table-cell";
 
     private final MapChangeListener<Object, Object> propertiesMapListener = this::onPropertiesAdded;
-    private final WeakMapChangeListener<Object, Object> weakPropertiesMapListener =
-            new WeakMapChangeListener<>(propertiesMapListener);
+    private final WeakMapChangeListener<Object, Object> weakPropertiesMapListener = new WeakMapChangeListener<>(
+            propertiesMapListener);
 
     private WeakHashMap<TreeTableColumn<S, ?>, WeakReference<TreeTableCell<S, ?>>> cellMap;
     private TreeLineDrawer treeLineDrawer;
@@ -64,7 +64,7 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
             registerChangeListener(extendedTreeTableView.showTreeLinesProperty(), _ -> onShowTreeLinesChanged());
             // Request layout so the fixed cells will be removed/added.
             registerChangeListener(extendedTreeTableView.fixedColumnCountProperty(),
-                    _ -> getSkinnable().requestLayout());
+                    _ -> onFixedColumnCountChanged(extendedTreeTableView.getFixedColumnCount()));
             // Request layout so the cell size is recalculated.
             registerChangeListener(extendedTreeTableView.cellSizeProviderProperty(),
                     _ -> getSkinnable().requestLayout());
@@ -122,24 +122,24 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
     protected double computeMaxHeight(double width, double topInset, double rightInset, double bottomInset,
             double leftInset) {
         double cellSize = calculateCellSize();
-        return snapSizeY(cellSize > 0 ? cellSize
-                : super.computeMaxHeight(width, topInset, rightInset, bottomInset, leftInset));
+        return snapSizeY(
+                cellSize > 0 ? cellSize : super.computeMaxHeight(width, topInset, rightInset, bottomInset, leftInset));
     }
 
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset,
             double leftInset) {
         double cellSize = calculateCellSize();
-        return snapSizeY(cellSize > 0 ? cellSize
-                : super.computeMinHeight(width, topInset, rightInset, bottomInset, leftInset));
+        return snapSizeY(
+                cellSize > 0 ? cellSize : super.computeMinHeight(width, topInset, rightInset, bottomInset, leftInset));
     }
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset,
             double leftInset) {
         double cellSize = calculateCellSize();
-        return snapSizeY(cellSize > 0 ? cellSize
-                : super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset));
+        return snapSizeY(
+                cellSize > 0 ? cellSize : super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset));
     }
 
     // Raw type, as declared by JavaFX.
@@ -178,9 +178,9 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
 
         TreeTableColumn<S, ?> treeColumn = resolveTreeColumn();
         if (treeTableView instanceof ExtendedTreeTableView<S> extendedTreeTableView) {
-            int fixedColumnCount = extendedTreeTableView.getFixedColumnCount();
-            if (fixedColumnCount > 0) {
-                layoutFixedCells(x, y, fixedColumnCount, ExtendedTable.getHBarValue(extendedTreeTableView), treeColumn);
+            if (extendedTreeTableView.getFixedColumnCount() > 0) {
+                layoutFixedCells(x, y, extendedTreeTableView.getFixedLeafColumnCount(),
+                        ExtendedTable.getHBarValue(extendedTreeTableView), treeColumn);
             }
         }
 
@@ -235,15 +235,6 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         return cellSizeProvider.applyAsDouble(item);
     }
 
-    private TableColumnBase<TreeItem<S>, ?> getTopMostColumn(TableColumnBase<TreeItem<S>, ?> column) {
-        TableColumnBase<TreeItem<S>, ?> topMostColumn = column;
-        while (topMostColumn.getParentColumn() != null) {
-            topMostColumn = topMostColumn.getParentColumn();
-        }
-
-        return topMostColumn;
-    }
-
     /// Returns the cell of the given tree column, or null when it is not shown, e.g. when it is scrolled out of view
     /// with a fixed cell size.
     private TreeTableCell<S, ?> getTreeCell(TreeTableColumn<S, ?> treeColumn) {
@@ -252,22 +243,17 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         return treeCell == null || treeCell.getParent() == null ? null : treeCell;
     }
 
-    private void layoutFixedCells(double x, double y, int fixedColumnCount, double hScrollValue,
+    private void layoutFixedCells(double x, double y, int fixedLeafColumnCount, double hScrollValue,
             TreeTableColumn<S, ?> treeColumn) {
         TreeTableView<S> treeTableView = getSkinnable().getTreeTableView();
         double fixedCellSize = treeTableView.getFixedCellSize();
 
         double fixedColumnWidth = 0;
-        int fixedColumnCounter = fixedColumnCount;
         double newX = snapPositionX(x + Math.abs(hScrollValue - x));
 
-        TableColumnBase<TreeItem<S>, ?> previousTopMostColumn = null;
         List<? extends TreeTableColumn<S, ?>> columns = getVisibleLeafColumns();
-        for (TreeTableColumn<S, ?> column : columns) {
-            if (!column.isVisible()) {
-                continue;
-            }
-
+        for (int i = 0; i < columns.size(); i++) {
+            TreeTableColumn<S, ?> column = columns.get(i);
             Reference<TreeTableCell<S, ?>> tableCellReference = cellMap.get(column);
             if (tableCellReference == null) {
                 cellMap.remove(column);
@@ -280,24 +266,14 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
                 continue;
             }
 
-            TableColumnBase<TreeItem<S>, ?> currentTopMostColumn = getTopMostColumn(column);
-            boolean differentTopMostColumn = currentTopMostColumn != previousTopMostColumn;
-            if (fixedColumnCounter <= 0 && differentTopMostColumn) {
+            if (i >= fixedLeafColumnCount) {
                 tableCell.getStyleClass().remove(FIXED_TREE_TABLE_CELL);
                 continue;
-            }
-
-            // When this is the cell of the same top most column we don't decrement the counter as they belong
-            // together.
-            if (differentTopMostColumn) {
-                fixedColumnCounter--;
             }
 
             if (!tableCell.getStyleClass().contains(FIXED_TREE_TABLE_CELL)) {
                 tableCell.getStyleClass().add(FIXED_TREE_TABLE_CELL);
             }
-
-            previousTopMostColumn = currentTopMostColumn;
 
             double widthCol = snapSizeX(column.getWidth());
 
@@ -357,6 +333,13 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         if (treeLineDrawer != null) {
             treeLineDrawer.toFront();
         }
+    }
+
+    private void onFixedColumnCountChanged(int count) {
+        if (count <= 0) {
+            removeFixedStyleClass();
+        }
+        getSkinnable().requestLayout();
     }
 
     private void onPropertiesAdded(Change<?, ?> change) {
@@ -421,6 +404,17 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         }
 
         getSkinnable().requestLayout();
+    }
+
+    private void removeFixedStyleClass() {
+        if (cellMap != null) {
+            for (WeakReference<TreeTableCell<S, ?>> cellReference : cellMap.values()) {
+                TreeTableCell<S, ?> cell = cellReference.get();
+                if (cell != null) {
+                    cell.getStyleClass().remove(FIXED_TREE_TABLE_CELL);
+                }
+            }
+        }
     }
 
     /// Returns the tree column, or the first visible leaf column when none is set, or it is hidden.
