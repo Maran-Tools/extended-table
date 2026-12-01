@@ -51,14 +51,14 @@
 <dependency>
     <groupId>tools.maran</groupId>
     <artifactId>extended-table</artifactId>
-    <version>1.0.1</version>
+    <version>1.0.2</version>
 </dependency>
 ```
 
 ### Gradle
 
 ```groovy
-implementation 'tools.maran:extended-table:1.0.1'
+implementation 'tools.maran:extended-table:1.0.2'
 ```
 
 ## Usage
@@ -197,6 +197,12 @@ Details about the API naming and changelog.
 - *Items* are what the table currently shows, *backing items* are the full, unfiltered data model.
 
 #### Changelog
+
+##### Version 1.0.2
+
+- Fix a rare issue where removing or adding nested `TreeItem`s did not retrigger the validation
+- Optimize validation performance and memory usage
+- Fix a bunch of potential NPEs, that usually only happen when overriding e.g. the Skin and changing the internal structure
 
 ##### Version 1.0.1
 
