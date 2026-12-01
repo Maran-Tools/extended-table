@@ -20,6 +20,7 @@ import tools.maran.extendedtable.data.FilterTableFixture;
 import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.tableview.ExtendedTableView;
+import tools.maran.extendedtable.tableview.column.StringTableColumn;
 import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 import tools.maran.extendedtable.treetableview.column.StringTreeTableColumn;
 
@@ -103,6 +104,29 @@ class ValidationTest extends JavaFxTest {
             parent.getChildren().setAll(List.of(validChild, invalidChild));
 
             assertFalse(table.isValid());
+        });
+    }
+
+    @DisplayName("Null items make the table valid")
+    @Test
+    void testNullItemsMakeTableValid() {
+        runOnFxThread(() -> {
+            StringTableColumn<Row> column = new StringTableColumn<>();
+            column.setReadFunction(Row::second);
+            column.setValidator(ValidationTest::isNotBlank);
+
+            ExtendedTableView<Row> table = new ExtendedTableView<>(
+                    FXCollections.observableArrayList(new Row(null, "", null)));
+            table.getColumns().add(column);
+            table.setValidationEnabled(true);
+            assertFalse(table.isValid());
+
+            table.setItems(null);
+            assertTrue(table.isValid());
+
+            table.setValidationEnabled(false);
+            table.setValidationEnabled(true);
+            assertTrue(table.isValid());
         });
     }
 

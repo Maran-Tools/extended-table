@@ -79,7 +79,7 @@ public final class TableFilter<S> {
             }
         }
 
-        // Less, as the same item may be contained multiple times inside the backing items.
+        // Every item let through is a filtered item, so fewer means a filtered item is not inside the backing items.
         if (backingItems.size() - columnFilteredOutItems.cardinality() < columnFilteredItems.size()) {
             throw new IllegalArgumentException("The filtered items must be inside the backing items");
         }

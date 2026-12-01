@@ -348,7 +348,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     /// Revalidates all items if the validation is enabled.
     public void revalidate() {
         if (tableValidator != null) {
-            tableValidator.setAll(getItems());
+            tableValidator.setAll(getItemsOrEmpty());
             tableValidator.evaluateValidity();
         }
     }
@@ -428,7 +428,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
                 protected void invalidated() {
                     if (get()) {
                         tableValidator = new TableValidator<>(ExtendedTableView.this.getVisibleLeafColumns(),
-                                getItems());
+                                getItemsOrEmpty());
 
                         validPropertyImpl().bind(tableValidator.validProperty());
                     } else {
@@ -484,6 +484,11 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
         }
 
         return new Pair<>(visibleLeafColumns.get(nextColumnIndex), nextRowIndex);
+    }
+
+    private List<S> getItemsOrEmpty() {
+        List<S> items = getItems();
+        return items == null ? List.of() : items;
     }
 
     private void itemsInvalidated() {
