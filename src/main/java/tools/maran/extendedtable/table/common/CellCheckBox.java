@@ -41,7 +41,8 @@ public class CellCheckBox extends CheckBox {
             return;
         }
 
-        // A click on a selected cell starts an edit before the toggle, which must not be kept.
+        // A key toggle while editing keeps the edit, so TAB moves it on, as the commit ends it.
+        // A click (armed) ends it, also when the click on a selected cell started the edit right before the toggle.
         boolean wasEditing = !isArmed() && cell.isEditing();
 
         cell.startEdit();

@@ -51,14 +51,14 @@
 <dependency>
     <groupId>tools.maran</groupId>
     <artifactId>extended-table</artifactId>
-    <version>1.0.2</version>
+    <version>1.1.0</version>
 </dependency>
 ```
 
 ### Gradle
 
 ```groovy
-implementation 'tools.maran:extended-table:1.0.2'
+implementation 'tools.maran:extended-table:1.1.0'
 ```
 
 ## Usage
@@ -198,6 +198,43 @@ Details about the API naming and changelog.
 - *Items* are what the table currently shows, *backing items* are the full, unfiltered data model.
 
 #### Changelog
+
+##### Version 1.1.0
+
+This release contains minor breaking changes.
+
+Breaking changes:
+
+- `ExtendedTableView.setItems(list)` copies the list, so later changes to the list are no longer shown. In return,
+  modifying the items while filtered no longer throws an exception. To keep the table in sync with the list, bind the
+  backing items: `Bindings.bindContent(table.getBackingItems(), list)`
+- The header label of the `ExtendedTableView` no longer uses `-fx-selection-bar-text` as text fill, like the
+  `ExtendedTreeTableView`
+
+Changes:
+
+- Like spreadsheets, `SHORTCUT + C` copies the selected cells, `SHORTCUT + V` pastes into the focused cell
+- Typing edits the focused text cell, `ENTER` starts the edit of any cell, `SPACE` toggles a `CheckBox` cell
+- `TAB` / `SHIFT + TAB` while editing moves the edit to the next / previous editable cell, also with `CheckBox` and
+  `ComboBox` cells
+- The `ComboBox` popup opens when an edit starts
+- Clicking the `CheckBox` or `ComboBox` of a cell selects the cell like a click elsewhere on it
+- `effectivelyEditable` property on the cells, which is only `true` when the table, column, row and cell are editable
+- Filter supports duplicate items and adding or removing items while filtered, the backing items stay sorted
+- The `FilterPopupControl` uses the `context-menu` style and can be fully styled with custom CSS
+- `ESC` in the list of the `FilterPopupControl` hides the popup
+- Validation handles bound items, extractor updates, duplicates, hidden columns and replaced `TreeItem` values
+- Tree lines, the disclosure node and the graphic follow the tree column, even when it is not the first or a fixed
+  column
+- Tree lines are redrawn when nested `TreeItem`s are added or removed
+- More accurate horizontal scrolling with fixed columns
+- Rows are snapped to whole pixels
+- Cells, especially `CheckBox` cells, are styleable for `ExtendedTreeTableView` as well
+- The header count has no leading space when no header text is set
+- `setItems(getItems())` is a no-op
+- Fix the select all `CheckBox` of the `FilterPopupControl` not selecting the matching items of a second search
+- Fix a memory leak in rows
+- Various performance improvements
 
 ##### Version 1.0.2
 
