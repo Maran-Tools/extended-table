@@ -391,7 +391,6 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
     private void onTextFieldEnterPress(KeyEvent keyEvent) {
         if (keyEvent.getCode() == KeyCode.ENTER && !keyEvent.isControlDown()) {
             toggleShownItemsSelection();
-            filterPane.getItemListView().refresh();
         }
     }
 
