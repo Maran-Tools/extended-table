@@ -1,6 +1,7 @@
 package tools.maran.extendedtable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -304,10 +305,11 @@ class ExtendedTreeTableViewTest extends ControlTest {
             table.setShowTreeLines(true);
             showInStage(table, 400, 300);
 
-            TreeLineDrawer treeLineDrawer = lookupInRow(table, ".tree-line-drawer", 0);
-            IndexedCell<?> treeCell = TableType.TREE_TABLE_VIEW.getCell(table, 0, treeColumn);
+            TreeLineDrawer treeLineDrawer = lookupInRow(table, ".tree-line-drawer", 1);
+            IndexedCell<?> treeCell = TableType.TREE_TABLE_VIEW.getCell(table, 1, treeColumn);
             assertEquals(treeCell.getLayoutX(), treeLineDrawer.getLayoutX());
-            assertEquals(treeCell.getWidth(), treeLineDrawer.getWidth());
+            assertEquals(treeCell.getLayoutY(), treeLineDrawer.getLayoutY());
+            assertFalse(treeLineDrawer.getElements().isEmpty());
         });
     }
 

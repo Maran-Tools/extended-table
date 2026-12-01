@@ -85,21 +85,8 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
     }
 
     @Override
-    public double getCellHeight() {
-        TreeTableCell<S, ?> treeCell = getTreeCell(resolveTreeColumn());
-        return treeCell == null ? 0 : treeCell.getHeight();
-    }
-
-    @Override
-    public double getCellWidth() {
-        TreeTableCell<S, ?> treeCell = getTreeCell(resolveTreeColumn());
-        return treeCell == null ? 0 : treeCell.getWidth();
-    }
-
-    @Override
     public Node getDisclosureNode() {
-        TreeTableRow<S> treeTableRow = getSkinnable();
-        return treeTableRow.getDisclosureNode();
+        return getSkinnable().getDisclosureNode();
     }
 
     @Override
@@ -180,56 +167,9 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
             }
         }
 
-        Node disclosureNode = getDisclosureNode();
-        if (disclosureNode != null && disclosureNode.isVisible()) {
-            double disclosureWidth = snapSizeX(disclosureNode.prefWidth(h));
-            double disclosureHeight = snapSizeY(disclosureNode.prefHeight(disclosureWidth));
-
-            double minY = disclosureNode.getLayoutBounds().getMinY();
-            disclosureNode.setLayoutY(snapPositionY(y + (h / 2.0 - disclosureHeight / 2.0)) - minY);
-            disclosureNode.resize(disclosureWidth, disclosureHeight);
-        }
-
+        layoutDisclosureNode(y, h);
         drawTreeLines(treeColumn);
-
         clipTreeCellContent(treeClipX);
-    }
-
-    private void drawTreeLines(TreeTableColumn<S, ?> treeColumn) {
-        if (treeLineDrawer != null) {
-            // Checked after the fixed cells, which re-adds a fixed tree cell removed by the super class.
-            TreeTableCell<S, ?> treeCell = getTreeCell(treeColumn);
-            if (treeCell == null) {
-                getChildren().remove(treeLineDrawer);
-            } else {
-                if (!getChildren().contains(treeLineDrawer)) {
-                    int index = getChildren().indexOf(treeCell) + 1;
-                    getChildren().add(index, treeLineDrawer);
-                }
-                treeLineDrawer.relocate(treeCell.getLayoutX(), treeCell.getLayoutY());
-                treeLineDrawer.clear();
-                treeLineDrawer.drawTreeLines();
-            }
-        }
-    }
-
-    private void prepareTreeLines() {
-        TreeTableView<S> treeTableView = getSkinnable().getTreeTableView();
-
-        boolean showTreeLines =
-                !getSkinnable().isEmpty() && treeTableView instanceof ExtendedTreeTableView<S> extendedTreeTableView
-                        && extendedTreeTableView.isShowTreeLines();
-        if (showTreeLines && treeLineDrawer == null) {
-            treeLineDrawer = new TreeLineDrawer(this);
-        } else if (!showTreeLines && treeLineDrawer != null) {
-            getChildren().remove(treeLineDrawer);
-            treeLineDrawer = null;
-        }
-
-        // Above the scrolled cells, the fixed cells are brought to the front afterward.
-        if (treeLineDrawer != null) {
-            treeLineDrawer.toFront();
-        }
     }
 
     /// Returns the cell size provided for the item of the row, or a value <= 0 when none is provided.
@@ -268,11 +208,31 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
             CellLayout.clipLeftOf(disclosureNode, clipX);
         }
 
-        TreeItem<S> treeItem = getSkinnable().getTreeItem();
-        Node graphic = treeItem == null ? null : treeItem.getGraphic();
-        if (graphic != null && graphic.getParent() == getSkinnable()) {
+        Node graphic = getTreeItemGraphic();
+        if (graphic != null) {
             CellLayout.clipLeftOf(graphic, clipX);
         }
+    }
+
+    private void drawTreeLines(TreeTableColumn<S, ?> treeColumn) {
+        if (treeLineDrawer == null) {
+            return;
+        }
+
+        // Checked after the fixed cells, which re-adds a fixed tree cell removed by the super class.
+        TreeTableCell<S, ?> treeCell = getTreeCell(treeColumn);
+        if (treeCell == null) {
+            getChildren().remove(treeLineDrawer);
+            return;
+        }
+
+        if (!getChildren().contains(treeLineDrawer)) {
+            int index = getChildren().indexOf(treeCell) + 1;
+            getChildren().add(index, treeLineDrawer);
+        }
+        treeLineDrawer.setLayoutX(treeCell.getLayoutX());
+        treeLineDrawer.setLayoutY(treeCell.getLayoutY());
+        treeLineDrawer.drawTreeLines(treeCell.getWidth(), treeCell.getHeight());
     }
 
     /// Returns the cell of the given tree column, or null when it is not shown, e.g. when it is scrolled out of view
@@ -281,6 +241,27 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         Reference<TreeTableCell<S, ?>> cellReference = cellMap == null ? null : cellMap.get(treeColumn);
         TreeTableCell<S, ?> treeCell = cellReference == null ? null : cellReference.get();
         return treeCell == null || treeCell.getParent() == null ? null : treeCell;
+    }
+
+    /// Returns the graphic of the tree item, or null when there is none or it is not shown by this row.
+    private Node getTreeItemGraphic() {
+        TreeItem<S> treeItem = getSkinnable().getTreeItem();
+        Node graphic = treeItem == null ? null : treeItem.getGraphic();
+        return graphic != null && graphic.getParent() == getSkinnable() ? graphic : null;
+    }
+
+    private void layoutDisclosureNode(double y, double h) {
+        Node disclosureNode = getDisclosureNode();
+        if (disclosureNode == null || !disclosureNode.isVisible()) {
+            return;
+        }
+
+        double disclosureWidth = snapSizeX(disclosureNode.prefWidth(h));
+        double disclosureHeight = snapSizeY(disclosureNode.prefHeight(disclosureWidth));
+
+        double minY = disclosureNode.getLayoutBounds().getMinY();
+        disclosureNode.setLayoutY(snapPositionY(y + (h / 2.0 - disclosureHeight / 2.0)) - minY);
+        disclosureNode.resize(disclosureWidth, disclosureHeight);
     }
 
     /// Lays out the fixed cells over the scrolled cells and clips the part of every scrolled cell they overlap.
@@ -369,9 +350,8 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
             disclosureNode.toFront();
         }
 
-        TreeItem<S> treeItem = getSkinnable().getTreeItem();
-        Node graphic = treeItem == null ? null : treeItem.getGraphic();
-        if (graphic != null && graphic.getParent() == getSkinnable()) {
+        Node graphic = getTreeItemGraphic();
+        if (graphic != null) {
             graphic.setLayoutX(graphic.getLayoutX() + shift);
             graphic.toFront();
         }
@@ -433,23 +413,28 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
                 }
             }
         }
+        // The layout adds, draws or removes the tree lines.
         if (ExtendedTableSkin.REFRESH_TREE_LINES.equals(change.getKey())) {
-            refreshTreeLines();
+            getSkinnable().requestLayout();
         }
     }
 
-    /// Removes the tree lines when they are not shown anymore, otherwise draws them again, which the layout adds first.
-    private void refreshTreeLines() {
-        boolean showTreeLines = getSkinnable().getTreeTableView() instanceof ExtendedTreeTableView<S> treeTableView
-                && treeTableView.isShowTreeLines();
-        if (!showTreeLines) {
+    private void prepareTreeLines() {
+        TreeTableView<S> treeTableView = getSkinnable().getTreeTableView();
+
+        boolean showTreeLines =
+                !getSkinnable().isEmpty() && treeTableView instanceof ExtendedTreeTableView<S> extendedTreeTableView
+                        && extendedTreeTableView.isShowTreeLines();
+        if (showTreeLines && treeLineDrawer == null) {
+            treeLineDrawer = new TreeLineDrawer(this);
+        } else if (!showTreeLines && treeLineDrawer != null) {
             getChildren().remove(treeLineDrawer);
             treeLineDrawer = null;
-        } else if (treeLineDrawer == null) {
-            getSkinnable().requestLayout();
-        } else {
-            treeLineDrawer.clear();
-            treeLineDrawer.drawTreeLines();
+        }
+
+        // Above the scrolled cells, the fixed cells are brought to the front afterward.
+        if (treeLineDrawer != null) {
+            treeLineDrawer.toFront();
         }
     }
 

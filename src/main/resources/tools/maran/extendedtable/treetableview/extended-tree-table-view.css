@@ -87,7 +87,7 @@
     -fx-shape: "M 0 0 L 100 0 L 70 100 L 70 200 L 30 180 L 30 100 Z";
 }
 
-/* Tree line */
+/* Tree line, the width is set with -fx-stroke-width */
 .tree-line-drawer {
-    -fx-stroke: -fx-text-fill;
+    -fx-stroke: -fx-text-background-color;
 }

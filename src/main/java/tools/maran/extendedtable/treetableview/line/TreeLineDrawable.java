@@ -8,16 +8,6 @@ import javafx.scene.control.TreeItem;
 /// @author Marius Hanl
 public interface TreeLineDrawable {
 
-    /// Returns the height of the cell.
-    ///
-    /// @return the height of the cell
-    double getCellHeight();
-
-    /// Returns the width of the cell.
-    ///
-    /// @return the width of the cell
-    double getCellWidth();
-
     /// Returns the disclosure node or null, if none.
     ///
     /// @return the disclosure node or null, if none.
