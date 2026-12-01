@@ -221,7 +221,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     ///
     /// @return the cell size provider
     public final ToDoubleFunction<S> getCellSizeProvider() {
-        return cellSizeProvider == null ? _ -> -1 : cellSizeProviderProperty().get();
+        return cellSizeProvider == null ? null : cellSizeProviderProperty().get();
     }
 
     /// Returns the fixed column count.

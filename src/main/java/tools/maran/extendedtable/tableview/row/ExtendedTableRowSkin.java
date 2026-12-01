@@ -3,7 +3,6 @@ package tools.maran.extendedtable.tableview.row;
 import java.lang.ref.Reference;
 import java.lang.ref.WeakReference;
 import java.util.List;
-import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.function.ToDoubleFunction;
 
@@ -79,22 +78,25 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset, double bottomInset,
             double leftInset) {
-        return snapSizeY(calculateCellSize()
-                .orElse(super.computeMaxHeight(width, topInset, rightInset, bottomInset, leftInset)));
+        double cellSize = calculateCellSize();
+        return snapSizeY(cellSize > 0 ? cellSize
+                : super.computeMaxHeight(width, topInset, rightInset, bottomInset, leftInset));
     }
 
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset,
             double leftInset) {
-        return snapSizeY(calculateCellSize()
-                .orElse(super.computeMinHeight(width, topInset, rightInset, bottomInset, leftInset)));
+        double cellSize = calculateCellSize();
+        return snapSizeY(cellSize > 0 ? cellSize
+                : super.computeMinHeight(width, topInset, rightInset, bottomInset, leftInset));
     }
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset,
             double leftInset) {
-        return snapSizeY(calculateCellSize()
-                .orElse(super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset)));
+        double cellSize = calculateCellSize();
+        return snapSizeY(cellSize > 0 ? cellSize
+                : super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset));
     }
 
     // Raw type, as declared by JavaFX.
@@ -126,31 +128,28 @@ public class ExtendedTableRowSkin<S> extends TableRowSkin<S> {
         }
     }
 
-    private Optional<Double> calculateCellSize() {
+    /// Returns the cell size provided for the item of the row, or a value <= 0 when none is provided.
+    private double calculateCellSize() {
         TableView<S> tableView = getSkinnable().getTableView();
         if (!(tableView instanceof ExtendedTableView)) {
-            return Optional.empty();
+            return -1;
         }
         // Let the super method calculate.
         if (tableView.getFixedCellSize() > 0) {
-            return Optional.empty();
+            return -1;
         }
         // We can't provide an item, therefore we can't call the cell size function.
         S item = getSkinnable().getItem();
         if (item == null) {
-            return Optional.empty();
+            return -1;
         }
 
         ToDoubleFunction<S> cellSizeProvider = ((ExtendedTableView<S>) tableView).getCellSizeProvider();
         if (cellSizeProvider == null) {
-            return Optional.empty();
+            return -1;
         }
 
-        double cellSize = cellSizeProvider.applyAsDouble(item);
-        if (cellSize > 0) {
-            return Optional.of(cellSize);
-        }
-        return Optional.empty();
+        return cellSizeProvider.applyAsDouble(item);
     }
 
     private TableColumnBase<S, ?> getTopMostColumn(TableColumnBase<S, ?> column) {

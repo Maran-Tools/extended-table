@@ -255,7 +255,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     ///
     /// @return the cell size provider
     public final ToDoubleFunction<S> getCellSizeProvider() {
-        return cellSizeProvider == null ? _ -> -1 : cellSizeProviderProperty().get();
+        return cellSizeProvider == null ? null : cellSizeProviderProperty().get();
     }
 
     /// Returns the fixed column count.

@@ -3,7 +3,6 @@ package tools.maran.extendedtable.treetableview.row;
 import java.lang.ref.Reference;
 import java.lang.ref.WeakReference;
 import java.util.List;
-import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.function.ToDoubleFunction;
 
@@ -122,22 +121,25 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset, double bottomInset,
             double leftInset) {
-        return snapSizeY(calculateCellSize()
-                .orElse(super.computeMaxHeight(width, topInset, rightInset, bottomInset, leftInset)));
+        double cellSize = calculateCellSize();
+        return snapSizeY(cellSize > 0 ? cellSize
+                : super.computeMaxHeight(width, topInset, rightInset, bottomInset, leftInset));
     }
 
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset,
             double leftInset) {
-        return snapSizeY(calculateCellSize()
-                .orElse(super.computeMinHeight(width, topInset, rightInset, bottomInset, leftInset)));
+        double cellSize = calculateCellSize();
+        return snapSizeY(cellSize > 0 ? cellSize
+                : super.computeMinHeight(width, topInset, rightInset, bottomInset, leftInset));
     }
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset,
             double leftInset) {
-        return snapSizeY(calculateCellSize()
-                .orElse(super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset)));
+        double cellSize = calculateCellSize();
+        return snapSizeY(cellSize > 0 ? cellSize
+                : super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset));
     }
 
     // Raw type, as declared by JavaFX.
@@ -209,31 +211,28 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         }
     }
 
-    private Optional<Double> calculateCellSize() {
+    /// Returns the cell size provided for the item of the row, or a value <= 0 when none is provided.
+    private double calculateCellSize() {
         TreeTableView<S> treeTableView = getSkinnable().getTreeTableView();
         if (!(treeTableView instanceof ExtendedTreeTableView)) {
-            return Optional.empty();
+            return -1;
         }
         // Let the super method calculate.
         if (treeTableView.getFixedCellSize() > 0) {
-            return Optional.empty();
+            return -1;
         }
         // We can't provide an item, therefore we can't call the cell size function.
         S item = getSkinnable().getItem();
         if (item == null) {
-            return Optional.empty();
+            return -1;
         }
 
         ToDoubleFunction<S> cellSizeProvider = ((ExtendedTreeTableView<S>) treeTableView).getCellSizeProvider();
         if (cellSizeProvider == null) {
-            return Optional.empty();
+            return -1;
         }
 
-        double cellSize = cellSizeProvider.applyAsDouble(item);
-        if (cellSize > 0) {
-            return Optional.of(cellSize);
-        }
-        return Optional.empty();
+        return cellSizeProvider.applyAsDouble(item);
     }
 
     private TableColumnBase<TreeItem<S>, ?> getTopMostColumn(TableColumnBase<TreeItem<S>, ?> column) {
