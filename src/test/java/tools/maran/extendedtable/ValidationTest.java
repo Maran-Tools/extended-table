@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 
 import javafx.beans.Observable;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
@@ -54,6 +55,40 @@ class ValidationTest extends JavaFxTest {
             assertTrue(table.isValid());
 
             parent.getChildren().add(new TreeItem<>(new Row(null, "", null)));
+
+            assertFalse(table.isValid());
+        });
+    }
+
+    @DisplayName("A bound items property is validated, including its changes")
+    @Test
+    void testBoundItemsAreValidated() {
+        runOnFxThread(() -> {
+            ExtendedTableView<Row> table = createValidatedTable(new Row(null, "", null));
+            assertFalse(table.isValid());
+
+            ObservableList<Row> boundItems = FXCollections.observableArrayList(new Row(null, "A", null));
+            table.itemsProperty().bind(new SimpleObjectProperty<>(boundItems));
+            assertTrue(table.isValid());
+
+            Row invalidRow = new Row(null, "", null);
+            boundItems.add(invalidRow);
+            assertFalse(table.isValid());
+
+            boundItems.remove(invalidRow);
+            assertTrue(table.isValid());
+        });
+    }
+
+    @DisplayName("The own items bound to the items property are validated")
+    @Test
+    void testBoundOwnItemsAreValidated() {
+        runOnFxThread(() -> {
+            ExtendedTableView<Row> table = createValidatedTable(new Row(null, "A", null));
+            ObservableList<Row> items = table.getItems();
+            table.itemsProperty().bind(new SimpleObjectProperty<>(items));
+
+            items.add(new Row(null, "", null));
 
             assertFalse(table.isValid());
         });
@@ -163,6 +198,40 @@ class ValidationTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("Replacing the value of a tree item revalidates it")
+    @Test
+    void testReplacedValueRevalidatesTreeItem() {
+        runOnFxThread(() -> {
+            TreeItem<Row> child = new TreeItem<>(new Row(null, "A1", null));
+            TreeItem<Row> parent = new TreeItem<>(new Row(null, "A", null));
+            parent.getChildren().add(child);
+            ExtendedTreeTableView<Row> table = createValidatedTreeTable(parent);
+            assertTrue(table.isValid());
+
+            child.setValue(new Row(null, "", null));
+            assertFalse(table.isValid());
+
+            child.setValue(new Row(null, "B", null));
+            assertTrue(table.isValid());
+        });
+    }
+
+    @DisplayName("Setting valid items after unbinding invalid items makes the table valid")
+    @Test
+    void testSettingValidItemsAfterUnbindingMakesTableValid() {
+        runOnFxThread(() -> {
+            ExtendedTableView<Row> table = createValidatedTable(new Row(null, "A", null));
+            table.itemsProperty().bind(new SimpleObjectProperty<>(
+                    FXCollections.observableArrayList(new Row(null, "", null))));
+            assertFalse(table.isValid());
+
+            table.itemsProperty().unbind();
+            table.setItems(FXCollections.observableArrayList(new Row(null, "B", null)));
+
+            assertTrue(table.isValid());
+        });
+    }
+
     @DisplayName("An updated item of a list with an extractor is revalidated")
     @Test
     void testUpdatedItemIsRevalidated() {
@@ -193,6 +262,10 @@ class ValidationTest extends JavaFxTest {
         fixture.setRows(List.of(rows));
         fixture.enableValidation(1, ValidationTest::isNotBlank);
         return fixture;
+    }
+
+    private static ExtendedTableView<Row> createValidatedTable(Row... rows) {
+        return (ExtendedTableView<Row>) createValidatedFixture(TableType.TABLE_VIEW, rows).getTable();
     }
 
     private static ExtendedTreeTableView<Row> createValidatedTreeTable(TreeItem<Row> item) {

@@ -1,0 +1,198 @@
+package tools.maran.extendedtable.table.validation;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
+import java.util.function.Supplier;
+
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.collections.ListChangeListener.Change;
+import javafx.scene.control.TableColumnBase;
+import tools.maran.extendedtable.table.common.ExtendedTable;
+
+/// The validation of a table, which validates the shown items while it is enabled.
+/// Changes are ignored while the validation is disabled.
+///
+/// @param <S>
+///         the item type
+/// @author Marius Hanl
+public final class TableValidation<S> {
+
+    private final ExtendedTable<S> table;
+    private final Supplier<Collection<S>> shownItems;
+
+    private final ReadOnlyBooleanWrapper valid;
+
+    private InvalidItems<S> invalidItems;
+    private BooleanProperty enabled;
+
+    /// Creates a new [TableValidation] instance, which is disabled.
+    ///
+    /// @param table
+    ///         the table whose columns validate its items
+    /// @param shownItems
+    ///         returns the items shown in the table
+    public TableValidation(ExtendedTable<S> table, Supplier<Collection<S>> shownItems) {
+        this.table = table;
+        this.shownItems = shownItems;
+        valid = new ReadOnlyBooleanWrapper(table, "valid", true);
+    }
+
+    /// Validates the given item, e.g. after it was added or changed.
+    ///
+    /// @param item
+    ///         the item
+    public void add(S item) {
+        if (invalidItems != null) {
+            invalidItems.add(item);
+            updateValid();
+        }
+    }
+
+    /// Returns the property, which tells whether the validation is enabled.
+    ///
+    /// @return the enabled property
+    public BooleanProperty enabledProperty() {
+        if (enabled == null) {
+            enabled = new SimpleBooleanProperty(table, "validationEnabled", false) {
+                @Override
+                protected void invalidated() {
+                    if (get()) {
+                        invalidItems = new InvalidItems<>(table);
+                        invalidItems.setAll(shownItems.get());
+                    } else {
+                        invalidItems = null;
+                    }
+                    updateValid();
+                    table.refreshCells();
+                }
+            };
+        }
+        return enabled;
+    }
+
+    /// Returns whether the validation is enabled.
+    ///
+    /// @return true, when the validation is enabled
+    public boolean isEnabled() {
+        return enabled != null && enabled.get();
+    }
+
+    /// Returns whether every shown item is valid, see [#validProperty()].
+    ///
+    /// @return true, when valid
+    public boolean isValid() {
+        return valid.get();
+    }
+
+    /// Returns whether the item is valid for every column.
+    ///
+    /// @param item
+    ///         the item
+    /// @return true, when valid or when the validation is disabled
+    public boolean isValid(S item) {
+        return invalidItems == null || invalidItems.isValid(item);
+    }
+
+    /// Returns whether the item is valid for the column.
+    ///
+    /// @param item
+    ///         the item
+    /// @param column
+    ///         the column
+    /// @return true, when valid or when the validation is disabled
+    public boolean isValid(S item, TableColumnBase<S, ?> column) {
+        return invalidItems == null || invalidItems.isValid(item, column);
+    }
+
+    /// Applies the change of a list to the shown items: Added and updated items are validated and removed items
+    /// forgotten. For a list which is not shown, e.g. a set list whose items were copied, only its updated items which
+    /// are shown are validated.
+    ///
+    /// @param change
+    ///         the change of the list
+    public void itemsChanged(Change<? extends S> change) {
+        if (invalidItems == null) {
+            return;
+        }
+
+        Collection<S> shownItems = this.shownItems.get();
+        boolean isShown = change.getList() == shownItems;
+        Set<S> shown = null;
+        change.reset();
+        while (change.next()) {
+            if (change.wasUpdated()) {
+                for (S item : change.getList().subList(change.getFrom(), change.getTo())) {
+                    if (isShown || containsSame(shownItems, item)) {
+                        invalidItems.add(item);
+                    }
+                }
+            } else if (isShown) {
+                for (S item : change.getRemoved()) {
+                    if (invalidItems.isValid(item)) {
+                        continue;
+                    }
+                    if (shown == null) {
+                        shown = identitySet(shownItems);
+                    }
+                    // The same item may be contained multiple times, so a removed item may still be shown.
+                    if (!shown.contains(item)) {
+                        invalidItems.remove(item);
+                    }
+                }
+                change.getAddedSubList().forEach(invalidItems::add);
+            }
+        }
+        updateValid();
+    }
+
+    /// Forgets the given item, e.g. after it was removed.
+    ///
+    /// @param item
+    ///         the item
+    public void remove(S item) {
+        if (invalidItems != null) {
+            invalidItems.remove(item);
+            updateValid();
+        }
+    }
+
+    /// Validates all shown items again.
+    public void revalidate() {
+        if (invalidItems != null) {
+            invalidItems.setAll(shownItems.get());
+            updateValid();
+        }
+    }
+
+    /// Returns the property, which tells whether every shown item is valid. Always true while the validation is
+    /// disabled.
+    ///
+    /// @return the valid property
+    public ReadOnlyBooleanProperty validProperty() {
+        return valid.getReadOnlyProperty();
+    }
+
+    private static boolean containsSame(Collection<?> items, Object item) {
+        for (Object other : items) {
+            if (other == item) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static <T> Set<T> identitySet(Collection<? extends T> items) {
+        Set<T> set = Collections.newSetFromMap(new IdentityHashMap<>(items.size()));
+        set.addAll(items);
+        return set;
+    }
+
+    private void updateValid() {
+        valid.set(invalidItems == null || invalidItems.isEmpty());
+    }
+}

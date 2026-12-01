@@ -14,7 +14,6 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -42,7 +41,7 @@ import tools.maran.extendedtable.table.common.CellPosition;
 import tools.maran.extendedtable.table.common.CommitEvent;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
-import tools.maran.extendedtable.table.validation.TableValidator;
+import tools.maran.extendedtable.table.validation.TableValidation;
 import tools.maran.extendedtable.treetableview.column.AbstractFilterTreeTableColumn;
 import tools.maran.extendedtable.treetableview.row.ExtendedTreeTableRow;
 
@@ -88,8 +87,10 @@ import tools.maran.extendedtable.treetableview.row.ExtendedTreeTableRow;
 /// @see #getBackingItems()
 public class ExtendedTreeTableView<S> extends TreeTableView<S> implements ExtendedTable<TreeItem<S>> {
 
-    private final TableFilter<TreeItem<S>> tableFilter = new TableFilter<>(this, this::getCurrentItems);
+    private final Set<TreeItem<S>> allTreeItems = new HashSet<>();
 
+    private final TableFilter<TreeItem<S>> tableFilter = new TableFilter<>(this, this::getCurrentItems);
+    private final TableValidation<TreeItem<S>> validation = new TableValidation<>(this, this::getAllTreeItems);
     private final CellKeyboard<TreeItem<S>> cellKeyboard = new CellKeyboard<>(this, this::getExpandedItemCount);
 
     private final ListChangeListener<TreeItem<S>> childrenListener = tableFilter::itemsChanged;
@@ -104,7 +105,9 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     private final WeakEventHandler<TreeModificationEvent<S>> weakTreeItemsChangedHandler = new WeakEventHandler<>(
             treeItemsChangedHandler);
 
-    private final Set<TreeItem<S>> allTreeItems;
+    private final EventHandler<TreeModificationEvent<S>> valueChangedHandler = this::treeItemValueChanged;
+    private final WeakEventHandler<TreeModificationEvent<S>> weakValueChangedHandler = new WeakEventHandler<>(
+            valueChangedHandler);
 
     // The number of columns that should be fixed starting from the first column.
     private IntegerProperty fixedColumnCount;
@@ -112,11 +115,6 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     private ObjectProperty<ToDoubleFunction<S>> cellSizeProvider;
 
     private BooleanProperty editing;
-
-    // If this table is valid or not. Specified by the column validators if the validation is enabled.
-    private ReadOnlyBooleanWrapper valid;
-    // If the table validation is enabled or not.
-    private BooleanProperty validationEnabled;
 
     /// If the table header should be shown or not.
     private BooleanProperty showHeader;
@@ -130,7 +128,6 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     private ObjectProperty<ObservableList<TreeItem<S>>> items;
 
     private WeakReference<TreeItem<S>> rootRef;
-    private TableValidator<TreeItem<S>> tableValidator;
 
     private boolean isInEdit = false;
 
@@ -139,8 +136,6 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
         getStyleClass().add("extended-tree-table-view");
         setRowFactory(_ -> new ExtendedTreeTableRow<>());
         setShowRoot(false);
-
-        allTreeItems = new HashSet<>();
 
         rootProperty().addListener(weakRootInvalidatedListener);
 
@@ -253,7 +248,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
 
     /// Returns the cell size provider.
     ///
-    /// @return the cell size provider
+    /// @return the cell size provider, or null when none is set
     public final ToDoubleFunction<S> getCellSizeProvider() {
         return cellSizeProvider == null ? null : cellSizeProviderProperty().get();
     }
@@ -337,10 +332,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     ///         the item
     /// @return true, if the item is valid (validator)
     public final boolean isValid(TreeItem<S> item) {
-        if (tableValidator == null) {
-            return true;
-        }
-        return tableValidator.isValid(item);
+        return validation.isValid(item);
     }
 
     /// Check whether the item for this [TreeTableColumn] is valid or not.
@@ -351,24 +343,21 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     ///         the [TreeTableColumn]
     /// @return true, if the item is valid for the specified [TreeTableColumn] (validator)
     public final boolean isValid(TreeItem<S> item, TreeTableColumn<S, ?> treeTableColumn) {
-        if (tableValidator == null) {
-            return true;
-        }
-        return tableValidator.isValid(item, treeTableColumn);
+        return validation.isValid(item, treeTableColumn);
     }
 
     /// Returns whether this table is valid, see [#validProperty()].
     ///
     /// @return true, when this table is valid, false otherwise
     public final boolean isValid() {
-        return valid == null || validProperty().get();
+        return validation.isValid();
     }
 
     /// Returns whether the table validation is enabled.
     ///
     /// @return true, when the table validation is enabled, false otherwise
     public final boolean isValidationEnabled() {
-        return validationEnabled != null && validationEnabledProperty().get();
+        return validation.isEnabled();
     }
 
     @Override
@@ -428,10 +417,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
 
     /// Revalidates all items if the validation is enabled.
     public void revalidate() {
-        if (tableValidator != null) {
-            tableValidator.setAll(getAllTreeItems());
-            tableValidator.evaluateValidity();
-        }
+        validation.revalidate();
     }
 
     @Override
@@ -535,31 +521,14 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     ///
     /// @return the valid property
     public final ReadOnlyBooleanProperty validProperty() {
-        return validPropertyImpl().getReadOnlyProperty();
+        return validation.validProperty();
     }
 
     /// Returns the validation enabled property, which tells whether the table validation is enabled or not.
     ///
     /// @return the validation enabled property
     public final BooleanProperty validationEnabledProperty() {
-        if (validationEnabled == null) {
-            validationEnabled = new SimpleBooleanProperty(this, "validationEnabled", false) {
-                @Override
-                protected void invalidated() {
-                    if (get()) {
-                        tableValidator = new TableValidator<>(ExtendedTreeTableView.this.getVisibleLeafColumns(),
-                                getAllTreeItems());
-
-                        validPropertyImpl().bind(tableValidator.validProperty());
-                    } else {
-                        validPropertyImpl().unbind();
-                        tableValidator = null;
-                    }
-                    refreshCells();
-                }
-            };
-        }
-        return validationEnabled;
+        return validation.enabledProperty();
     }
 
     @Override
@@ -570,26 +539,22 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     private void addRemoveTreeItems(TreeModificationEvent<S> e) {
         // Removed first, as items which are moved (e.g. by setAll(..)) are contained in both.
         for (TreeItem<S> treeItem : e.getRemovedChildren()) {
-            removeTreeItem(treeItem, tableValidator);
+            removeTreeItem(treeItem);
         }
         for (TreeItem<S> treeItem : e.getAddedChildren()) {
-            addTreeItem(treeItem, tableValidator);
-        }
-
-        if (tableValidator != null) {
-            tableValidator.evaluateValidity();
+            addTreeItem(treeItem, true);
         }
     }
 
-    /// Adds the tree item and its descendants, and validates them when a validator is given.
-    private void addTreeItem(TreeItem<S> treeItem, TableValidator<TreeItem<S>> validator) {
+    /// Adds the tree item and its descendants, and validates them when requested.
+    private void addTreeItem(TreeItem<S> treeItem, boolean validate) {
         allTreeItems.add(treeItem);
-        if (validator != null) {
-            validator.add(treeItem);
+        if (validate) {
+            validation.add(treeItem);
         }
 
         for (TreeItem<S> child : treeItem.getChildren()) {
-            addTreeItem(child, validator);
+            addTreeItem(child, validate);
         }
     }
 
@@ -598,26 +563,16 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     }
 
     private void onCommit(CommitEvent<TreeItem<S>> event) {
-        if (tableValidator != null) {
-            tableValidator.add(event.getItem());
-            tableValidator.evaluateValidity();
-        }
+        validation.add(event.getItem());
     }
 
-    /// Request the cells to refresh themselves.
-    private void refreshCells() {
-        getProperties().put(ExtendedTableSkin.REFRESH, true);
-    }
-
-    /// Removes the tree item and its descendants, also from the validator when given.
-    private void removeTreeItem(TreeItem<S> treeItem, TableValidator<TreeItem<S>> validator) {
+    /// Removes the tree item and its descendants.
+    private void removeTreeItem(TreeItem<S> treeItem) {
         allTreeItems.remove(treeItem);
-        if (validator != null) {
-            validator.remove(treeItem);
-        }
+        validation.remove(treeItem);
 
         for (TreeItem<S> child : treeItem.getChildren()) {
-            removeTreeItem(child, validator);
+            removeTreeItem(child);
         }
     }
 
@@ -626,6 +581,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
 
         if (oldRoot != null) {
             oldRoot.removeEventHandler(TreeItem.childrenModificationEvent(), weakTreeItemsChangedHandler);
+            oldRoot.removeEventHandler(TreeItem.valueChangedEvent(), weakValueChangedHandler);
 
             ObservableList<TreeItem<S>> oldChildren = oldRoot.getChildren();
             oldChildren.removeListener(weakChildrenListener);
@@ -638,12 +594,13 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
             rootRef = new WeakReference<>(null);
         } else {
             root.addEventHandler(TreeItem.childrenModificationEvent(), weakTreeItemsChangedHandler);
+            root.addEventHandler(TreeItem.valueChangedEvent(), weakValueChangedHandler);
 
             ObservableList<TreeItem<S>> newChildren = root.getChildren();
             newChildren.addListener(weakChildrenListener);
 
             for (TreeItem<S> treeItem : newChildren) {
-                addTreeItem(treeItem, null);
+                addTreeItem(treeItem, false);
             }
 
             rootRef = new WeakReference<>(root);
@@ -662,10 +619,11 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
         }
     }
 
-    private ReadOnlyBooleanWrapper validPropertyImpl() {
-        if (valid == null) {
-            valid = new ReadOnlyBooleanWrapper(this, "valid", true);
+    /// Revalidates a tree item whose value was replaced. The root is not shown and therefore not validated.
+    private void treeItemValueChanged(TreeModificationEvent<S> e) {
+        TreeItem<S> treeItem = e.getTreeItem();
+        if (allTreeItems.contains(treeItem)) {
+            validation.add(treeItem);
         }
-        return valid;
     }
 }

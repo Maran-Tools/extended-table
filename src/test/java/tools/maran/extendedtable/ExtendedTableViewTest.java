@@ -6,7 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import java.util.ArrayList;
 import java.util.List;
 
+import javafx.beans.Observable;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
@@ -15,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.maran.extendedtable.data.Row;
+import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.tableview.ExtendedTableView;
 import tools.maran.extendedtable.tableview.column.StringTableColumn;
 
@@ -109,5 +113,51 @@ class ExtendedTableViewTest extends JavaFxTest {
             assertSame(items, table.getItems());
             assertEquals(List.of(rowA, rowB), items);
         });
+    }
+
+    @DisplayName("An updated item of a bound list with an extractor refreshes its cell")
+    @Test
+    void testUpdatedItemOfABoundListRefreshesItsCell() {
+        runOnFxThread(() -> {
+            StringProperty value = new SimpleStringProperty("A");
+            ExtendedTableView<StringProperty> table = createStringPropertyTable();
+            table.itemsProperty().bind(new SimpleObjectProperty<>(createExtractorList(value)));
+            showInStage(table, 200, 200);
+
+            value.set("B");
+            table.layout();
+
+            assertEquals("B", TableType.TABLE_VIEW.getCell(table, 0, table.getColumns().getFirst()).getText());
+        });
+    }
+
+    @DisplayName("An updated item of a set list with an extractor refreshes its cell")
+    @Test
+    void testUpdatedItemOfASetListRefreshesItsCell() {
+        runOnFxThread(() -> {
+            StringProperty value = new SimpleStringProperty("A");
+            ExtendedTableView<StringProperty> table = createStringPropertyTable();
+            table.setItems(createExtractorList(value));
+            showInStage(table, 200, 200);
+
+            value.set("B");
+            table.layout();
+
+            assertEquals("B", TableType.TABLE_VIEW.getCell(table, 0, table.getColumns().getFirst()).getText());
+        });
+    }
+
+    private static ObservableList<StringProperty> createExtractorList(StringProperty value) {
+        ObservableList<StringProperty> items = FXCollections.observableArrayList(item -> new Observable[] {item});
+        items.add(value);
+        return items;
+    }
+
+    private static ExtendedTableView<StringProperty> createStringPropertyTable() {
+        StringTableColumn<StringProperty> column = new StringTableColumn<>();
+        column.setReadFunction(StringProperty::get);
+        ExtendedTableView<StringProperty> table = new ExtendedTableView<>();
+        table.getColumns().add(column);
+        return table;
     }
 }

@@ -8,7 +8,6 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -33,7 +32,7 @@ import tools.maran.extendedtable.table.common.CellPosition;
 import tools.maran.extendedtable.table.common.CommitEvent;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
-import tools.maran.extendedtable.table.validation.TableValidator;
+import tools.maran.extendedtable.table.validation.TableValidation;
 import tools.maran.extendedtable.tableview.column.AbstractFilterTableColumn;
 import tools.maran.extendedtable.tableview.row.ExtendedTableRow;
 
@@ -63,6 +62,7 @@ import tools.maran.extendedtable.tableview.row.ExtendedTableRow;
 /// A bound [#itemsProperty()] is shown as it is and can not be filtered. To keep the items in sync with another list,
 /// bind the content of the [backing items][#getBackingItems()] instead:
 /// `Bindings.bindContent(table.getBackingItems(), items)`.
+/// After unbinding the [#itemsProperty()], set new items, as the formerly bound list is still shown as it is.
 /// It is also possible to modify the backing items directly via [#getBackingItems()].
 ///
 /// A change in the [backing items][#getBackingItems()] is immediately visible, no matter if the table is currently filtered or not.
@@ -84,13 +84,15 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     private final ObservableList<S> items = FXCollections.observableArrayList();
 
     private final TableFilter<S> tableFilter = new TableFilter<>(this, this::getCurrentItems);
-
-    // Items of the set list are copied, so updates of a list with an extractor are only known by the set list.
-    private final ListChangeListener<S> setItemsListener = this::setItemsChanged;
-    private final WeakListChangeListener<S> weakSetItemsListener = new WeakListChangeListener<>(setItemsListener);
-    private ObservableList<S> setItems;
-
+    private final TableValidation<S> validation = new TableValidation<>(this, this::getShownItems);
     private final CellKeyboard<S> cellKeyboard = new CellKeyboard<>(this, () -> getItems().size());
+
+    private final ListChangeListener<S> sourceItemsListener = this::sourceItemsChanged;
+    private final WeakListChangeListener<S> weakSourceItemsListener = new WeakListChangeListener<>(
+            sourceItemsListener);
+    private ObservableList<S> sourceItems;
+    // The own items, or the bound items, which are shown as they are.
+    private List<S> shownItems = items;
 
     // The number of columns that should be fixed starting from the first column.
     private IntegerProperty fixedColumnCount;
@@ -99,17 +101,10 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
 
     private BooleanProperty editing;
 
-    // If this table is valid or not. Specified by the column validators if the validation is enabled.
-    private ReadOnlyBooleanWrapper valid;
-    // If the table validation is enabled or not.
-    private BooleanProperty validationEnabled;
-
     /// If the table header should be shown or not.
     private BooleanProperty showHeader;
     private ObservableList<Node> headerButtons;
     private StringProperty headerText;
-
-    private TableValidator<S> tableValidator;
 
     private boolean isInEdit = false;
 
@@ -219,7 +214,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
 
     /// Returns the cell size provider.
     ///
-    /// @return the cell size provider
+    /// @return the cell size provider, or null when none is set
     public final ToDoubleFunction<S> getCellSizeProvider() {
         return cellSizeProvider == null ? null : cellSizeProviderProperty().get();
     }
@@ -284,10 +279,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     ///         the item
     /// @return true, if the item is valid (validator)
     public final boolean isValid(S item) {
-        if (tableValidator == null) {
-            return true;
-        }
-        return tableValidator.isValid(item);
+        return validation.isValid(item);
     }
 
     /// Check whether the item for this [TableColumn] is valid or not.
@@ -298,24 +290,21 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     ///         the [TableColumn]
     /// @return true, if the item is valid for the specified [TableColumn] (validator)
     public final boolean isValid(S item, TableColumn<S, ?> tableColumn) {
-        if (tableValidator == null) {
-            return true;
-        }
-        return tableValidator.isValid(item, tableColumn);
+        return validation.isValid(item, tableColumn);
     }
 
     /// Returns whether this table is valid, see [#validProperty()].
     ///
     /// @return true, when this table is valid, false otherwise
     public final boolean isValid() {
-        return valid == null || validProperty().get();
+        return validation.isValid();
     }
 
     /// Returns whether the table validation is enabled.
     ///
     /// @return true, when the table validation is enabled, false otherwise
     public final boolean isValidationEnabled() {
-        return validationEnabled != null && validationEnabledProperty().get();
+        return validation.isEnabled();
     }
 
     @Override
@@ -367,10 +356,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
 
     /// Revalidates all items if the validation is enabled.
     public void revalidate() {
-        if (tableValidator != null) {
-            tableValidator.setAll(getItemsOrEmpty());
-            tableValidator.evaluateValidity();
-        }
+        validation.revalidate();
     }
 
     @Override
@@ -441,31 +427,14 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     ///
     /// @return the valid property
     public final ReadOnlyBooleanProperty validProperty() {
-        return validPropertyImpl().getReadOnlyProperty();
+        return validation.validProperty();
     }
 
     /// Returns the validation enabled property, which tells whether the table validation is enabled or not.
     ///
     /// @return the validation enabled property
     public final BooleanProperty validationEnabledProperty() {
-        if (validationEnabled == null) {
-            validationEnabled = new SimpleBooleanProperty(this, "validationEnabled", false) {
-                @Override
-                protected void invalidated() {
-                    if (get()) {
-                        tableValidator = new TableValidator<>(ExtendedTableView.this.getVisibleLeafColumns(),
-                                getItemsOrEmpty());
-
-                        validPropertyImpl().bind(tableValidator.validProperty());
-                    } else {
-                        validPropertyImpl().unbind();
-                        tableValidator = null;
-                    }
-                    refreshCells();
-                }
-            };
-        }
-        return validationEnabled;
+        return validation.enabledProperty();
     }
 
     @Override
@@ -473,93 +442,70 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
         return new ExtendedTableViewSkin<>(this);
     }
 
-    private List<S> getItemsOrEmpty() {
-        List<S> items = getItems();
-        return items == null ? List.of() : items;
-    }
-
     private ObservableList<S> getCurrentItems() {
         return items;
+    }
+
+    private List<S> getShownItems() {
+        return shownItems;
+    }
+
+    private void itemsChanged(ListChangeListener.Change<? extends S> change) {
+        tableFilter.itemsChanged(change);
+        validation.itemsChanged(change);
     }
 
     /// Copies the items set via [#setItems(ObservableList)] and shows the own items again. Bound items are shown as
     /// they are, as the own items can not be set then.
     private void itemsInvalidated() {
-        if (itemsProperty().isBound()) {
+        ObservableList<S> newItems = getItems();
+        boolean isBound = itemsProperty().isBound();
+        // Setting the own items below calls this again, unless they are bound.
+        if (newItems == items && !isBound) {
             return;
         }
 
-        ObservableList<S> newItems = getItems();
-        if (newItems != items) {
-            if (setItems != null) {
-                setItems.removeListener(weakSetItemsListener);
-            }
-            setItems = newItems;
-            if (newItems != null) {
-                newItems.addListener(weakSetItemsListener);
-            }
+        if (sourceItems != null) {
+            sourceItems.removeListener(weakSourceItemsListener);
+        }
+        // The own items are already listened to.
+        sourceItems = newItems == items ? null : newItems;
+        if (sourceItems != null) {
+            sourceItems.addListener(weakSourceItemsListener);
+        }
 
+        List<S> oldShownItems = shownItems;
+        if (isBound) {
+            shownItems = newItems == null ? List.of() : newItems;
+        } else {
+            shownItems = items;
             tableFilter.setItems(newItems == null ? List.of() : newItems);
             setItems(items);
         }
-    }
-
-    private void itemsChanged(ListChangeListener.Change<? extends S> change) {
-        tableFilter.itemsChanged(change);
-        if (tableValidator == null) {
-            return;
+        // Only a change of the own items is validated incrementally.
+        if (oldShownItems != items || shownItems != items) {
+            revalidate();
         }
-
-        // Removed first, as items which are moved (e.g. by setAll(..)) are contained in both.
-        change.reset();
-        while (change.next()) {
-            for (S item : change.getRemoved()) {
-                tableValidator.remove(item);
-            }
-        }
-        change.reset();
-        while (change.next()) {
-            for (S item : change.getAddedSubList()) {
-                tableValidator.add(item);
-            }
-        }
-        tableValidator.evaluateValidity();
-    }
-
-    /// Revalidates the updated items which are shown.
-    private void setItemsChanged(ListChangeListener.Change<? extends S> change) {
-        if (tableValidator == null) {
-            return;
-        }
-
-        while (change.next()) {
-            if (change.wasUpdated()) {
-                for (S item : change.getList().subList(change.getFrom(), change.getTo())) {
-                    if (items.contains(item)) {
-                        tableValidator.add(item);
-                    }
-                }
-            }
-        }
-        tableValidator.evaluateValidity();
     }
 
     private void onCommit(CommitEvent<S> event) {
-        if (tableValidator != null) {
-            tableValidator.add(event.getItem());
-            tableValidator.evaluateValidity();
+        validation.add(event.getItem());
+    }
+
+    private void sourceItemsChanged(ListChangeListener.Change<? extends S> change) {
+        validation.itemsChanged(change);
+        // Cells read the values of their item, so they do not know the update.
+        if (wasUpdated(change)) {
+            refreshCells();
         }
     }
 
-    /// Request the cells to refresh themselves.
-    private void refreshCells() {
-        getProperties().put(ExtendedTableSkin.REFRESH, true);
-    }
-
-    private ReadOnlyBooleanWrapper validPropertyImpl() {
-        if (valid == null) {
-            valid = new ReadOnlyBooleanWrapper(this, "valid", true);
+    private boolean wasUpdated(ListChangeListener.Change<?> change) {
+        boolean wasUpdated = false;
+        while (!wasUpdated && change.next()) {
+            wasUpdated = change.wasUpdated();
         }
-        return valid;
+        change.reset();
+        return wasUpdated;
     }
 }

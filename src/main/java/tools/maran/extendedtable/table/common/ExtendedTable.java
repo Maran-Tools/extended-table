@@ -207,6 +207,11 @@ public interface ExtendedTable<S> {
     /// in a way that is not observed by the table itself.
     void refresh();
 
+    /// Requests every row with its cells to refresh itself.
+    default void refreshCells() {
+        getProperties().put(ExtendedTableSkin.REFRESH, true);
+    }
+
     /// Refreshes the filter of all filterable columns.
     void refreshColumnFilters();
 

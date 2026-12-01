@@ -35,6 +35,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 
+import tools.maran.extendedtable.filter.FilterableColumn;
 import tools.maran.extendedtable.filter.popup.FilterPopupControl;
 import tools.maran.extendedtable.manual.Person.Department;
 import tools.maran.extendedtable.table.common.ExtendedTable;
@@ -92,6 +93,7 @@ public final class TableSampler {
         Supplier<T> newItem = () -> generator.apply(1).getFirst();
         return new MenuButton("Actions", null, createMenuItem("Regenerate",
                 () -> table.setItems(FXCollections.observableArrayList(generator.apply(ITEM_COUNT)))),
+                createMenuItem("Start filtered", () -> startFiltered(table, generator)),
                 new SeparatorMenuItem(), createMenuItem("Add first", () -> add(table, 0, newItem.get())),
                 createMenuItem("Add middle", () -> add(table, table.getItems().size() / 2, newItem.get())),
                 createMenuItem("Add last", () -> add(table, table.getItems().size(), newItem.get())),
@@ -159,6 +161,18 @@ public final class TableSampler {
                 selected -> fixedCellSize.set(selected ? FIXED_CELL_SIZE : 0));
         menuItem.setSelected(true);
         return menuItem;
+    }
+
+    private static CheckMenuItem createHighlightEditableToggle(Node table) {
+        return createToggle("Highlight editable cells",
+                selected -> setStyleClass(table, "highlight-editable", selected));
+    }
+
+    private static CheckMenuItem createHighlightInvalidToggle(Node table) {
+        CheckMenuItem toggle = createToggle("Highlight invalid cells",
+                selected -> setStyleClass(table, "hide-invalid", !selected));
+        toggle.setSelected(true);
+        return toggle;
     }
 
     private static GenericTableColumn<Person, LocalDate> createHireDateColumn() {
@@ -258,6 +272,7 @@ public final class TableSampler {
 
         MenuButton options = new MenuButton("Options", null, createToggle("Editable", tableView.editableProperty()),
                 createToggle("Validation", tableView.validationEnabledProperty()),
+                createHighlightEditableToggle(tableView), createHighlightInvalidToggle(tableView),
                 createToggle("Cell selection", tableView.getSelectionModel().cellSelectionEnabledProperty()),
                 createToggle("Multiple selection", selected -> tableView.getSelectionModel()
                         .setSelectionMode(selected ? SelectionMode.MULTIPLE : SelectionMode.SINGLE)),
@@ -425,6 +440,7 @@ public final class TableSampler {
 
         MenuButton options = new MenuButton("Options", null, createToggle("Editable", treeTableView.editableProperty()),
                 createToggle("Validation", treeTableView.validationEnabledProperty()),
+                createHighlightEditableToggle(treeTableView), createHighlightInvalidToggle(treeTableView),
                 createToggle("Tree lines", treeTableView.showTreeLinesProperty()),
                 createToggle("Cell selection", treeTableView.getSelectionModel().cellSelectionEnabledProperty()),
                 createToggle("Multiple selection", selected -> treeTableView.getSelectionModel()
@@ -497,6 +513,13 @@ public final class TableSampler {
         treeTableView.getRoot().setExpanded(true);
     }
 
+    private static void setStyleClass(Node node, String styleClass, boolean add) {
+        node.getStyleClass().remove(styleClass);
+        if (add) {
+            node.getStyleClass().add(styleClass);
+        }
+    }
+
     private static void showStage() {
         TabPane tabPane = new TabPane();
         tabPane.setTabClosingPolicy(TabClosingPolicy.UNAVAILABLE);
@@ -505,8 +528,18 @@ public final class TableSampler {
 
         Stage stage = new Stage();
         stage.setTitle("Extended-Table Sampler");
-        stage.setScene(new Scene(tabPane, 800, 600));
+        Scene scene = new Scene(tabPane, 800, 600);
+        scene.getStylesheets().add(TableSampler.class.getResource("sampler.css").toExternalForm());
+        stage.setScene(scene);
         stage.show();
+    }
+
+    /// Shows new items, where only the first 10 items are not filtered out by the first column.
+    @SuppressWarnings("unchecked")
+    private static <T> void startFiltered(ExtendedTable<T> table, IntFunction<List<T>> generator) {
+        List<T> items = generator.apply(ITEM_COUNT);
+        table.setItems(FXCollections.observableArrayList(items));
+        table.filter((FilterableColumn<T>) table.getVisibleLeafColumns().getFirst(), items.subList(0, 10));
     }
 
 }
