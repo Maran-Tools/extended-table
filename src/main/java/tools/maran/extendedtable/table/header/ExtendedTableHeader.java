@@ -133,12 +133,14 @@ public class ExtendedTableHeader extends HBox {
     }
 
     private void updateCounter() {
-        int backingItemsSize = extendedTable.getBackingItems().size();
         int size = 0;
 
         if (extendedTable.getItems() != null) {
             size = extendedTable.getItems().size();
         }
+
+        // Bound items are not filtered, so they are all items.
+        int backingItemsSize = extendedTable.itemsProperty().isBound() ? size : extendedTable.getBackingItems().size();
 
         String counter = String.format("(%d/%d)", size, backingItemsSize);
         String headerText = extendedTable.getHeaderText();

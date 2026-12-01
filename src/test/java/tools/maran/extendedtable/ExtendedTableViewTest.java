@@ -13,6 +13,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.scene.control.Label;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -99,6 +100,22 @@ class ExtendedTableViewTest extends JavaFxTest {
 
             assertSame(items, table.getItems());
             assertEquals(List.of(rowA, rowB), rows);
+        });
+    }
+
+    @DisplayName("The header counts bound items as all items")
+    @Test
+    void testHeaderCountsBoundItemsAsAllItems() {
+        runOnFxThread(() -> {
+            ExtendedTableView<Row> table = new ExtendedTableView<>();
+            ObservableList<Row> rows = FXCollections.observableArrayList(rowA);
+            table.itemsProperty().bind(new SimpleObjectProperty<>(rows));
+            showInStage(table, 400, 300);
+            Label label = (Label) table.lookup(".header > .label");
+            assertEquals("(1/1)", label.getText());
+
+            rows.add(rowB);
+            assertEquals("(2/2)", label.getText());
         });
     }
 
