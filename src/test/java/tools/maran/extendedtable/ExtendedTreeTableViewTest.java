@@ -14,10 +14,13 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.SnapshotParameters;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TreeItem;
+import javafx.scene.image.Image;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
 import org.junit.jupiter.api.AfterEach;
@@ -76,9 +79,9 @@ class ExtendedTreeTableViewTest extends JavaFxTest {
         runOnFxThread(() -> Thread.currentThread().setUncaughtExceptionHandler(null));
     }
 
-    @DisplayName("All tree items contain the children of added items and stay complete when filtered")
+    @DisplayName("All tree items contain the children of added items, but not the filtered out items")
     @Test
-    void testAllTreeItemsContainChildrenAndStayCompleteWhenFiltered() {
+    void testAllTreeItemsContainChildrenButNotTheFilteredOutItems() {
         runOnFxThread(() -> {
             assertAllTreeItems(List.of(itemA, itemA1, itemB));
 
@@ -201,6 +204,23 @@ class ExtendedTreeTableViewTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("Showing and hiding the tree lines adds and removes them")
+    @Test
+    void testShowingAndHidingTheTreeLinesAddsAndRemovesThem() {
+        runOnFxThread(() -> {
+            showInStage(table, 300, 200);
+            assertNull(table.lookup(".tree-line-drawer"));
+
+            table.setShowTreeLines(true);
+            table.layout();
+            assertNotNull(table.lookup(".tree-line-drawer"));
+
+            table.setShowTreeLines(false);
+            table.layout();
+            assertNull(table.lookup(".tree-line-drawer"));
+        });
+    }
+
     @DisplayName("The tree item graphic stays in the fixed tree column when scrolled horizontally")
     @ParameterizedTest
     @ValueSource(doubles = {-1, 24})
@@ -308,9 +328,67 @@ class ExtendedTreeTableViewTest extends JavaFxTest {
         });
     }
 
+    @DisplayName("The tree lines of a child are redrawn when a sibling is added after its parent")
+    @Test
+    void testTreeLinesOfAChildAreRedrawnWhenASiblingIsAddedAfterItsParent() {
+        runOnFxThread(() -> {
+            TreeItem<Row> itemA1a = new TreeItem<>(new Row("false", "A1a", null));
+            itemA1.getChildren().add(itemA1a);
+            itemA1.setExpanded(true);
+            column.setPrefWidth(100);
+            table.setShowTreeLines(true);
+            showInStage(table, 300, 200);
+
+            itemA.getChildren().add(new TreeItem<>(new Row("false", "A2", null)));
+            table.layout();
+
+            TreeItem<Row> expectedItemA1 = new TreeItem<>(itemA1.getValue());
+            expectedItemA1.getChildren().add(new TreeItem<>(itemA1a.getValue()));
+            expectedItemA1.setExpanded(true);
+            TreeItem<Row> expectedItemA = new TreeItem<>(itemA.getValue());
+            expectedItemA.getChildren().addAll(List.of(expectedItemA1, new TreeItem<>(new Row("false", "A2", null))));
+            expectedItemA.setExpanded(true);
+            ExtendedTreeTableView<Row> expectedTable = new ExtendedTreeTableView<>();
+            StringTreeTableColumn<Row> expectedColumn = new StringTreeTableColumn<>();
+            expectedColumn.setReadFunction(Row::second);
+            expectedColumn.setPrefWidth(100);
+            expectedTable.getColumns().add(expectedColumn);
+            expectedTable.setItems(FXCollections.observableArrayList(List.of(expectedItemA)));
+            expectedTable.setShowTreeLines(true);
+            showInStage(expectedTable, 300, 200);
+
+            assertSamePixels(lookupInRow(expectedTable, ".tree-line-drawer", 2),
+                    lookupInRow(table, ".tree-line-drawer", 2));
+        });
+    }
+
+    @DisplayName("The unwrapped backing items are the values of all backing items, also when filtered")
+    @Test
+    void testUnwrappedBackingItemsAreTheValuesOfAllBackingItems() {
+        runOnFxThread(() -> {
+            table.filter(column, List.of(itemA));
+
+            assertEquals(List.of(itemA.getValue(), itemB.getValue()), table.getUnwrappedBackingItems());
+        });
+    }
+
     private void assertAllTreeItems(List<TreeItem<Row>> treeItems) {
         assertEquals(treeItems.size(), table.getAllTreeItems().size());
         assertTrue(table.getAllTreeItems().containsAll(treeItems));
+    }
+
+    private static void assertSamePixels(Node expected, Node actual) {
+        SnapshotParameters parameters = new SnapshotParameters();
+        parameters.setFill(Color.TRANSPARENT);
+        Image expectedImage = expected.snapshot(parameters, null);
+        Image actualImage = actual.snapshot(parameters, null);
+        assertEquals(expectedImage.getWidth(), actualImage.getWidth());
+        assertEquals(expectedImage.getHeight(), actualImage.getHeight());
+        for (int x = 0; x < expectedImage.getWidth(); x++) {
+            for (int y = 0; y < expectedImage.getHeight(); y++) {
+                assertEquals(expectedImage.getPixelReader().getArgb(x, y), actualImage.getPixelReader().getArgb(x, y));
+            }
+        }
     }
 
     private void assertTreeLinesUnderFixedCell() {

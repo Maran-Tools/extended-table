@@ -102,6 +102,11 @@ class TableFilterTest extends JavaFxTest {
         table.setItems(table.getItems());
         assertEquals(items, table.getItems());
         assertEquals(items, table.getBackingItems());
+
+        table.filter(new KeyColumn<>(), items.subList(0, 1));
+        table.setItems(table.getItems());
+        assertEquals(items.subList(0, 1), table.getItems());
+        assertEquals(items, table.getBackingItems());
     }
 
     private static <T> void sortingAListBoundToTheBackingItemsKeepsTheFilteredOutItemsHidden(ItemTable<T> itemTable) {

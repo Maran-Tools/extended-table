@@ -14,6 +14,8 @@ public interface ExtendedTableSkin {
     String AUTOSIZE_COLUMNS = "autosizeColumns";
     /// Key for refreshing a column. That is every cell that belongs to the column.
     String REFRESH_COLUMN = "refreshColumn";
+    /// Key for adding, removing or redrawing the tree lines of every row, as they are shown or the tree changed.
+    String REFRESH_TREE_LINES = "refreshTreeLines";
     /// Key for scrolling as little as possible, so that the cell at the [CellPosition] value is fully visible and exists.
     String SCROLL_INTO_VIEW = "scrollIntoView";
     /// Key for passing the [CellKeyEvent] value to its cell, which consumes the event when it handles it.

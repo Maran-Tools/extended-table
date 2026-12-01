@@ -60,8 +60,6 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         properties.addListener(weakPropertiesMapListener);
 
         if (treeTableView instanceof ExtendedTreeTableView<S> extendedTreeTableView) {
-            // Request layout so the tree lines are removed/added.
-            registerChangeListener(extendedTreeTableView.showTreeLinesProperty(), _ -> onShowTreeLinesChanged());
             // Request layout so the fixed cells will be removed/added.
             registerChangeListener(extendedTreeTableView.fixedColumnCountProperty(),
                     _ -> onFixedColumnCountChanged(extendedTreeTableView.getFixedColumnCount()));
@@ -394,16 +392,24 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
                 }
             }
         }
+        if (ExtendedTableSkin.REFRESH_TREE_LINES.equals(change.getKey())) {
+            refreshTreeLines();
+        }
     }
 
-    private void onShowTreeLinesChanged() {
-        if (treeLineDrawer != null) {
+    /// Removes the tree lines when they are not shown anymore, otherwise draws them again, which the layout adds first.
+    private void refreshTreeLines() {
+        boolean showTreeLines = getSkinnable().getTreeTableView() instanceof ExtendedTreeTableView<S> treeTableView
+                && treeTableView.isShowTreeLines();
+        if (!showTreeLines) {
             getChildren().remove(treeLineDrawer);
-
             treeLineDrawer = null;
+        } else if (treeLineDrawer == null) {
+            getSkinnable().requestLayout();
+        } else {
+            treeLineDrawer.clear();
+            treeLineDrawer.drawTreeLines();
         }
-
-        getSkinnable().requestLayout();
     }
 
     private void removeFixedStyleClass() {

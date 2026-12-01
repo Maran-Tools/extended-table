@@ -3,15 +3,18 @@ package tools.maran.extendedtable.treetableview;
 import java.util.List;
 import java.util.function.DoubleSupplier;
 
+import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.collections.MapChangeListener;
 import javafx.collections.MapChangeListener.Change;
 import javafx.collections.ObservableMap;
+import javafx.event.EventHandler;
 import javafx.geometry.HPos;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TreeItem;
+import javafx.scene.control.TreeItem.TreeModificationEvent;
 import javafx.scene.control.TreeTableCell;
 import javafx.scene.control.TreeTableColumn;
 import javafx.scene.control.TreeTableRow;
@@ -37,6 +40,13 @@ import tools.maran.extendedtable.table.virtualflow.ExtendedVirtualFlow;
 public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implements ExtendedTableSkin {
 
     private final MapChangeListener<Object, Object> propertiesMapListener = this::onPropertiesAdded;
+    // The tree lines of a row depend on the siblings of its ancestors, which may change without changing its item.
+    private final EventHandler<TreeModificationEvent<S>> treeItemsChangedHandler = _ -> refreshTreeLines();
+
+    private final InvalidationListener rootListener = _ -> updateObservedRoot();
+
+    // The root, which is observed while the tree lines are shown.
+    private TreeItem<S> observedRoot;
 
     private ExtendedTableHeader tableHeader;
 
@@ -50,11 +60,14 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         registerChangeListener(getExtendedVirtualFlow().getHorizontalBar().valueProperty(), _ -> requestCellLayout());
         registerChangeListener(tableView.showHeaderProperty(), _ -> headerVisibilityChanged(tableView.isShowHeader()));
         headerVisibilityChanged(tableView.isShowHeader());
+        registerChangeListener(tableView.showTreeLinesProperty(), _ -> treeLinesChanged(tableView.isShowTreeLines()));
+        showTreeLinesChanged(tableView.isShowTreeLines());
 
         ObservableMap<Object, Object> properties = tableView.getProperties();
         properties.remove(AUTOSIZE_COLUMNS);
         properties.remove(REFRESH);
         properties.remove(REFRESH_COLUMN);
+        properties.remove(REFRESH_TREE_LINES);
         properties.remove(SCROLL_INTO_VIEW);
         properties.remove(CELL_KEY);
         properties.put(HBAR_VALUE, (DoubleSupplier) () -> getExtendedVirtualFlow().getHorizontalBarValue());
@@ -69,6 +82,11 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
 
         getSkinnable().getProperties().removeListener(propertiesMapListener);
         getSkinnable().getProperties().remove(HBAR_VALUE);
+        getSkinnable().rootProperty().removeListener(rootListener);
+        if (observedRoot != null) {
+            observedRoot.removeEventHandler(TreeItem.childrenModificationEvent(), treeItemsChangedHandler);
+            observedRoot = null;
+        }
 
         if (tableHeader != null) {
             tableHeader.dispose();
@@ -186,6 +204,10 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         if (REFRESH_COLUMN.equals(change.getKey())) {
             getSkinnable().getProperties().remove(REFRESH_COLUMN);
         }
+        // Refresh tree lines is handled by every row.
+        if (REFRESH_TREE_LINES.equals(change.getKey())) {
+            getSkinnable().getProperties().remove(REFRESH_TREE_LINES);
+        }
         if (SCROLL_INTO_VIEW.equals(change.getKey())) {
             getSkinnable().getProperties().remove(SCROLL_INTO_VIEW);
 
@@ -211,6 +233,10 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         }
     }
 
+    private void refreshTreeLines() {
+        getSkinnable().getProperties().put(REFRESH_TREE_LINES, true);
+    }
+
     private void requestCellLayout() {
         // JavaFX will request a layout when the fixed cell size is > 0.
         // We also need this without a fixed cell size set when the fixed column count is > 0.
@@ -221,6 +247,32 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
 
     private BooleanProperty showHeaderProperty() {
         return ((ExtendedTreeTableView<S>) getSkinnable()).showHeaderProperty();
+    }
+
+    /// Observes the root only while the tree lines are shown.
+    private void showTreeLinesChanged(boolean showTreeLines) {
+        if (showTreeLines) {
+            getSkinnable().rootProperty().addListener(rootListener);
+        } else {
+            getSkinnable().rootProperty().removeListener(rootListener);
+        }
+        updateObservedRoot();
+    }
+
+    private void treeLinesChanged(boolean showTreeLines) {
+        showTreeLinesChanged(showTreeLines);
+        refreshTreeLines();
+    }
+
+    private void updateObservedRoot() {
+        if (observedRoot != null) {
+            observedRoot.removeEventHandler(TreeItem.childrenModificationEvent(), treeItemsChangedHandler);
+        }
+
+        observedRoot = ((ExtendedTreeTableView<S>) getSkinnable()).isShowTreeLines() ? getSkinnable().getRoot() : null;
+        if (observedRoot != null) {
+            observedRoot.addEventHandler(TreeItem.childrenModificationEvent(), treeItemsChangedHandler);
+        }
     }
 
     private void updateShowHeaderPseudoClass(boolean showHeader) {
