@@ -252,7 +252,8 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
 
             // The tree lines are already drawn at the tree cell.
             if (node != treeLineDrawer) {
-                node.setLayoutX(node.getLayoutX() + shift);
+                double minX = node.getLayoutBounds().getMinX();
+                node.setLayoutX(snapPositionX(node.getLayoutX() + minX + shift) - minX);
             }
 
             index++;

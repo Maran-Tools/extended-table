@@ -112,9 +112,9 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         if (!isShowHeader) {
             super.layoutChildren(x, y, w, h);
         } else {
-            double headerHeight = tableHeader.prefHeight(w);
+            double headerHeight = snapSizeY(tableHeader.prefHeight(w));
             layoutInArea(tableHeader, x, y, w, headerHeight, 0, HPos.CENTER, VPos.CENTER);
-            super.layoutChildren(x, y + headerHeight, w, h - headerHeight);
+            super.layoutChildren(x, snapPositionY(y + headerHeight), w, snapSpaceY(h - headerHeight));
         }
     }
 
@@ -132,9 +132,9 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         double start = 0;
         for (int i = 0; i < index; i++) {
             if (i < fixedLeafColumnCount) {
-                fixedWidth += snapSizeX(columns.get(i).getWidth());
+                fixedWidth = snapSpaceX(fixedWidth + snapSizeX(columns.get(i).getWidth()));
             } else {
-                start += snapSizeX(columns.get(i).getWidth());
+                start = snapPositionX(start + snapSizeX(columns.get(i).getWidth()));
             }
         }
         getExtendedVirtualFlow().scrollHorizontallyIntoView(start, snapSizeX(col.getWidth()), fixedWidth);

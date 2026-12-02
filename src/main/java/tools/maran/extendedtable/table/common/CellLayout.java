@@ -64,7 +64,8 @@ public final class CellLayout {
             editor.setPadding(padding);
         }
         if (isEditing) {
-            editor.resizeRelocate(x, 0, cell.getWidth() - x, cell.getHeight());
+            double editorX = cell.snapPositionX(x);
+            editor.resizeRelocate(editorX, 0, cell.snapSpaceX(cell.getWidth() - editorX), cell.getHeight());
         }
     }
 
