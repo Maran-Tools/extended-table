@@ -5,11 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import tools.maran.extendedtable.ControlTest;
 
-/// Tests the [TreeLineDrawer].
+/// Tests the [TreeLineDrawer]. Needs the toolkit, as loading a node initializes JavaFX.
 ///
 /// @author Marius Hanl
-class TreeLineDrawerTest {
+class TreeLineDrawerTest extends ControlTest {
 
     @DisplayName("Coordinates are snapped to the physical pixel grid, odd line widths to the pixel center")
     @ParameterizedTest
