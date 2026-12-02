@@ -2,6 +2,8 @@ package tools.maran.extendedtable.table.common;
 
 import java.util.Objects;
 
+import javafx.css.StyleableProperty;
+import javafx.geometry.Pos;
 import javafx.scene.control.Cell;
 import javafx.scene.control.CheckBox;
 import javafx.scene.input.KeyCode;
@@ -22,6 +24,10 @@ public class CellCheckBox extends CheckBox {
     public CellCheckBox(Cell<Boolean> cell) {
         this.cell = cell;
 
+        // Removes the USER origin, as the CheckBox sets it in code, so our stylesheet can center the box.
+        ((StyleableProperty<Pos>) alignmentProperty()).applyStyle(null, Pos.CENTER_LEFT);
+
+        getStyleClass().add("cell-check-box");
         setFocusTraversable(false);
         selectedProperty().addListener(_ -> commitToCell());
         // SPACE fires the focused CheckBox already.

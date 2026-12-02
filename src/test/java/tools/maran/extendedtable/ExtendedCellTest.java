@@ -10,6 +10,7 @@ import java.util.List;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Cell;
 import javafx.scene.control.Control;
 import javafx.scene.control.IndexedCell;
@@ -18,6 +19,7 @@ import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.Region;
+import javafx.scene.text.Text;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -135,7 +137,62 @@ class ExtendedCellTest extends ControlTest {
             Region editor = (Region) cell.getGraphic();
             assertEquals(cell.getWidth(), editor.getLayoutX() + editor.getWidth());
             assertEquals(cell.getHeight(), editor.getHeight());
-            assertEquals(new Insets(0, cell.snappedRightInset(), 0, cell.snappedLeftInset()), editor.getPadding());
+            assertEquals(editorPadding(cell), editor.getPadding());
+        });
+    }
+
+    @DisplayName("The text of an edited cell stays at its y and the row keeps its height, with any cell padding")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTextOfAnEditedCellStaysAtItsY(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> comboBoxColumn = tableType.createComboBoxColumn(List.of("A", "B"));
+            Control table = showEditableTable(tableType, List.of(new Row("A", "A", null)), stringColumn,
+                    comboBoxColumn);
+
+            for (String padding : List.of("", "-fx-padding: 8 4 2 4;", "-fx-padding: 2 4 8 4;")) {
+                table.getScene().getStylesheets()
+                        .setAll("data:text/css,.table-cell, .tree-table-cell {" + padding + "}");
+                for (TableColumnBase<?, ?> column : List.of(stringColumn, comboBoxColumn)) {
+                    IndexedCell<?> cell = tableType.getCell(table, 0, column);
+                    layout(table, cell);
+                    double height = cell.getHeight();
+                    double y = textY(cell);
+
+                    cell.startEdit();
+                    layout(table, cell);
+                    assertEquals(height, cell.getHeight(), padding);
+                    assertEquals(y, textY(cell), padding);
+                    cell.cancelEdit();
+                }
+            }
+        });
+    }
+
+    @DisplayName("The padding of an editor can be styled by the application")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testPaddingOfAnEditorCanBeStyled(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> comboBoxColumn = tableType.createComboBoxColumn(List.of("A", "B"));
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null)), stringColumn,
+                    comboBoxColumn);
+            List<String> stylesheets = table.getScene().getStylesheets();
+
+            for (TableColumnBase<?, ?> column : List.of(stringColumn, comboBoxColumn)) {
+                IndexedCell<?> cell = tableType.getCell(table, 0, column);
+                Insets cellInsets = editorPadding(cell);
+                stylesheets.add("data:text/css,.cell-text-input, .cell-combo-box { -fx-padding: 1 2 3 4; }");
+                cell.startEdit();
+                Region editor = (Region) cell.getGraphic();
+                assertPadding(table, cell, new Insets(1, 2, 3, 4), editor);
+
+                stylesheets.clear();
+                assertPadding(table, cell, cellInsets, editor);
+                cell.cancelEdit();
+            }
         });
     }
 
@@ -180,5 +237,29 @@ class ExtendedCellTest extends ControlTest {
     private IndexedCell<?> getLastRowCell(TableType tableType, Control table) {
         return table.lookupAll(tableType.getCellSelector()).stream().map(node -> (IndexedCell<?>) node)
                 .filter(cell -> cell.getIndex() == 1).findFirst().orElseThrow();
+    }
+
+    private static void assertPadding(Control table, IndexedCell<?> cell, Insets padding, Region editor) {
+        for (int i = 0; i < 2; i++) {
+            layout(table, cell);
+            assertEquals(padding, editor.getPadding());
+        }
+    }
+
+    private static Insets editorPadding(IndexedCell<?> cell) {
+        double shift = cell.snapSpaceY((cell.snappedTopInset() - cell.snappedBottomInset()) / 2);
+        return new Insets(shift, cell.snappedRightInset(), -shift, cell.snappedLeftInset());
+    }
+
+    private static void layout(Control table, IndexedCell<?> cell) {
+        table.applyCss();
+        cell.requestLayout();
+        table.layout();
+    }
+
+    private static double textY(IndexedCell<?> cell) {
+        Node text = cell.lookupAll(".text").stream().filter(node -> node instanceof Text t && "A".equals(t.getText()))
+                .findFirst().orElseThrow();
+        return text.localToScene(text.getLayoutBounds()).getMinY();
     }
 }

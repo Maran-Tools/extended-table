@@ -12,6 +12,16 @@
     -fx-background-insets: 0, 2;
 }
 
+.cell-check-box {
+    -fx-alignment: center;
+}
+
+.cell-check-box:focused {
+    -fx-background: -fx-control-inner-background;
+    -fx-background-color: -fx-focus-color, -fx-control-inner-background;
+    -fx-background-insets: 0, 2;
+}
+
 /* The ComboBox only shows its text and arrow. */
 .cell-combo-box {
     -fx-background-color: null;
