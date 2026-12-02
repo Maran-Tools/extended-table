@@ -72,4 +72,12 @@ public class ExtendedTreeTableRow<S> extends TreeTableRow<S> {
         return oldItem != newItem;
     }
 
+    /// JavaFX and the skin both position nodes of the row, and every changed position requests another layout, although
+    /// the result is always the same. Without this, every pulse would lay out the row again.
+    @Override
+    protected void layoutChildren() {
+        super.layoutChildren();
+        setNeedsLayout(false);
+    }
+
 }
