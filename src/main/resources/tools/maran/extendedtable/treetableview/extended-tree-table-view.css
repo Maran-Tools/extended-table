@@ -1,19 +1,4 @@
-/* Improvements to the default style */
-
-.tree-table-cell > .combo-box {
-    -fx-padding: -0.083333em 0 -0.25em 0;
-    -fx-min-width: 0;
-    -fx-max-width: infinity;
-}
-
-/* One padding less on the top and two less on the bottom gives a height of ~23. */
-.tree-table-cell > .text-field {
-    -fx-padding: 0.25em 0.583333em 0.083333em 0.583333em;
-}
-
-.tree-table-cell > .text-area {
-    -fx-min-height: 0;
-}
+@import "../table/common/cell-editors.css";
 
 /* Same as the .check-box-table-cell of Modena, which has no style for the .check-box-tree-table-cell */
 .check-box-tree-table-cell {

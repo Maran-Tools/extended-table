@@ -10,6 +10,8 @@ import javafx.scene.control.TreeTableView;
 import javafx.scene.control.skin.TreeTableCellSkin;
 import javafx.scene.control.skin.TreeTableRowSkin;
 
+import tools.maran.extendedtable.table.common.CellLayout;
+
 /// [TreeTableCellSkin] for the [ExtendedTreeTableCell].
 ///
 /// @param <S>
@@ -53,6 +55,7 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
         double newW = w - indentation;
 
         layoutLabelInArea(newX, y, newW, h);
+        CellLayout.layoutEditor(treeTableCell, indentation);
     }
 
     /// Copied from JavaFX, minimally adjusted to save the indentation in the column.

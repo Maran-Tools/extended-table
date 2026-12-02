@@ -369,7 +369,7 @@ class CellKeyboardTest extends ControlTest {
             TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
             Control table = createShownTable(tableType, stringColumn,
                     tableType.createComboBoxColumn(List.of("A", "B")));
-            ComboBox<?> comboBox = lookupInRow(table, ".combo-box", 0);
+            ComboBox<?> comboBox = lookupInRow(table, ".cell-combo-box", 0);
 
             tableType.edit(table, 0, stringColumn);
             pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);

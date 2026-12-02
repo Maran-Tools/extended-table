@@ -1,7 +1,6 @@
 package tools.maran.extendedtable.tableview.cell;
 
 import javafx.collections.ObservableList;
-import javafx.geometry.Pos;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContentDisplay;
 import javafx.util.Callback;
@@ -32,7 +31,6 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
     public ComboBoxTableCell(ObservableList<T> items) {
         this.items = items;
         setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-        setAlignment(Pos.CENTER);
     }
 
     @Override

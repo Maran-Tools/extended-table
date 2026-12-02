@@ -1,7 +1,6 @@
 package tools.maran.extendedtable.treetableview.cell;
 
 import javafx.collections.ObservableList;
-import javafx.geometry.Pos;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContentDisplay;
 import javafx.util.Callback;
@@ -32,7 +31,6 @@ public class ComboBoxTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T> {
     public ComboBoxTreeTableCell(ObservableList<T> items) {
         this.items = items;
         setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-        setAlignment(Pos.CENTER);
     }
 
     @Override

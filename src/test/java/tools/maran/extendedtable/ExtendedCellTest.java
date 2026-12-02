@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javafx.collections.ObservableList;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Cell;
 import javafx.scene.control.Control;
@@ -116,6 +117,25 @@ class ExtendedCellTest extends ControlTest {
             cell.startEdit();
             cell.commitEdit("X");
             assertEquals(List.of("pre commit 1", "commit X"), events);
+        });
+    }
+
+    @DisplayName("The editor of a text cell fills the cell with its side insets as padding, so the text stays in place")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testEditorOfATextCellFillsTheCell(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null)), column);
+            IndexedCell<?> cell = tableType.getCell(table, 0, column);
+
+            cell.startEdit();
+            table.layout();
+
+            Region editor = (Region) cell.getGraphic();
+            assertEquals(cell.getWidth(), editor.getLayoutX() + editor.getWidth());
+            assertEquals(cell.getHeight(), editor.getHeight());
+            assertEquals(new Insets(0, cell.snappedRightInset(), 0, cell.snappedLeftInset()), editor.getPadding());
         });
     }
 

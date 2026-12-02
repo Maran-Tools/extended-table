@@ -1,18 +1,4 @@
-/* Improvements to the default style */
-
-.table-cell > .combo-box {
-    -fx-padding: -0.083333em 0 -0.25em 0;
-    -fx-min-width: 0;
-    -fx-max-width: infinity;
-}
-
-.table-cell > .text-field {
-    -fx-padding: 0.25em 0.583333em 0.083333em 0.583333em;
-}
-
-.table-cell > .text-area {
-    -fx-min-height: 0;
-}
+@import "../table/common/cell-editors.css";
 
 /* Header */
 

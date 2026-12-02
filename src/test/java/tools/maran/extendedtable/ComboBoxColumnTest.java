@@ -39,7 +39,7 @@ class ComboBoxColumnTest extends ControlTest {
             selectionModel.setSelectionMode(SelectionMode.MULTIPLE);
             selectionModel.select(0);
 
-            click(lookupInRow(table, ".combo-box", 2));
+            click(lookupInRow(table, ".cell-combo-box", 2));
 
             assertEquals(List.of(2), selectionModel.getSelectedIndices());
         });
@@ -54,7 +54,7 @@ class ComboBoxColumnTest extends ControlTest {
             TableColumnBase<?, ?> comboBoxColumn = tableType.createComboBoxColumn(List.of("A", "B"));
             Control table = showEditableTable(tableType, List.of(row), comboBoxColumn);
             tableType.edit(table, 0, comboBoxColumn);
-            ComboBox<String> comboBox = lookupInRow(table, ".combo-box", 0);
+            ComboBox<String> comboBox = lookupInRow(table, ".cell-combo-box", 0);
             comboBox.getSelectionModel().select("B");
 
             // The showing popup gets the key redirected from the focus owner, like a real key press.
@@ -78,7 +78,7 @@ class ComboBoxColumnTest extends ControlTest {
             Control table = showEditableTable(tableType, List.of(row, new Row("2", "A", null)),
                     tableType.createStringColumn(), comboBoxColumn);
             tableType.edit(table, 0, comboBoxColumn);
-            ComboBox<String> comboBox = lookupInRow(table, ".combo-box", 0);
+            ComboBox<String> comboBox = lookupInRow(table, ".cell-combo-box", 0);
             comboBox.getSelectionModel().select("B");
 
             // The showing popup gets the key redirected from the focus owner, like a real key press.

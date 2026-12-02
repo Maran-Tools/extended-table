@@ -1,7 +1,11 @@
 package tools.maran.extendedtable.table.common;
 
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.scene.control.IndexedCell;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.layout.Region;
 import javafx.scene.shape.Rectangle;
 
 /// Layout of the cells and their row content, shared by the row skins of every table.
@@ -38,6 +42,30 @@ public final class CellLayout {
         clip.setY(bounds.getMinY());
         clip.setWidth(Math.max(0, bounds.getWidth() - overlap));
         clip.setHeight(bounds.getHeight());
+    }
+
+    /// While editing, the editor fills the cell from the given x with the side insets of the cell as its padding, so its
+    /// text stays in place. It draws the editing ring, as a theme may style the background of the cell, e.g. when
+    /// selected.
+    ///
+    /// @param cell
+    ///         the cell
+    /// @param x
+    ///         the x where the editor starts
+    public static void layoutEditor(IndexedCell<?> cell, double x) {
+        if (!(cell.getGraphic() instanceof TextInputControl || cell.getGraphic() instanceof CellComboBox<?>)) {
+            return;
+        }
+
+        Region editor = (Region) cell.getGraphic();
+        boolean isEditing = cell.isEditing();
+        Insets padding = isEditing ? new Insets(0, cell.snappedRightInset(), 0, cell.snappedLeftInset()) : Insets.EMPTY;
+        if (!padding.equals(editor.getPadding())) {
+            editor.setPadding(padding);
+        }
+        if (isEditing) {
+            editor.resizeRelocate(x, 0, cell.getWidth() - x, cell.getHeight());
+        }
     }
 
     private static OverlapClip createNewClip(Node node) {

@@ -3,6 +3,8 @@ package tools.maran.extendedtable.tableview.cell;
 import javafx.css.PseudoClass;
 import javafx.scene.control.skin.TableCellSkin;
 
+import tools.maran.extendedtable.table.common.CellLayout;
+
 /// [TableCellSkin] for the [ExtendedTableCell].
 ///
 /// @param <S>
@@ -39,6 +41,7 @@ public class ExtendedTableCellSkin<S, T> extends TableCellSkin<S, T> {
     protected void layoutChildren(double x, double y, double w, double h) {
         // Overwritten as JavaFX is calculating in some weird magic offset.
         layoutLabelInArea(x, y, w, h);
+        CellLayout.layoutEditor(tableCell, 0);
     }
 
     private void updateEditablePseudoClass() {

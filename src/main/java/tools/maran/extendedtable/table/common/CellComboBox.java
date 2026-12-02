@@ -2,6 +2,7 @@ package tools.maran.extendedtable.table.common;
 
 import javafx.collections.ObservableList;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.Skin;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.KeyCode;
@@ -23,7 +24,18 @@ public class CellComboBox<T> extends ComboBox<T> {
     ///         the items to show in the popup
     public CellComboBox(ObservableList<T> items) {
         super(items);
+        getStyleClass().setAll("cell-combo-box");
         getProperties().put("comboBoxRowsToMeasureWidth", 30);
+
+        ListCell<T> buttonCell = new ListCell<>() {
+            @Override
+            protected void updateItem(T item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty ? null : getConverter().toString(item));
+            }
+        };
+        buttonCell.getStyleClass().setAll("cell-combo-box-text");
+        setButtonCell(buttonCell);
     }
 
     /// Sets the action, which runs when ESCAPE is pressed in the popup, before the popup hides.
