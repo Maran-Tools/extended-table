@@ -74,12 +74,6 @@
     -fx-background-insets: 0, 1 0 1 0, 2 1 2 1;
 }
 
-/* Validation */
-.tree-table-cell:invalid {
-    -fx-background-insets: 1, 2;
-    -fx-background-color: #FF3838, -fx-background;
-}
-
 /* Funnel */
 .funnel {
     -fx-background-color: -fx-selection-bar;

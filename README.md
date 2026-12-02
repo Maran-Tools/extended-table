@@ -19,6 +19,7 @@
     - [ExtendedTableView](#extendedtableview)
     - [ExtendedTreeTableView](#extendedtreetableview)
     - [Filter](#filter)
+    - [Styling](#styling)
 - [Sampler](#sampler)
 - [API and Motivation](#api-and-motivation)
 
@@ -88,7 +89,7 @@ StringTableColumn<Person> firstName = new StringTableColumn<>("First Name");
 firstName.setReadFunction(Person::getFirstName);
 // How the value is written back on commit. Setting it makes the column editable.
 firstName.setWriteFunction(Person::setFirstName);
-// Invalid cells are marked, and the table itself becomes invalid.
+// Invalid cells get the :invalid pseudo-class, and the table itself becomes invalid.
 firstName.setValidator(name -> name != null && !name.isBlank());
 
 IntegerTableColumn<Person> age = new IntegerTableColumn<>("Age");
@@ -123,7 +124,7 @@ StringTreeTableColumn<Person> firstName = new StringTreeTableColumn<>("First Nam
 firstName.setReadFunction(Person::getFirstName);
 // How the value is written back on commit. Setting it makes the column editable.
 firstName.setWriteFunction(Person::setFirstName);
-// Invalid cells are marked, and the table itself becomes invalid.
+// Invalid cells get the :invalid pseudo-class, and the table itself becomes invalid.
 firstName.setValidator(name -> name != null && !name.isBlank());
 
 IntegerTreeTableColumn<Person> age = new IntegerTreeTableColumn<>("Age");
@@ -154,6 +155,34 @@ firstName.setFilterPopupFactory(() -> {
     });
     return popupControl;
 });
+```
+
+### Styling
+
+The cells only set pseudo-classes, their colors are up to the application, as Modena has no color for them:
+
+- `:invalid` on a cell whose value fails the validator of its column
+- `:editable` on a cell that can be edited, i.e. its table, row, column and the cell itself are editable
+
+Cells of a fixed column have the `fixed-table-cell` or `fixed-tree-table-cell` style class. They are transparent, so
+they show the row background of any theme.
+
+```css
+.table-cell:invalid,
+.tree-table-cell:invalid {
+    -fx-background-color: #FF3838, -fx-background;
+    -fx-background-insets: 1, 2;
+}
+
+.table-cell:editable,
+.tree-table-cell:editable {
+    -fx-font-weight: bold;
+}
+
+.fixed-table-cell,
+.fixed-tree-table-cell {
+    -fx-background-color: #8080801F;
+}
 ```
 
 ## Sampler

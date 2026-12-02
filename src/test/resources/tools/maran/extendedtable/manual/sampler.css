@@ -1,47 +1,27 @@
 /* Tints editable cells light blue over their background, which is the selection color of a selected cell. */
 .highlight-editable .table-cell:editable,
-.highlight-editable .tree-table-cell:editable,
-.hide-invalid.highlight-editable .table-cell:editable:invalid,
-.hide-invalid.highlight-editable .tree-table-cell:editable:invalid {
-    -fx-background-color: -fx-table-cell-border-color, -fx-background, rgba(33, 150, 243, 0.12);
+.highlight-editable .tree-table-cell:editable {
+    -fx-background-color: -fx-table-cell-border-color, -fx-background, #2196F31F;
     -fx-background-insets: 0, 0 0 1 0, 0 0 1 0;
-}
-
-/* Keeps the highlight of invalid cells. */
-.highlight-editable .table-cell:editable:invalid,
-.highlight-editable .tree-table-cell:editable:invalid {
-    -fx-background-color: #FF3838, -fx-background, rgba(33, 150, 243, 0.12);
-    -fx-background-insets: 1, 2, 2;
 }
 
 /* Keeps the focus ring of the focused cell. */
 .highlight-editable:focused:cell-selection .table-cell:editable:focused,
 .highlight-editable:focused:cell-selection .tree-table-cell:editable:focused {
-    -fx-background-color: -fx-background, -fx-cell-focus-inner-border, -fx-background, rgba(33, 150, 243, 0.12);
+    -fx-background-color: -fx-background, -fx-cell-focus-inner-border, -fx-background, #2196F31F;
     -fx-background-insets: 0, 1, 2, 2;
 }
 
-/* Hides the highlight of invalid cells with the backgrounds of modena. */
-.hide-invalid .table-cell:invalid,
-.hide-invalid .tree-table-cell:invalid {
-    -fx-background-color: null;
-}
-
-.hide-invalid .table-cell:invalid:selected,
-.hide-invalid .tree-table-cell:invalid:selected {
-    -fx-background-color: -fx-table-cell-border-color, -fx-background;
-    -fx-background-insets: 0, 0 0 1 0;
-}
-
-.hide-invalid:focused:cell-selection .table-cell:invalid:focused,
-.hide-invalid:focused:cell-selection .tree-table-cell:invalid:focused {
-    -fx-background-color: -fx-background, -fx-cell-focus-inner-border, -fx-background;
-    -fx-background-insets: 0, 1, 2;
+/* Frames invalid cells red. */
+.highlight-invalid .table-cell:invalid,
+.highlight-invalid .tree-table-cell:invalid {
+    -fx-background-color: #FF3838, -fx-background;
+    -fx-background-insets: 1, 2;
 }
 
 /* Tints fixed cells gray over the row background and draws a stronger divider, like the pinned columns of AG-Grid. */
 .highlight-fixed .fixed-table-cell,
 .highlight-fixed .fixed-tree-table-cell {
-    -fx-background-color: rgba(128, 128, 128, 0.12);
+    -fx-background-color: #8080801F;
     -fx-border-color: transparent derive(-fx-table-cell-border-color, -30%) transparent transparent;
 }

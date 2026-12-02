@@ -181,7 +181,7 @@ public final class TableSampler {
 
     private static CheckMenuItem createHighlightInvalidToggle(Node table) {
         CheckMenuItem toggle = createToggle("Highlight invalid cells",
-                selected -> setStyleClass(table, "hide-invalid", !selected));
+                selected -> setStyleClass(table, "highlight-invalid", selected));
         toggle.setSelected(true);
         return toggle;
     }
