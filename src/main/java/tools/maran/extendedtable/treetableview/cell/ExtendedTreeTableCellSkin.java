@@ -11,7 +11,6 @@ import javafx.scene.control.TreeTableRow;
 import javafx.scene.control.TreeTableView;
 import javafx.scene.control.skin.TreeTableCellSkin;
 
-import tools.maran.extendedtable.table.common.CellLayout;
 import tools.maran.extendedtable.table.common.ExtendedTableSkin;
 
 /// [TreeTableCellSkin] for the [ExtendedTreeTableCell].
@@ -26,6 +25,7 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
     private static final String INDENTATION = "indentation";
 
     private static final PseudoClass PSEUDO_CLASS_EDITABLE = PseudoClass.getPseudoClass("editable");
+    private static final PseudoClass PSEUDO_CLASS_EDITING = PseudoClass.getPseudoClass("editing");
 
     private ExtendedTreeTableCell<S, T> treeTableCell;
 
@@ -38,8 +38,10 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
         this.treeTableCell = treeTableCell;
 
         registerChangeListener(treeTableCell.effectivelyEditableProperty(), _ -> updateEditablePseudoClass());
+        registerChangeListener(treeTableCell.editingProperty(), _ -> updateEditingPseudoClass());
 
         updateEditablePseudoClass();
+        updateEditingPseudoClass();
     }
 
     @Override
@@ -57,7 +59,6 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
         double newW = w - indentation;
 
         layoutLabelInArea(newX, y, newW, h);
-        CellLayout.layoutEditor(treeTableCell, indentation);
     }
 
     /// Copied from JavaFX, minimally adjusted to save the indentation in the column.
@@ -146,5 +147,9 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
     private void updateEditablePseudoClass() {
         treeTableCell.pseudoClassStateChanged(PSEUDO_CLASS_EDITABLE, treeTableCell.isEffectivelyEditable());
         treeTableCell.updateValidState();
+    }
+
+    private void updateEditingPseudoClass() {
+        treeTableCell.pseudoClassStateChanged(PSEUDO_CLASS_EDITING, treeTableCell.isEditing());
     }
 }

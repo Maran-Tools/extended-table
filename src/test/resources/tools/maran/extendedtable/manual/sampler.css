@@ -25,3 +25,10 @@
     -fx-background-color: #8080801F;
     -fx-border-color: transparent derive(-fx-table-cell-border-color, -30%) transparent transparent;
 }
+
+/* Keeps the ring of an editing cell, which the highlights above replace. */
+.table-view .table-cell:editing,
+.tree-table-view .tree-table-cell:editing {
+    -fx-background-color: -fx-focus-color, -fx-control-inner-background;
+    -fx-background-insets: 0, 2;
+}

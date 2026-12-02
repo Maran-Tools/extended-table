@@ -3,8 +3,6 @@ package tools.maran.extendedtable.tableview.cell;
 import javafx.css.PseudoClass;
 import javafx.scene.control.skin.TableCellSkin;
 
-import tools.maran.extendedtable.table.common.CellLayout;
-
 /// [TableCellSkin] for the [ExtendedTableCell].
 ///
 /// @param <S>
@@ -14,6 +12,7 @@ import tools.maran.extendedtable.table.common.CellLayout;
 public class ExtendedTableCellSkin<S, T> extends TableCellSkin<S, T> {
 
     private static final PseudoClass PSEUDO_CLASS_EDITABLE = PseudoClass.getPseudoClass("editable");
+    private static final PseudoClass PSEUDO_CLASS_EDITING = PseudoClass.getPseudoClass("editing");
 
     private ExtendedTableCell<S, T> tableCell;
 
@@ -26,8 +25,10 @@ public class ExtendedTableCellSkin<S, T> extends TableCellSkin<S, T> {
         this.tableCell = tableCell;
 
         registerChangeListener(tableCell.effectivelyEditableProperty(), _ -> updateEditablePseudoClass());
+        registerChangeListener(tableCell.editingProperty(), _ -> updateEditingPseudoClass());
 
         updateEditablePseudoClass();
+        updateEditingPseudoClass();
     }
 
     @Override
@@ -41,11 +42,14 @@ public class ExtendedTableCellSkin<S, T> extends TableCellSkin<S, T> {
     protected void layoutChildren(double x, double y, double w, double h) {
         // Overwritten as JavaFX is calculating in some weird magic offset.
         layoutLabelInArea(x, y, w, h);
-        CellLayout.layoutEditor(tableCell, 0);
     }
 
     private void updateEditablePseudoClass() {
         tableCell.pseudoClassStateChanged(PSEUDO_CLASS_EDITABLE, tableCell.isEffectivelyEditable());
         tableCell.updateValidState();
+    }
+
+    private void updateEditingPseudoClass() {
+        tableCell.pseudoClassStateChanged(PSEUDO_CLASS_EDITING, tableCell.isEditing());
     }
 }

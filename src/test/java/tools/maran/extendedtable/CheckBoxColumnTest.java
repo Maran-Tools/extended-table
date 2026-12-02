@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import javafx.css.PseudoClass;
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.CheckBox;
@@ -22,7 +21,6 @@ import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TableSelectionModel;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import org.junit.jupiter.api.DisplayName;
@@ -51,27 +49,6 @@ class CheckBoxColumnTest extends ControlTest {
             Labeled checkBoxCell = (Labeled) table.lookup(tableType.getCellSelector());
             assertEquals(Pos.CENTER, checkBoxCell.getAlignment());
             assertEquals(Insets.EMPTY, checkBoxCell.getPadding());
-        });
-    }
-
-    @DisplayName("The checkbox is centered again when a style of the application no longer matches")
-    @ParameterizedTest
-    @EnumSource(TableType.class)
-    void testCheckBoxIsCenteredAgainWhenAStyleNoLongerMatches(TableType tableType) {
-        runOnFxThread(() -> {
-            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
-            Control table = showEditableTable(tableType, List.of(new Row("false", "A", null)), column);
-            CheckBox checkBox = (CheckBox) tableType.getCell(table, 0, column).getGraphic();
-            assertEquals(Pos.CENTER, checkBox.getAlignment());
-
-            table.getScene().getStylesheets().add("data:text/css,.right { -fx-alignment: center-right; }");
-            checkBox.getStyleClass().add("right");
-            table.applyCss();
-            assertEquals(Pos.CENTER_RIGHT, checkBox.getAlignment());
-
-            checkBox.getStyleClass().remove("right");
-            table.applyCss();
-            assertEquals(Pos.CENTER, checkBox.getAlignment());
         });
     }
 
@@ -156,39 +133,6 @@ class CheckBoxColumnTest extends ControlTest {
 
             assertEquals(List.of(2), selectionModel.getSelectedIndices());
             assertEquals("true", rowC.first());
-        });
-    }
-
-    @DisplayName("An edited checkbox fills the cell and draws the ring, while its box stays in place")
-    @ParameterizedTest
-    @EnumSource(TableType.class)
-    void testEditedCheckBoxFillsTheCell(TableType tableType) {
-        runOnFxThread(() -> {
-            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
-            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
-            Control table = showEditableTable(tableType, List.of(new Row("false", "A", null)), stringColumn, column);
-            // An even and an odd width, as the box is centered.
-            for (double width : new double[] { 90, 91 }) {
-                column.setPrefWidth(width);
-                table.layout();
-                IndexedCell<?> cell = tableType.getCell(table, 0, column);
-                Region checkBox = (Region) cell.getGraphic();
-                Region box = (Region) checkBox.lookup(".box");
-                Bounds checkBoxBounds = checkBox.localToParent(checkBox.getLayoutBounds());
-                Bounds boxBounds = box.localToScene(box.getLayoutBounds());
-
-                cell.startEdit();
-                table.applyCss();
-                table.layout();
-                assertEquals(cell.getLayoutBounds(), checkBox.localToParent(checkBox.getLayoutBounds()));
-                assertEquals(2, checkBox.getBackground().getFills().size());
-                assertEquals(boxBounds, box.localToScene(box.getLayoutBounds()));
-
-                cell.cancelEdit();
-                table.applyCss();
-                table.layout();
-                assertEquals(checkBoxBounds, checkBox.localToParent(checkBox.getLayoutBounds()));
-            }
         });
     }
 

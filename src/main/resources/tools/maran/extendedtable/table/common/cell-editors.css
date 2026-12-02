@@ -4,24 +4,6 @@
  * Custom style for cell editors.
  */
 
-/* The editor fills the cell while editing, see the cell skins */
-.cell-text-input:focused,
-.cell-combo-box:focused {
-    -fx-text-background-color: -fx-text-inner-color;
-    -fx-background-color: -fx-focus-color, -fx-control-inner-background;
-    -fx-background-insets: 0, 2;
-}
-
-.cell-check-box {
-    -fx-alignment: center;
-}
-
-.cell-check-box:focused {
-    -fx-background: -fx-control-inner-background;
-    -fx-background-color: -fx-focus-color, -fx-control-inner-background;
-    -fx-background-insets: 0, 2;
-}
-
 /* The ComboBox only shows its text and arrow. */
 .cell-combo-box {
     -fx-background-color: null;
@@ -52,7 +34,7 @@
     -fx-background-color: null;
     -fx-text-fill: -fx-text-inner-color;
     -fx-highlight-fill: -fx-selection-bar;
-    -fx-highlight-text-fill: -fx-selection-bar-text;
+    -fx-highlight-text-fill: -fx-focused-text-base-color;
     -fx-cursor: text;
     -fx-padding: 0;
 }

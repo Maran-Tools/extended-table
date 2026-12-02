@@ -1,5 +1,7 @@
 package tools.maran.extendedtable.tableview.cell;
 
+import java.util.Objects;
+
 import javafx.scene.control.CheckBox;
 
 import tools.maran.extendedtable.table.common.CellCheckBox;
@@ -38,11 +40,13 @@ public class CheckBoxTableCell<S> extends ExtendedTableCell<S, Boolean> implemen
         }
     }
 
-    /// Creates the [CheckBox] which is shown in this cell. The default is a [CellCheckBox], which commits every toggle.
+    /// Creates the [CheckBox] which is shown in this cell. The default is a [CellCheckBox], every toggle of it is
+    /// committed.
     ///
     /// @return the newly created [CheckBox]
     protected CheckBox createCheckBox() {
-        CellCheckBox checkBoxNode = new CellCheckBox(this);
+        CellCheckBox checkBoxNode = new CellCheckBox();
+        checkBoxNode.selectedProperty().addListener(_ -> commitToggle(checkBoxNode));
         passClicksToCell(checkBoxNode);
         return checkBoxNode;
     }
@@ -64,6 +68,26 @@ public class CheckBoxTableCell<S> extends ExtendedTableCell<S, Boolean> implemen
 
             checkBox.setSelected(item);
             setGraphic(checkBox);
+        }
+    }
+
+    /// A key toggle while editing keeps the edit, so TAB moves it on, as the commit ends it.
+    /// A click (armed) ends it, also when the click on a selected cell started the edit right before the toggle.
+    private void commitToggle(CheckBox checkBoxNode) {
+        // startEdit() calls updateItem(), which updates the CheckBox again.
+        boolean isSelected = checkBoxNode.isSelected();
+        // Also skips updateItem() selecting the cell item.
+        if (Objects.equals(getItem(), isSelected)) {
+            return;
+        }
+
+        boolean wasEditing = !checkBoxNode.isArmed() && isEditing();
+
+        startEdit();
+        commitEdit(isSelected);
+
+        if (wasEditing) {
+            startEdit();
         }
     }
 }

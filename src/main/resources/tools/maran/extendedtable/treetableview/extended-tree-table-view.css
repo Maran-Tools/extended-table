@@ -33,6 +33,15 @@
     -fx-background-color: derive(-fx-accent, 40%), -fx-background;
 }
 
+/* An editing cell draws the ring, its editor is transparent. The selector beats the selected cells of Modena. */
+
+.tree-table-view > .virtual-flow > .clipped-container > .sheet > .tree-table-row-cell:filled > .tree-table-cell:editing {
+    -fx-background: -fx-control-inner-background;
+    -fx-background-color: -fx-focus-color, -fx-control-inner-background;
+    -fx-background-insets: 0, 2;
+    -fx-border-color: transparent;
+}
+
 /* Header */
 
 .tree-table-view > .header {
