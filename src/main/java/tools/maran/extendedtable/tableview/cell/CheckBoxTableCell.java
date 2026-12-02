@@ -47,8 +47,15 @@ public class CheckBoxTableCell<S> extends ExtendedTableCell<S, Boolean> implemen
     protected CheckBox createCheckBox() {
         CellCheckBox checkBoxNode = new CellCheckBox();
         checkBoxNode.selectedProperty().addListener(_ -> commitToggle(checkBoxNode));
+        checkBoxNode.focusedProperty().addListener(_ -> cancelWhenUnfocused(checkBoxNode));
         passClicksToCell(checkBoxNode);
         return checkBoxNode;
+    }
+
+    private void cancelWhenUnfocused(CellCheckBox checkBoxNode) {
+        if (!checkBoxNode.isFocused()) {
+            cancelEdit();
+        }
     }
 
     @Override

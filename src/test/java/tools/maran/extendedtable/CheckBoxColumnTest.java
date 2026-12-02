@@ -136,6 +136,27 @@ class CheckBoxColumnTest extends ControlTest {
         });
     }
 
+    @DisplayName("The edit of a checkbox cell ends when the checkbox loses the focus, and the focus is not taken back")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testEditEndsWhenTheCheckBoxLosesTheFocus(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
+            Control table = tableType.createTable(List.of(column), List.of(new Row("false", "A", null)));
+            tableType.setEditable(table, true);
+            TextField textField = new TextField();
+            showInStage(new VBox(table, textField), 400, 300);
+            IndexedCell<?> cell = tableType.getCell(table, 0, column);
+
+            cell.startEdit();
+            textField.requestFocus();
+
+            assertFalse(cell.isEditing());
+            assertFalse(((ExtendedTable<?>) table).isEditing());
+            assertSame(textField, table.getScene().getFocusOwner());
+        });
+    }
+
     @DisplayName("Selecting the header checkbox selects all items")
     @ParameterizedTest
     @EnumSource(TableType.class)

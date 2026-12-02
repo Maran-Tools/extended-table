@@ -47,8 +47,15 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
     protected CheckBox createCheckBox() {
         CellCheckBox checkBoxNode = new CellCheckBox();
         checkBoxNode.selectedProperty().addListener(_ -> commitToggle(checkBoxNode));
+        checkBoxNode.focusedProperty().addListener(_ -> cancelWhenUnfocused(checkBoxNode));
         passClicksToCell(checkBoxNode);
         return checkBoxNode;
+    }
+
+    private void cancelWhenUnfocused(CellCheckBox checkBoxNode) {
+        if (!checkBoxNode.isFocused()) {
+            cancelEdit();
+        }
     }
 
     @Override
