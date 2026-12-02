@@ -197,6 +197,26 @@ class FixedColumnTest extends ControlTest {
         });
     }
 
+    @DisplayName("Scrolling to a column shows it fully when the cells are wider than the columns, as they are snapped")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testScrollingToAColumnShowsItFullyWhenTheCellsAreSnapped(TableType tableType) {
+        runOnFxThread(() -> {
+            List<TableColumnBase<?, ?>> columns = IntStream.range(0, 10)
+                    .<TableColumnBase<?, ?>>mapToObj(i -> tableType.createColumn("Column " + i, "Value"))
+                    .peek(column -> column.setPrefWidth(100.1)).toList();
+            List<Row> rows = IntStream.range(0, 50).mapToObj(i -> new Row("" + i, "" + i, "" + i)).toList();
+            Control table = tableType.createTable(columns, rows);
+            tableType.setFixedColumnCount(table, 1);
+            showInStage(table, 300, 200);
+
+            tableType.scrollIntoView(table, -1, columns.getLast());
+            table.layout();
+
+            assertFullyVisible(tableType, table, columns.getFirst(), columns.getLast());
+        });
+    }
+
     private static void assertFullyVisible(TableType tableType, Control table, TableColumnBase<?, ?> fixedColumn,
             TableColumnBase<?, ?> column) {
         Bounds fixedCell = cellBounds(tableType.getCell(table, 0, fixedColumn));

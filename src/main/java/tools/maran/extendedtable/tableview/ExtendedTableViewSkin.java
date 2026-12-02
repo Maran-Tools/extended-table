@@ -113,12 +113,12 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
         double start = 0;
         for (int i = 0; i < index; i++) {
             if (i < fixedLeafColumnCount) {
-                fixedWidth += columns.get(i).getWidth();
+                fixedWidth += snapSizeX(columns.get(i).getWidth());
             } else {
-                start += columns.get(i).getWidth();
+                start += snapSizeX(columns.get(i).getWidth());
             }
         }
-        getExtendedVirtualFlow().scrollHorizontallyIntoView(start, col.getWidth(), fixedWidth);
+        getExtendedVirtualFlow().scrollHorizontallyIntoView(start, snapSizeX(col.getWidth()), fixedWidth);
     }
 
     /// Returns the visible cell of the given row and column, or null when there is none.
