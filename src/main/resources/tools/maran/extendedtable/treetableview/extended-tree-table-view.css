@@ -1,6 +1,6 @@
 @import "../table/common/cell-editors.css";
 
-/* Same as the .check-box-table-cell of Modena, which has no style for the .check-box-tree-table-cell */
+/* Polyfill: Copied from Modena, which only styles the .check-box-table-cell. Remove when Modena is fixed. */
 .check-box-tree-table-cell {
     -fx-alignment: center;
     -fx-padding: 0;
@@ -38,6 +38,8 @@
 .tree-table-view > .header {
     -fx-spacing: 0.166667em;
     -fx-padding: 0.166667em;
+    -fx-border-color: -fx-box-border;
+    -fx-border-width: 0 0 1 0;
 }
 
 .tree-table-view > .header > .button-box {
@@ -49,19 +51,9 @@
     -fx-font-weight: bold;
 }
 
-/* Top border for columns in case of shown header */
-.tree-table-view:show-header .column-header {
-    -fx-background-insets: 0, 1 1 1 0, 2 2 2 1;
-}
-
-/* Filler in case of shown header */
-.tree-table-view:show-header .filler {
-    -fx-background-insets: 0, 1 0 1 0, 2 1 2 1;
-}
-
 /* Funnel */
 .funnel {
-    -fx-background-color: -fx-selection-bar;
+    -fx-background-color: -fx-mark-color;
     -fx-padding: 0.5em;
     -fx-shape: "M 0 0 L 100 0 L 70 100 L 70 200 L 30 180 L 30 100 Z";
 }
