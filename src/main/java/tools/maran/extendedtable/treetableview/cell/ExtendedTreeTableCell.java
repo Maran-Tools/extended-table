@@ -16,6 +16,8 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 
 import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
+import tools.maran.extendedtable.treetableview.line.TreeLineDrawer;
+import tools.maran.extendedtable.treetableview.line.TreeLineOwner;
 
 /// [TreeTableCell] with extended functionality.
 /// This cell improves and streamlines the default JavaFX editing workflow,
@@ -26,7 +28,7 @@ import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 ///         the source type
 /// @param <T>
 ///         the target type
-public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> {
+public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> implements TreeLineOwner {
 
     private static final PseudoClass INVALID_PSEUDOCLASS = PseudoClass.getPseudoClass("invalid");
 
@@ -40,6 +42,14 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> {
         // We don't want the cell to expand/collapse if the user double click this cell when editable.
         // Therefore, we may consume this event and send a normal edit event instead.
         addEventHandler(MouseEvent.MOUSE_PRESSED, this::onMousePressed);
+    }
+
+    @Override
+    public final void addTreeLines(TreeLineDrawer treeLineDrawer) {
+        // The skin replaces the children when the text or graphic changes.
+        if (!getChildren().contains(treeLineDrawer)) {
+            getChildren().add(treeLineDrawer);
+        }
     }
 
     @Override
@@ -110,6 +120,11 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> {
         final T newValue = currentObservableValue == null ? null : currentObservableValue.getValue();
 
         updateItem(newValue, false);
+    }
+
+    @Override
+    public final void removeTreeLines(TreeLineDrawer treeLineDrawer) {
+        getChildren().remove(treeLineDrawer);
     }
 
     @Override

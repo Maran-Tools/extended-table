@@ -18,10 +18,13 @@ import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.Button;
 import javafx.scene.control.IndexedCell;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TreeItem;
 import javafx.scene.image.Image;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
@@ -36,6 +39,8 @@ import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 import tools.maran.extendedtable.treetableview.column.CheckBoxTreeTableColumn;
 import tools.maran.extendedtable.treetableview.column.StringTreeTableColumn;
 import tools.maran.extendedtable.treetableview.line.TreeLineDrawer;
+import tools.maran.extendedtable.treetableview.row.ExtendedTreeTableRow;
+import tools.maran.extendedtable.treetableview.row.ExtendedTreeTableRowSkin;
 
 /// Tests the [ExtendedTreeTableView].
 ///
@@ -289,10 +294,9 @@ class ExtendedTreeTableViewTest extends ControlTest {
             TreeLineDrawer treeLineDrawer = lookupInRow(table, ".tree-line-drawer", 0);
             IndexedCell<?> treeCell = TableType.TREE_TABLE_VIEW.getCell(table, 0, column);
             List<Node> children = treeCell.getParent().getChildrenUnmodifiable();
-            assertEquals(treeCell.getLayoutX(), treeLineDrawer.getLayoutX());
+            assertSame(treeCell, treeLineDrawer.getParent());
             assertTrue(disclosureNode.getLayoutX() >= treeCell.getLayoutX());
             assertTrue(children.indexOf(disclosureNode) > children.indexOf(treeCell));
-            assertTrue(children.indexOf(treeLineDrawer) > children.indexOf(treeCell));
         });
     }
 
@@ -307,8 +311,7 @@ class ExtendedTreeTableViewTest extends ControlTest {
 
             TreeLineDrawer treeLineDrawer = lookupInRow(table, ".tree-line-drawer", 1);
             IndexedCell<?> treeCell = TableType.TREE_TABLE_VIEW.getCell(table, 1, treeColumn);
-            assertEquals(treeCell.getLayoutX(), treeLineDrawer.getLayoutX());
-            assertEquals(treeCell.getLayoutY(), treeLineDrawer.getLayoutY());
+            assertSame(treeCell, treeLineDrawer.getParent());
             assertFalse(treeLineDrawer.getElements().isEmpty());
         });
     }
@@ -326,7 +329,6 @@ class ExtendedTreeTableViewTest extends ControlTest {
             hbar.setValue(80);
             table.layout();
 
-            // The first layout adds the drawer, the next one only reorders it.
             table.setShowTreeLines(true);
             table.layout();
             assertTreeLinesUnderFixedCell();
@@ -351,6 +353,46 @@ class ExtendedTreeTableViewTest extends ControlTest {
             scrollToEnd();
 
             assertNull(table.lookup(".tree-line-drawer"));
+        });
+    }
+
+    @DisplayName("The text of the tree cell follows the indent of its row, also with a new row skin")
+    @Test
+    void testTreeCellFollowsTheIndentOfItsRow() {
+        runOnFxThread(() -> {
+            showInStage(table, 300, 200);
+            ExtendedTreeTableRow<?> row =
+                    (ExtendedTreeTableRow<?>) TableType.TREE_TABLE_VIEW.getCell(table, 1, column).getParent();
+            double x = treeTextX(row, 20);
+            double indentedX = treeTextX(row, 50);
+            assertEquals(x + 30, indentedX);
+
+            row.setSkin(new ExtendedTreeTableRowSkin<>(row));
+            assertEquals(indentedX, treeTextX(row, 50));
+        });
+    }
+
+    @DisplayName("The tree lines have the text color of their tree cell, also when only the cell is selected")
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void testTreeLinesHaveTheTextColorOfTheirTreeCell(boolean cellSelection) {
+        runOnFxThread(() -> {
+            table.setShowTreeLines(true);
+            table.getSelectionModel().setCellSelectionEnabled(cellSelection);
+            Button button = new Button();
+            showInStage(new VBox(table, button), 300, 300);
+            table.applyCss();
+            table.layout();
+            assertTreeLinesHaveTheTextColor();
+
+            for (Node focusOwner : List.of(table, button)) {
+                focusOwner.requestFocus();
+                table.getSelectionModel().select(1, column);
+                assertTreeLinesHaveTheTextColor();
+
+                table.getSelectionModel().clearSelection();
+                assertTreeLinesHaveTheTextColor();
+            }
         });
     }
 
@@ -388,6 +430,33 @@ class ExtendedTreeTableViewTest extends ControlTest {
         });
     }
 
+    @DisplayName("The tree lines stay in the tree cell when its content or the tree column changes, or it is edited")
+    @Test
+    void testTreeLinesStayInTheTreeCell() {
+        runOnFxThread(() -> {
+            StringTreeTableColumn<Row> otherColumn = createColumn(150);
+            column.setWriteFunction((_, _) -> {});
+            table.setEditable(true);
+            table.setShowTreeLines(true);
+            showInStage(table, 400, 300);
+            IndexedCell<?> treeCell = TableType.TREE_TABLE_VIEW.getCell(table, 1, column);
+            assertTreeLinesInCell(treeCell);
+
+            List<Runnable> changes = List.of(() -> treeCell.setText("Text"), () -> treeCell.setText(null),
+                    () -> treeCell.setGraphic(new Button()), () -> treeCell.setGraphic(null), treeCell::startEdit,
+                    treeCell::cancelEdit, table::refresh);
+            for (Runnable change : changes) {
+                change.run();
+                table.layout();
+                assertTreeLinesInCell(TableType.TREE_TABLE_VIEW.getCell(table, 1, column));
+            }
+
+            table.setTreeColumn(otherColumn);
+            table.layout();
+            assertTreeLinesInCell(TableType.TREE_TABLE_VIEW.getCell(table, 1, otherColumn));
+        });
+    }
+
     @DisplayName("The unwrapped backing items are the values of all backing items, also when filtered")
     @Test
     void testUnwrappedBackingItemsAreTheValuesOfAllBackingItems() {
@@ -417,14 +486,26 @@ class ExtendedTreeTableViewTest extends ControlTest {
         }
     }
 
+    private void assertTreeLinesHaveTheTextColor() {
+        table.applyCss();
+        TreeLineDrawer treeLineDrawer = lookupInRow(table, ".tree-line-drawer", 1);
+        Labeled treeCell = (Labeled) TableType.TREE_TABLE_VIEW.getCell(table, 1, column);
+        assertEquals(treeCell.getTextFill(), treeLineDrawer.getStroke());
+    }
+
+    private void assertTreeLinesInCell(IndexedCell<?> treeCell) {
+        List<Node> treeLines = table.lookupAll(".tree-line-drawer").stream()
+                .filter(node -> ((IndexedCell<?>) node.getParent()).getIndex() == 1).toList();
+        assertEquals(1, treeLines.size());
+        assertSame(treeCell, treeLines.getFirst().getParent());
+    }
+
     private void assertTreeLinesUnderFixedCell() {
         TreeLineDrawer treeLineDrawer = lookupInRow(table, ".tree-line-drawer", 1);
         IndexedCell<?> fixedCell = TableType.TREE_TABLE_VIEW.getCell(table, 1, column);
-        List<Node> children = fixedCell.getParent().getChildrenUnmodifiable();
-        assertTrue(children.indexOf(treeLineDrawer) < children.indexOf(fixedCell));
-
-        Rectangle clip = assertInstanceOf(Rectangle.class, treeLineDrawer.getClip());
-        assertEquals(fixedCell.getBoundsInParent().getMaxX() - treeLineDrawer.getLayoutX(), clip.getX(), 0.001);
+        Node treeCell = treeLineDrawer.getParent();
+        Rectangle clip = assertInstanceOf(Rectangle.class, treeCell.getClip());
+        assertEquals(fixedCell.getBoundsInParent().getMaxX() - treeCell.getLayoutX(), clip.getX(), 0.001);
     }
 
     /// Adds a column after the column of the setup with the given width.
@@ -440,5 +521,15 @@ class ExtendedTreeTableViewTest extends ControlTest {
         ScrollBar hbar = lookupScrollBar(table, Orientation.HORIZONTAL);
         hbar.setValue(hbar.getMax());
         table.layout();
+    }
+
+    private double treeTextX(ExtendedTreeTableRow<?> row, int indent) {
+        row.setStyle("-fx-indent: " + indent + ";");
+        table.applyCss();
+        row.requestLayout();
+        table.layout();
+
+        Node text = TableType.TREE_TABLE_VIEW.getCell(table, 1, column).lookup(".text");
+        return text.localToScene(text.getLayoutBounds()).getMinX();
     }
 }

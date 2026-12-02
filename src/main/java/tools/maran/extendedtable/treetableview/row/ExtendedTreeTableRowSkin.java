@@ -1,6 +1,7 @@
 package tools.maran.extendedtable.treetableview.row;
 
 import java.util.List;
+import java.util.function.DoubleSupplier;
 import java.util.function.ToDoubleFunction;
 
 import javafx.collections.MapChangeListener;
@@ -25,6 +26,7 @@ import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 import tools.maran.extendedtable.treetableview.cell.ExtendedTreeTableCell;
 import tools.maran.extendedtable.treetableview.line.TreeLineDrawable;
 import tools.maran.extendedtable.treetableview.line.TreeLineDrawer;
+import tools.maran.extendedtable.treetableview.line.TreeLineOwner;
 
 /// Extended [TableRowSkin] for the [ExtendedTreeTableRow] to support fixed cells.
 /// Also supports drawing tree lines via the [TreeLineDrawer].
@@ -40,6 +42,8 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
     private final WeakMapChangeListener<Object, Object> weakPropertiesMapListener = new WeakMapChangeListener<>(
             propertiesMapListener);
 
+    private final DoubleSupplier indentSupplier = this::getIndent;
+
     private FixedCells<TreeTableCell<S, ?>> fixedCells;
     private TreeLineDrawer treeLineDrawer;
 
@@ -49,6 +53,8 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
     ///         the [ExtendedTreeTableRow]
     public ExtendedTreeTableRowSkin(ExtendedTreeTableRow<S> extendedTableRow) {
         super(extendedTableRow);
+
+        extendedTableRow.getProperties().put(ExtendedTableSkin.INDENT, indentSupplier);
 
         TreeTableView<S> treeTableView = getSkinnable().getTreeTableView();
         if (treeTableView == null) {
@@ -73,6 +79,9 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         if (getSkinnable() == null) {
             return;
         }
+
+        // Only the own one, as a new skin sets its own before this one is disposed.
+        getSkinnable().getProperties().remove(ExtendedTableSkin.INDENT, indentSupplier);
 
         TreeTableView<S> treeTableView = getSkinnable().getTreeTableView();
         if (treeTableView != null) {
@@ -235,9 +244,9 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         return treeCellX;
     }
 
-    /// Keeps the disclosure node, the tree item graphic and the tree lines on the tree cell, as they are children of
-    /// the row: They move along with a fixed tree cell by the given shift, stay directly above it, so the fixed cells
-    /// after it stay above them, and are clipped like it, where its clip starts at the fixed cells overlapping it.
+    /// Keeps the disclosure node and the tree item graphic on the tree cell, as they are children of the row: They move
+    /// along with a fixed tree cell by the given shift, stay directly above it, so the fixed cells after it stay above
+    /// them, and are clipped like it, where its clip starts at the fixed cells overlapping it.
     private void layoutTreeCellContent(TreeTableCell<S, ?> treeCell, double shift) {
         Node cellClip = treeCell.getClip();
         double clipX = cellClip == null ? treeCell.getLayoutX()
@@ -245,16 +254,13 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
 
         ObservableList<Node> children = getChildren();
         int index = children.indexOf(treeCell);
-        for (Node node : new Node[] { getDisclosureNode(), getTreeItemGraphic(), treeLineDrawer }) {
+        for (Node node : new Node[] { getDisclosureNode(), getTreeItemGraphic() }) {
             if (node == null || node.getParent() != getSkinnable()) {
                 continue;
             }
 
-            // The tree lines are already drawn at the tree cell.
-            if (node != treeLineDrawer) {
-                double minX = node.getLayoutBounds().getMinX();
-                node.setLayoutX(snapPositionX(node.getLayoutX() + minX + shift) - minX);
-            }
+            double minX = node.getLayoutBounds().getMinX();
+            node.setLayoutX(snapPositionX(node.getLayoutX() + minX + shift) - minX);
 
             index++;
             int currentIndex = children.indexOf(node);
@@ -267,26 +273,20 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         }
     }
 
-    /// Draws the tree lines in the given tree cell, or removes them when they are not shown.
+    /// Draws the tree lines inside the tree cell, so they have its text color and clip, or removes them when not shown.
     private void layoutTreeLines(TreeTableCell<S, ?> treeCell) {
-        boolean showTreeLines = treeCell != null && !getSkinnable().isEmpty()
+        boolean showTreeLines = !getSkinnable().isEmpty()
                 && getSkinnable().getTreeTableView() instanceof ExtendedTreeTableView<S> treeTableView
                 && treeTableView.isShowTreeLines();
-        if (!showTreeLines) {
-            getChildren().remove(treeLineDrawer);
-            treeLineDrawer = null;
+        if (!showTreeLines || !(treeCell instanceof TreeLineOwner owner)) {
+            removeTreeLines();
             return;
         }
 
         if (treeLineDrawer == null) {
             treeLineDrawer = new TreeLineDrawer(this);
         }
-        // The super class may replace the children.
-        if (!getChildren().contains(treeLineDrawer)) {
-            getChildren().add(treeLineDrawer);
-        }
-        treeLineDrawer.setLayoutX(treeCell.getLayoutX());
-        treeLineDrawer.setLayoutY(treeCell.getLayoutY());
+        treeLineDrawer.setOwner(owner);
         treeLineDrawer.drawTreeLines(treeCell.getWidth(), treeCell.getHeight());
     }
 
@@ -328,6 +328,13 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         }
     }
 
+    private void removeTreeLines() {
+        if (treeLineDrawer != null) {
+            treeLineDrawer.setOwner(null);
+            treeLineDrawer = null;
+        }
+    }
+
     /// Returns the tree column, or the first visible leaf column when none is set, or it is hidden.
     private TreeTableColumn<S, ?> resolveTreeColumn() {
         TreeTableColumn<S, ?> treeColumn = getSkinnable().getTreeTableView().getTreeColumn();
@@ -337,5 +344,4 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         }
         return columns.isEmpty() ? null : columns.getFirst();
     }
-
 }

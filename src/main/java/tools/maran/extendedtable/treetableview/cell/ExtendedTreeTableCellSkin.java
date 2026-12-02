@@ -1,5 +1,7 @@
 package tools.maran.extendedtable.treetableview.cell;
 
+import java.util.function.DoubleSupplier;
+
 import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.control.TreeItem;
@@ -8,9 +10,9 @@ import javafx.scene.control.TreeTableColumn;
 import javafx.scene.control.TreeTableRow;
 import javafx.scene.control.TreeTableView;
 import javafx.scene.control.skin.TreeTableCellSkin;
-import javafx.scene.control.skin.TreeTableRowSkin;
 
 import tools.maran.extendedtable.table.common.CellLayout;
+import tools.maran.extendedtable.table.common.ExtendedTableSkin;
 
 /// [TreeTableCellSkin] for the [ExtendedTreeTableCell].
 ///
@@ -100,10 +102,7 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
             nodeLevel--;
         }
 
-        double indentPerLevel = 10;
-        if (treeTableRow.getSkin() instanceof TreeTableRowSkin) {
-            indentPerLevel = ((TreeTableRowSkin<?>) treeTableRow.getSkin()).getIndent();
-        }
+        double indentPerLevel = getIndent(treeTableRow);
         indentation += nodeLevel * indentPerLevel;
 
         double tableColIndent = getTableColumnIndent(tableColumn);
@@ -114,6 +113,11 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
         indentation += graphic == null ? 0 : graphic.prefWidth(getSkinnable().getHeight());
 
         return indentation;
+    }
+
+    private double getIndent(TreeTableRow<S> treeTableRow) {
+        return treeTableRow.getProperties().get(ExtendedTableSkin.INDENT) instanceof DoubleSupplier indent
+                ? indent.getAsDouble() : 10;
     }
 
     private double getTableColumnIndent(TreeTableColumn<S, T> tableColumn) {

@@ -23,6 +23,8 @@ public class TreeLineDrawer extends Path {
 
     private final TreeLineDrawable treeLineDrawable;
 
+    private TreeLineOwner owner;
+
     /// Creates a new [TreeLineDrawer] instance.
     ///
     /// @param treeLineDrawable
@@ -139,6 +141,21 @@ public class TreeLineDrawer extends Path {
         }
 
         getElements().setAll(elements);
+    }
+
+    /// Sets the owner which shows the tree lines. They are removed from the previous one.
+    ///
+    /// @param owner
+    ///         the owner, or null to only remove the tree lines
+    public void setOwner(TreeLineOwner owner) {
+        if (this.owner != null && this.owner != owner) {
+            this.owner.removeTreeLines(this);
+        }
+
+        this.owner = owner;
+        if (owner != null) {
+            owner.addTreeLines(this);
+        }
     }
 
     /// Snaps the given coordinate to the physical pixel grid, so that a line with the given physical width is drawn
