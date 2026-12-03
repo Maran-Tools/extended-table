@@ -7,6 +7,7 @@ import java.util.function.DoubleSupplier;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.ObservableList;
 import javafx.collections.ObservableMap;
@@ -75,6 +76,11 @@ public interface ExtendedTable<S> {
     /// @throws IllegalArgumentException
     ///         when a filtered item is not inside the backing items
     void filter(FilterableColumn<S> column, Collection<S> filteredItems);
+
+    /// Returns the filtered property, which tells whether this table is filtered or not.
+    ///
+    /// @return the filtered property
+    ReadOnlyBooleanProperty filteredProperty();
 
     /// Returns the property with the number of top-level columns, from the first one, which stay fixed while scrolled.
     /// A nested column is fixed with all its children.
@@ -216,6 +222,23 @@ public interface ExtendedTable<S> {
     /// @return true, when the header is shown, false otherwise.
     boolean isShowHeader();
 
+    /// Returns whether this table is valid, see [#validProperty()].
+    ///
+    /// @return true, when this table is valid, false otherwise
+    boolean isValid();
+
+    /// Returns whether the given item is valid for every column.
+    ///
+    /// @param item
+    ///         the item
+    /// @return true, when valid or when the validation is disabled
+    boolean isValid(S item);
+
+    /// Returns whether the table validation is enabled.
+    ///
+    /// @return true, when the table validation is enabled, false otherwise
+    boolean isValidationEnabled();
+
     /// Returns the items property.
     ///
     /// @return items property
@@ -251,6 +274,9 @@ public interface ExtendedTable<S> {
 
     /// Shows all backing items again, which drops all filters.
     void restoreBackingItems();
+
+    /// Revalidates all items if the validation is enabled.
+    void revalidate();
 
     /// Scrolls as little as possible, so that the cell at the given row and column is fully visible and exists right
     /// away, e.g. to edit it.
@@ -303,8 +329,25 @@ public interface ExtendedTable<S> {
     ///         true, when the header should be shown, false otherwise
     void setShowHeader(boolean showHeader);
 
+    /// Sets the validation enabled flag.
+    ///
+    /// @param validationEnabled
+    ///         the validation enabled flag
+    void setValidationEnabled(boolean validationEnabled);
+
     /// Returns the show header property.
     ///
     /// @return the show header property
     BooleanProperty showHeaderProperty();
+
+    /// Returns the valid property, which tells whether this table is valid or not.
+    /// It is specified by the column validators if the validation is enabled.
+    ///
+    /// @return the valid property
+    ReadOnlyBooleanProperty validProperty();
+
+    /// Returns the validation enabled property, which tells whether the table validation is enabled or not.
+    ///
+    /// @return the validation enabled property
+    BooleanProperty validationEnabledProperty();
 }

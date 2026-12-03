@@ -189,9 +189,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
         tableFilter.filter(column, filteredItems);
     }
 
-    /// Returns the filtered property, which tells whether this table is filtered or not.
-    ///
-    /// @return the filtered property
+    @Override
     public final ReadOnlyBooleanProperty filteredProperty() {
         return tableFilter.filteredProperty();
     }
@@ -267,11 +265,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
         return showHeader == null || showHeaderProperty().get();
     }
 
-    /// Check whether the item is valid or not.
-    ///
-    /// @param item
-    ///         the item
-    /// @return true, if the item is valid (validator)
+    @Override
     public final boolean isValid(S item) {
         return validation.isValid(item);
     }
@@ -287,16 +281,12 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
         return validation.isValid(item, tableColumn);
     }
 
-    /// Returns whether this table is valid, see [#validProperty()].
-    ///
-    /// @return true, when this table is valid, false otherwise
+    @Override
     public final boolean isValid() {
         return validation.isValid();
     }
 
-    /// Returns whether the table validation is enabled.
-    ///
-    /// @return true, when the table validation is enabled, false otherwise
+    @Override
     public final boolean isValidationEnabled() {
         return validation.isEnabled();
     }
@@ -348,7 +338,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
         tableFilter.restoreBackingItems();
     }
 
-    /// Revalidates all items if the validation is enabled.
+    @Override
     public void revalidate() {
         validation.revalidate();
     }
@@ -396,10 +386,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
         showHeaderProperty().set(showHeader);
     }
 
-    /// Sets the validation enabled flag.
-    ///
-    /// @param validationEnabled
-    ///         the validation enabled flag
+    @Override
     public final void setValidationEnabled(boolean validationEnabled) {
         validationEnabledProperty().set(validationEnabled);
     }
@@ -412,17 +399,12 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
         return showHeader;
     }
 
-    /// Returns the valid property, which tells whether this table is valid or not.
-    /// It is specified by the column validators if the validation is enabled.
-    ///
-    /// @return the valid property
+    @Override
     public final ReadOnlyBooleanProperty validProperty() {
         return validation.validProperty();
     }
 
-    /// Returns the validation enabled property, which tells whether the table validation is enabled or not.
-    ///
-    /// @return the validation enabled property
+    @Override
     public final BooleanProperty validationEnabledProperty() {
         return validation.enabledProperty();
     }
