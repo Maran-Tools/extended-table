@@ -101,6 +101,20 @@ class ExtendedTreeTableViewTest extends ControlTest {
         });
     }
 
+    @DisplayName("The text of a cell is vertically centered")
+    @ParameterizedTest
+    @ValueSource(doubles = {-1, 24, 40})
+    void testCellTextIsVerticallyCentered(double fixedCellSize) {
+        runOnFxThread(() -> {
+            table.setFixedCellSize(fixedCellSize);
+            showInStage(table, 400, 300);
+
+            IndexedCell<?> cell = TableType.TREE_TABLE_VIEW.getCell(table, 0, column);
+            Node text = cell.lookup(".text");
+            assertEquals(cell.getHeight() / 2, text.getBoundsInParent().getCenterY(), 0.5);
+        });
+    }
+
     @DisplayName("Changing the backing items while the items are bound changes the children of the root, which are shown")
     @Test
     void testChangingTheBackingItemsWhileTheItemsAreBoundChangesTheRootChildren() {
@@ -204,6 +218,35 @@ class ExtendedTreeTableViewTest extends ControlTest {
         });
     }
 
+    @DisplayName("Selecting the header checkbox does nothing when the root is collapsed")
+    @Test
+    void testHeaderCheckBoxWithACollapsedRoot() {
+        runOnFxThread(() -> {
+            CheckBoxTreeTableColumn<Row> checkBoxColumn = new CheckBoxTreeTableColumn<>();
+            checkBoxColumn.setReadFunction(row -> Boolean.valueOf(row.first()));
+            checkBoxColumn.setWriteFunction((row, value) -> row.setFirst(value.toString()));
+            table.getColumns().add(checkBoxColumn);
+            table.setEditable(true);
+
+            TreeItem<Row> root = new TreeItem<>(new Row("false", "Root", null));
+            root.getChildren().addAll(itemA, new TreeItem<>(new Row("false", "B", null)));
+            table.setShowRoot(true);
+            table.setRoot(root);
+            showInStage(table, 400, 300);
+
+            itemA.setExpanded(false);
+            root.setExpanded(false);
+            CheckBox checkBox = (CheckBox) checkBoxColumn.getGraphic();
+            checkBox.fire();
+
+            assertFalse(checkBox.isSelected());
+            assertFalse(root.isExpanded());
+            assertEquals("false", root.getValue().first());
+            assertEquals("false", root.getChildren().get(0).getValue().first());
+            assertEquals("false", root.getChildren().get(1).getValue().first());
+        });
+    }
+
     @DisplayName("Refreshing a column refreshes only its cells")
     @Test
     void testRefreshingAColumnRefreshesOnlyItsCells() {
@@ -217,6 +260,23 @@ class ExtendedTreeTableViewTest extends ControlTest {
 
             assertEquals("X", TableType.TREE_TABLE_VIEW.getCell(table, 0, column).getText());
             assertEquals("A", TableType.TREE_TABLE_VIEW.getCell(table, 0, otherColumn).getText());
+        });
+    }
+
+    @DisplayName("Rows without a disclosure node show their cells")
+    @Test
+    void testRowsWithoutADisclosureNodeShowTheirCells() {
+        runOnFxThread(() -> {
+            table.setRowFactory(_ -> {
+                ExtendedTreeTableRow<Row> row = new ExtendedTreeTableRow<>();
+                row.disclosureNodeProperty().subscribe(_ -> row.setDisclosureNode(null));
+                return row;
+            });
+            showInStage(table, 400, 300);
+
+            IndexedCell<?> cell = TableType.TREE_TABLE_VIEW.getCell(table, 0, column);
+            assertEquals("A", cell.getText());
+            assertTrue(cell.lookup(".text").getLayoutX() > 0);
         });
     }
 

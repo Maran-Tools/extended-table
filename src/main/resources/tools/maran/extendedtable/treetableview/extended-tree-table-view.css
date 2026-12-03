@@ -1,5 +1,10 @@
 @import "../table/common/cell-editors.css";
 
+/* The padding of a .table-cell. Modena has a larger top padding here, to balance the layout of JavaFX. */
+.tree-table-cell {
+    -fx-padding: 0.166667em;
+}
+
 /* Polyfill: Copied from Modena, which only styles the .check-box-table-cell. Remove when Modena is fixed. */
 .check-box-tree-table-cell {
     -fx-alignment: center;
