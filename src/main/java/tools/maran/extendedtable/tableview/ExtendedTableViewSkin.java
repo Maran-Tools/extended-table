@@ -158,8 +158,6 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
             getChildren().remove(tableHeader);
         }
 
-        updateShowHeaderPseudoClass(isShowHeader);
-
         getSkinnable().requestLayout();
     }
 
@@ -220,9 +218,5 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
 
     private BooleanProperty showHeaderProperty() {
         return ((ExtendedTableView<S>) getSkinnable()).showHeaderProperty();
-    }
-
-    private void updateShowHeaderPseudoClass(boolean showHeader) {
-        getSkinnable().pseudoClassStateChanged(PSEUDO_CLASS_SHOW_HEADER, showHeader);
     }
 }

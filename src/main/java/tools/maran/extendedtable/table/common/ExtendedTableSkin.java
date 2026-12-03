@@ -2,9 +2,7 @@ package tools.maran.extendedtable.table.common;
 
 import java.util.function.DoubleSupplier;
 
-import javafx.css.PseudoClass;
-
-/// Keys of the table properties and pseudo classes, which the extended table skins handle.
+/// Keys of the table properties, which the extended table skins handle.
 ///
 /// @author Marius Hanl
 public interface ExtendedTableSkin {
@@ -24,7 +22,4 @@ public interface ExtendedTableSkin {
     String HBAR_VALUE = "hbarValue";
     /// Key for the [DoubleSupplier] of a tree table row, which returns the indent per level. Set by the row skin.
     String INDENT = "indent";
-
-    /// Pseudo class of the table while its header is shown.
-    PseudoClass PSEUDO_CLASS_SHOW_HEADER = PseudoClass.getPseudoClass("show-header");
 }

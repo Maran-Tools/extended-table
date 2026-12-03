@@ -177,8 +177,6 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
             getChildren().remove(tableHeader);
         }
 
-        updateShowHeaderPseudoClass(isShowHeader);
-
         getSkinnable().requestLayout();
     }
 
@@ -273,9 +271,5 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         if (observedRoot != null) {
             observedRoot.addEventHandler(TreeItem.childrenModificationEvent(), treeItemsChangedHandler);
         }
-    }
-
-    private void updateShowHeaderPseudoClass(boolean showHeader) {
-        getSkinnable().pseudoClassStateChanged(PSEUDO_CLASS_SHOW_HEADER, showHeader);
     }
 }
