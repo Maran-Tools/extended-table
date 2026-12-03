@@ -32,6 +32,7 @@ import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.tableview.ExtendedTableView;
 import tools.maran.extendedtable.tableview.cell.ComboBoxTableCell;
 import tools.maran.extendedtable.tableview.cell.ExtendedTableCell;
+import tools.maran.extendedtable.tableview.cell.GenericTextAreaTableCell;
 import tools.maran.extendedtable.tableview.column.AbstractFilterTableColumn;
 import tools.maran.extendedtable.tableview.column.CheckBoxTableColumn;
 import tools.maran.extendedtable.tableview.column.GenericTableColumn;
@@ -39,6 +40,7 @@ import tools.maran.extendedtable.tableview.column.StringTableColumn;
 import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 import tools.maran.extendedtable.treetableview.cell.ComboBoxTreeTableCell;
 import tools.maran.extendedtable.treetableview.cell.ExtendedTreeTableCell;
+import tools.maran.extendedtable.treetableview.cell.GenericTextAreaTreeTableCell;
 import tools.maran.extendedtable.treetableview.column.AbstractFilterTreeTableColumn;
 import tools.maran.extendedtable.treetableview.column.CheckBoxTreeTableColumn;
 import tools.maran.extendedtable.treetableview.column.GenericTreeTableColumn;
@@ -128,6 +130,22 @@ public enum TableType {
         @Override
         public TableColumnBase<?, ?> createStringColumn() {
             StringTableColumn<Row> column = new StringTableColumn<>();
+            column.setReadFunction(Row::first);
+            column.setWriteFunction(Row::setFirst);
+            return column;
+        }
+
+        @Override
+        public TableColumnBase<?, ?> createTextAreaColumn() {
+            GenericTableColumn<Row, String> column = new GenericTableColumn<>() {
+                @Override
+                protected ExtendedTableCell<Row, String> createTableCell() {
+                    GenericTextAreaTableCell<Row, String> cell = new GenericTextAreaTableCell<>();
+                    cell.setReadFunction(value -> value);
+                    cell.setWriteFunction(text -> text);
+                    return cell;
+                }
+            };
             column.setReadFunction(Row::first);
             column.setWriteFunction(Row::setFirst);
             return column;
@@ -233,6 +251,22 @@ public enum TableType {
         }
 
         @Override
+        public TableColumnBase<?, ?> createTextAreaColumn() {
+            GenericTreeTableColumn<Row, String> column = new GenericTreeTableColumn<>() {
+                @Override
+                protected ExtendedTreeTableCell<Row, String> createTreeTableCell() {
+                    GenericTextAreaTreeTableCell<Row, String> cell = new GenericTextAreaTreeTableCell<>();
+                    cell.setReadFunction(value -> value);
+                    cell.setWriteFunction(text -> text);
+                    return cell;
+                }
+            };
+            column.setReadFunction(Row::first);
+            column.setWriteFunction(Row::setFirst);
+            return column;
+        }
+
+        @Override
         public IndexedCell<?> getCell(Control table, int row, TableColumnBase<?, ?> column) {
             return table.lookupAll(getCellSelector()).stream().map(TreeTableCell.class::cast)
                     .filter(cell -> cell.getIndex() == row && cell.getTableColumn() == column).findFirst()
@@ -286,6 +320,9 @@ public enum TableType {
     public Control createTable(List<TableColumnBase<?, ?>> columns) {
         return createTable(columns, List.of(new Row("1", "1", "1"), new Row("2", "2", "2")));
     }
+
+    /// Creates an editable column, which edits the first value of a [Row] with a text area.
+    public abstract TableColumnBase<?, ?> createTextAreaColumn();
 
     /// Selects and edits the cell of the given row and column inside the table.
     @SuppressWarnings({ "unchecked", "rawtypes" })

@@ -86,6 +86,21 @@ class ExtendedTreeTableViewTest extends ControlTest {
         });
     }
 
+    @DisplayName("The cell size provider sets the height of every row, also when it is replaced")
+    @Test
+    void testCellSizeProviderSetsTheHeightOfEveryRow() {
+        runOnFxThread(() -> {
+            table.setCellSizeProvider(row -> row == itemA.getValue() ? 40 : 60);
+            showInStage(table, 400, 300);
+            assertEquals(40, TableType.TREE_TABLE_VIEW.getCell(table, 0, column).getHeight());
+            assertEquals(60, TableType.TREE_TABLE_VIEW.getCell(table, 1, column).getHeight());
+
+            table.setCellSizeProvider(_ -> 50);
+            table.layout();
+            assertEquals(50, TableType.TREE_TABLE_VIEW.getCell(table, 0, column).getHeight());
+        });
+    }
+
     @DisplayName("Changing the backing items while the items are bound changes the children of the root, which are shown")
     @Test
     void testChangingTheBackingItemsWhileTheItemsAreBoundChangesTheRootChildren() {
@@ -189,6 +204,22 @@ class ExtendedTreeTableViewTest extends ControlTest {
         });
     }
 
+    @DisplayName("Refreshing a column refreshes only its cells")
+    @Test
+    void testRefreshingAColumnRefreshesOnlyItsCells() {
+        runOnFxThread(() -> {
+            StringTreeTableColumn<Row> otherColumn = createColumn(100);
+            showInStage(table, 400, 300);
+
+            itemA.getValue().setSecond("X");
+            table.refreshColumn(column);
+            table.layout();
+
+            assertEquals("X", TableType.TREE_TABLE_VIEW.getCell(table, 0, column).getText());
+            assertEquals("A", TableType.TREE_TABLE_VIEW.getCell(table, 0, otherColumn).getText());
+        });
+    }
+
     @DisplayName("Scrolling to an item scrolls to its row")
     @Test
     void testScrollToItem() {
@@ -248,6 +279,22 @@ class ExtendedTreeTableViewTest extends ControlTest {
             table.setShowTreeLines(false);
             table.layout();
             assertNull(table.lookup(".tree-line-drawer"));
+        });
+    }
+
+    @DisplayName("The text of the tree cell follows the indent of its row, also with a new row skin")
+    @Test
+    void testTreeCellFollowsTheIndentOfItsRow() {
+        runOnFxThread(() -> {
+            showInStage(table, 300, 200);
+            ExtendedTreeTableRow<?> row =
+                    (ExtendedTreeTableRow<?>) TableType.TREE_TABLE_VIEW.getCell(table, 1, column).getParent();
+            double x = treeTextX(row, 20);
+            double indentedX = treeTextX(row, 50);
+            assertEquals(x + 30, indentedX);
+
+            row.setSkin(new ExtendedTreeTableRowSkin<>(row));
+            assertEquals(indentedX, treeTextX(row, 50));
         });
     }
 
@@ -353,22 +400,6 @@ class ExtendedTreeTableViewTest extends ControlTest {
             scrollToEnd();
 
             assertNull(table.lookup(".tree-line-drawer"));
-        });
-    }
-
-    @DisplayName("The text of the tree cell follows the indent of its row, also with a new row skin")
-    @Test
-    void testTreeCellFollowsTheIndentOfItsRow() {
-        runOnFxThread(() -> {
-            showInStage(table, 300, 200);
-            ExtendedTreeTableRow<?> row =
-                    (ExtendedTreeTableRow<?>) TableType.TREE_TABLE_VIEW.getCell(table, 1, column).getParent();
-            double x = treeTextX(row, 20);
-            double indentedX = treeTextX(row, 50);
-            assertEquals(x + 30, indentedX);
-
-            row.setSkin(new ExtendedTreeTableRowSkin<>(row));
-            assertEquals(indentedX, treeTextX(row, 50));
         });
     }
 

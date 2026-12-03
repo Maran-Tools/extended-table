@@ -606,7 +606,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
         revalidate();
     }
 
-    /// Sets the items, unless they are bound, which are then shown as they are.
+    /// Sets the items, unless they are bound. Always shown are the children of the root.
     private void setItemsImpl(ObservableList<TreeItem<S>> items) {
         if (!itemsProperty().isBound()) {
             itemsProperty().set(items);

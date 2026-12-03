@@ -16,6 +16,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Label;
 
 import org.junit.jupiter.api.DisplayName;
@@ -43,6 +44,22 @@ class ExtendedTableViewTest extends ControlTest {
             table.itemsProperty().bind(new SimpleObjectProperty<>(rows));
 
             assertSame(rows, table.getItems());
+        });
+    }
+
+    @DisplayName("The cell size provider sets the height of every row, also when it is replaced")
+    @Test
+    void testCellSizeProviderSetsTheHeightOfEveryRow() {
+        runOnFxThread(() -> {
+            ExtendedTableView<Row> table = createTable();
+            table.setCellSizeProvider(row -> row == rowA ? 40 : 60);
+            showInStage(table, 400, 300);
+            assertEquals(40, getCell(table, 0, 0).getHeight());
+            assertEquals(60, getCell(table, 1, 0).getHeight());
+
+            table.setCellSizeProvider(_ -> 50);
+            table.layout();
+            assertEquals(50, getCell(table, 0, 0).getHeight());
         });
     }
 
@@ -143,6 +160,23 @@ class ExtendedTableViewTest extends ControlTest {
         });
     }
 
+    @DisplayName("Refreshing a column refreshes only its cells")
+    @Test
+    void testRefreshingAColumnRefreshesOnlyItsCells() {
+        runOnFxThread(() -> {
+            ExtendedTableView<Row> table = createTable();
+            showInStage(table, 400, 300);
+
+            rowA.setFirst("X");
+            rowA.setSecond("Y");
+            table.refreshColumn(table.getColumns().getFirst());
+            table.layout();
+
+            assertEquals("X", getCell(table, 0, 0).getText());
+            assertEquals("1", getCell(table, 0, 1).getText());
+        });
+    }
+
     @DisplayName("Setting items copies them without notifying a change listener, as the own items stay the value")
     @Test
     void testSettingItemsCopiesThemWithoutNotifyingAChangeListener() {
@@ -198,6 +232,17 @@ class ExtendedTableViewTest extends ControlTest {
         return items;
     }
 
+    /// Creates a table with both rows and a column for their first and second value.
+    private ExtendedTableView<Row> createTable() {
+        StringTableColumn<Row> firstColumn = new StringTableColumn<>();
+        firstColumn.setReadFunction(Row::first);
+        StringTableColumn<Row> secondColumn = new StringTableColumn<>();
+        secondColumn.setReadFunction(Row::second);
+        ExtendedTableView<Row> table = new ExtendedTableView<>(FXCollections.observableArrayList(rowA, rowB));
+        table.getColumns().addAll(List.of(firstColumn, secondColumn));
+        return table;
+    }
+
     private static ExtendedTableView<StringProperty> createValidatedStringPropertyTable() {
         StringTableColumn<StringProperty> column = new StringTableColumn<>();
         column.setReadFunction(StringProperty::get);
@@ -205,5 +250,9 @@ class ExtendedTableViewTest extends ControlTest {
         table.getColumns().add(column);
         table.setValidationEnabled(true);
         return table;
+    }
+
+    private static IndexedCell<?> getCell(ExtendedTableView<?> table, int row, int column) {
+        return TableType.TABLE_VIEW.getCell(table, row, table.getColumns().get(column));
     }
 }

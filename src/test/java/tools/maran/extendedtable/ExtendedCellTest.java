@@ -120,6 +120,28 @@ class ExtendedCellTest extends ControlTest {
         });
     }
 
+    @DisplayName("CTRL + ENTER commits the text of a text area cell, ENTER alone does not")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testControlEnterCommitsTheTextOfATextAreaCell(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("1", "A", null);
+            TableColumnBase<?, ?> column = tableType.createTextAreaColumn();
+            Control table = showEditableTable(tableType, List.of(row), column);
+            IndexedCell<?> cell = tableType.getCell(table, 0, column);
+
+            cell.startEdit();
+            TextInputControl textInput = (TextInputControl) cell.getGraphic();
+            textInput.setText("X");
+            pressKey(textInput, KeyCode.ENTER, false);
+            assertTrue(cell.isEditing());
+
+            pressShortcut(textInput, KeyCode.ENTER);
+            assertEquals("X", row.first());
+            assertFalse(cell.isEditing());
+        });
+    }
+
     @DisplayName("ESC discards the typed text of a text cell")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -198,11 +220,5 @@ class ExtendedCellTest extends ControlTest {
     private IndexedCell<?> getLastRowCell(TableType tableType, Control table) {
         return table.lookupAll(tableType.getCellSelector()).stream().map(node -> (IndexedCell<?>) node)
                 .filter(cell -> cell.getIndex() == 1).findFirst().orElseThrow();
-    }
-
-    private static void layout(Control table, IndexedCell<?> cell) {
-        table.applyCss();
-        cell.requestLayout();
-        table.layout();
     }
 }

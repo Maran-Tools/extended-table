@@ -243,6 +243,21 @@ class FilterPopupControlTest extends ControlTest {
         });
     }
 
+    @DisplayName("The set filter strategy decides which items match the filter text")
+    @Test
+    void testSetFilterStrategyDecidesWhichItemsMatch() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            popup.setFilterStrategy(text -> itemText -> !itemText.equalsIgnoreCase(text));
+            show(popup);
+
+            ((TextField) getFilterPane(popup).lookup(".text-field")).setText("A");
+
+            assertEquals(1, getListView(popup).getItems().size());
+            assertEquals("B", ((SelectableItem<?>) getListView(popup).getItems().getFirst()).getItemText());
+        });
+    }
+
     @DisplayName("TAB in the filter text field moves the focus inside the popup")
     @Test
     void testTabMovesTheFocusInsideThePopup() {

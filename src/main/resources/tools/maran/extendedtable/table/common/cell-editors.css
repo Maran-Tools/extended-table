@@ -54,7 +54,6 @@
 }
 
 .cell-text-area {
-    -fx-padding: 0;
     -fx-min-height: 0;
 }
 
