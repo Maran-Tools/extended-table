@@ -189,7 +189,10 @@ public final class CellKeyboard<T> {
             column += step;
             if (column == -1 || column == columns.size()) {
                 column = Math.floorMod(column, columns.size());
-                row = Math.floorMod(row + step, count);
+                row += step;
+                if (row < 0 || row >= count) {
+                    row = step == 1 ? 0 : count - 1;
+                }
             }
 
             if (row == startRow && column == startColumn) {

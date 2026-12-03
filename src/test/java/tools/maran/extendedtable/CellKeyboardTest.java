@@ -279,6 +279,30 @@ class CellKeyboardTest extends ControlTest {
         });
     }
 
+    @DisplayName("SHIFT + TAB while editing the last row edits the new last row, when the commit removes the last row")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testShiftTabWhileEditingEditsTheNewLastRowWhenTheCommitRemovesTheLastRow(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> firstColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> lastColumn = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, createRows(), firstColumn, lastColumn);
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+            extendedTable.setOnCommit(_ -> extendedTable.getBackingItems().removeLast());
+
+            extendedTable.scrollIntoView(99, null);
+            tableType.edit(table, 99, firstColumn);
+            TextField textField = (TextField) table.getScene().getFocusOwner();
+            textField.setText("x");
+            pressKey(textField, KeyCode.TAB, true);
+
+            assertEquals(99, extendedTable.getItems().size());
+            assertTrue(extendedTable.isEditing());
+            assertEquals(98, extendedTable.getEditingCell().getRow());
+            assertSame(lastColumn, extendedTable.getEditingCell().getTableColumn());
+        });
+    }
+
     @DisplayName("SHIFT + TAB while editing the first cell edits the last cell, which is scrolled into view")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -606,6 +630,30 @@ class CellKeyboardTest extends ControlTest {
             assertSame(firstColumn, extendedTable.getFocusedColumn());
             assertTrue(extendedTable.isEditing());
             assertInstanceOf(TextField.class, table.getScene().getFocusOwner());
+        });
+    }
+
+    @DisplayName("TAB while editing the last cell edits the first cell, when the commit removes the last row")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTabWhileEditingWrapsToTheFirstRowWhenTheCommitRemovesTheLastRow(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> firstColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> lastColumn = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, createRows(), firstColumn, lastColumn);
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+            extendedTable.setOnCommit(_ -> extendedTable.getBackingItems().removeLast());
+
+            extendedTable.scrollIntoView(99, null);
+            tableType.edit(table, 99, lastColumn);
+            TextField textField = (TextField) table.getScene().getFocusOwner();
+            textField.setText("x");
+            pressKey(textField, KeyCode.TAB, false);
+
+            assertEquals(99, extendedTable.getItems().size());
+            assertTrue(extendedTable.isEditing());
+            assertEquals(0, extendedTable.getEditingCell().getRow());
+            assertSame(firstColumn, extendedTable.getEditingCell().getTableColumn());
         });
     }
 
