@@ -366,7 +366,7 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
     private void onShow() {
         // Unselect everything
         if (itemToSelectableItemMap != null) {
-            itemToSelectableItemMap.values().forEach(item -> item.setSelected(false));
+            setSelected(itemToSelectableItemMap.values(), false);
         }
 
         newStatus = null;
@@ -400,14 +400,19 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
         }
     }
 
-    private void toggleShownItemsSelection() {
+    private void setSelected(Collection<SelectableItem<S>> items, boolean selected) {
         suppressSelectionComputing = true;
-        List<SelectableItem<S>> shownItems = filterPane.getItemListView().getItems();
-        boolean selected = !shownItems.stream().allMatch(SelectableItem::isSelected);
-        shownItems.forEach(item -> item.setSelected(selected));
+        for (SelectableItem<S> item : items) {
+            item.setSelected(selected);
+        }
         suppressSelectionComputing = false;
 
         computeSelectionState();
+    }
+
+    private void toggleShownItemsSelection() {
+        List<SelectableItem<S>> shownItems = filterPane.getItemListView().getItems();
+        setSelected(shownItems, !shownItems.stream().allMatch(SelectableItem::isSelected));
     }
 
     private void updateSelectionIndicatorLbl() {
