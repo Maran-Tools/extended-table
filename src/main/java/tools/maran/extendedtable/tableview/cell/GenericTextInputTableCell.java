@@ -163,10 +163,8 @@ public abstract class GenericTextInputTableCell<S, T> extends ExtendedTableCell<
 
         if (empty) {
             setText(null);
-        } else {
-            if (readFunction != null) {
-                setText(readValue(item));
-            }
+        } else if (readFunction != null && !isEditing()) {
+            setText(readValue(item));
         }
     }
 

@@ -164,10 +164,8 @@ public abstract class GenericTextInputTreeTableCell<S, T> extends ExtendedTreeTa
 
         if (empty) {
             setText(null);
-        } else {
-            if (readFunction != null) {
-                setText(readValue(item));
-            }
+        } else if (readFunction != null && !isEditing()) {
+            setText(readValue(item));
         }
     }
 

@@ -2,6 +2,7 @@ package tools.maran.extendedtable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -136,6 +137,28 @@ class ExtendedCellTest extends ControlTest {
 
             assertEquals("1", row.first());
             assertFalse(cell.isEditing());
+        });
+    }
+
+    @DisplayName("Refreshing an editing text cell shows only its editor, and the new text after the edit")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testRefreshingAnEditingTextCellShowsOnlyItsEditor(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("1", "A", null);
+            TableColumnBase<?, ?> column = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, List.of(row), column);
+            IndexedCell<?> cell = tableType.getCell(table, 0, column);
+
+            cell.startEdit();
+            row.setFirst("2");
+            ((ExtendedTable<?>) table).refreshCells();
+            table.layout();
+            assertTrue(cell.isEditing());
+            assertNull(cell.getText());
+
+            pressKey(cell.getGraphic(), KeyCode.ESCAPE, false);
+            assertEquals("2", cell.getText());
         });
     }
 
