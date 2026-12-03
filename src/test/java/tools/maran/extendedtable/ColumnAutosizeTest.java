@@ -41,8 +41,8 @@ class ColumnAutosizeTest extends ControlTest {
             ((ExtendedTable<?>) table).autosizeColumns();
             table.layout();
 
-            TableColumnHeader firstHeader = getHeader(table, firstColumn);
-            TableColumnHeader secondHeader = getHeader(table, secondColumn);
+            TableColumnHeader firstHeader = lookupColumnHeader(table, firstColumn);
+            TableColumnHeader secondHeader = lookupColumnHeader(table, secondColumn);
             assertEquals(firstHeader.getLayoutX() + firstHeader.getWidth(), secondHeader.getLayoutX());
         });
     }
@@ -151,8 +151,8 @@ class ColumnAutosizeTest extends ControlTest {
             show(table);
 
             // The nested column width is only synced on the next layout pass, so we check the leaf headers.
-            TableColumnHeader firstHeader = getHeader(table, firstColumn);
-            TableColumnHeader secondHeader = getHeader(table, secondColumn);
+            TableColumnHeader firstHeader = lookupColumnHeader(table, firstColumn);
+            TableColumnHeader secondHeader = lookupColumnHeader(table, secondColumn);
             double leafHeadersWidth = firstHeader.getWidth() + secondHeader.getWidth();
             assertTrue(leafHeadersWidth > 2 * DEFAULT_COLUMN_WIDTH, "Leaf headers width was " + leafHeadersWidth);
             assertEquals(firstHeader.getLayoutX() + firstHeader.getWidth(), secondHeader.getLayoutX());
@@ -162,12 +162,6 @@ class ColumnAutosizeTest extends ControlTest {
     private static void assertWiderThan(double expectedMinWidth, TableColumnBase<?, ?> column) {
         assertTrue(column.getWidth() > expectedMinWidth,
                 "Column width " + column.getWidth() + " is not wider than " + expectedMinWidth);
-    }
-
-    private TableColumnHeader getHeader(Control table, TableColumnBase<?, ?> column) {
-        return table.lookupAll(".column-header").stream().filter(TableColumnHeader.class::isInstance)
-                .map(TableColumnHeader.class::cast).filter(header -> header.getTableColumn() == column).findFirst()
-                .orElseThrow();
     }
 
     private static void show(Control table) {

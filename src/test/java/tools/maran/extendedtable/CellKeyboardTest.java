@@ -776,8 +776,7 @@ class CellKeyboardTest extends ControlTest {
     void testTypingInANonEditableTableDoesNotScroll(TableType tableType) {
         runOnFxThread(() -> {
             TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
-            List<Row> rows = IntStream.range(0, 100).mapToObj(i -> new Row("" + i, "A", null)).toList();
-            Control table = showEditableTable(tableType, rows, stringColumn);
+            Control table = showEditableTable(tableType, createRows(), stringColumn);
             tableType.setEditable(table, false);
             tableType.select(table, 0, stringColumn);
             tableType.scrollIntoView(table, 99, stringColumn);

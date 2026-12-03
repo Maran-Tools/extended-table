@@ -11,8 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
-import java.util.function.Supplier;
-import java.util.stream.Stream;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -54,14 +52,14 @@ class TableFilterRandomTest extends ControlTest {
     }
 
     /// Applies a random change to the backing items and records it inside the actions.
-    private <T> void changeRandomly(ObservableList<T> backingItems, Supplier<T> newItem, List<String> actions) {
+    private <T> void changeRandomly(ItemTable<T> itemTable, ObservableList<T> backingItems, List<String> actions) {
         int index = random.nextInt(backingItems.size() + 1);
         int count = 1 + random.nextInt(70);
 
         switch (random.nextInt(5)) {
             case 0 -> {
                 actions.add("add(" + index + ", " + count + ")");
-                backingItems.addAll(index, newItems(newItem, count));
+                backingItems.addAll(index, itemTable.newItems(count));
             }
             case 1 -> {
                 int to = Math.min(backingItems.size(), index + count);
@@ -72,13 +70,13 @@ class TableFilterRandomTest extends ControlTest {
                 if (!backingItems.isEmpty()) {
                     int setIndex = random.nextInt(backingItems.size());
                     actions.add("set(" + setIndex + ")");
-                    backingItems.set(setIndex, newItem.get());
+                    backingItems.set(setIndex, itemTable.newItemFactory().get());
                 }
             }
             case 3 -> {
                 // Moves the items and replaces some of them with new ones.
                 List<T> items = new ArrayList<>(backingItems.subList(0, backingItems.size() / 2));
-                items.addAll(newItems(newItem, count));
+                items.addAll(itemTable.newItems(count));
                 Collections.shuffle(items, random);
                 actions.add("setAll(" + items.size() + ")");
                 backingItems.setAll(items);
@@ -93,16 +91,11 @@ class TableFilterRandomTest extends ControlTest {
         }
     }
 
-    private static <T> List<T> newItems(Supplier<T> newItem, int count) {
-        return Stream.generate(newItem).limit(count).toList();
-    }
-
     /// Filters the table and asserts after every random change of its backing items that the same items are
     /// filtered out.
     private <T> void randomChangesOfTheBackingItems(ItemTable<T> itemTable, int run) {
         ExtendedTable<T> table = itemTable.table();
-        Supplier<T> newItem = itemTable.newItemFactory();
-        table.setItems(FXCollections.observableArrayList(newItems(newItem, 300)));
+        table.setItems(FXCollections.observableArrayList(itemTable.newItems(300)));
         ObservableList<T> backingItems = table.getBackingItems();
 
         List<T> filteredItems = backingItems.stream().filter(_ -> random.nextInt(3) == 0).toList();
@@ -115,7 +108,7 @@ class TableFilterRandomTest extends ControlTest {
         for (int step = 0; step < 30; step++) {
             String message = "seed " + seed + ", run " + run + ", actions " + actions;
 
-            assertDoesNotThrow(() -> changeRandomly(backingItems, newItem, actions), message);
+            assertDoesNotThrow(() -> changeRandomly(itemTable, backingItems, actions), message);
 
             List<T> expectedItems = backingItems.stream().filter(item -> !filteredOutItems.contains(item)).toList();
             assertEquals(expectedItems, table.getItems(), message);

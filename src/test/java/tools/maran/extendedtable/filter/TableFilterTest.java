@@ -4,8 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.function.Supplier;
-import java.util.stream.Stream;
 
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
@@ -54,10 +52,9 @@ class TableFilterTest extends ControlTest {
 
     private static <T> void backingItemsAreCreatedFromTheCurrentItems(ItemTable<T> itemTable) {
         ExtendedTable<T> table = itemTable.table();
-        Supplier<T> newItem = itemTable.newItemFactory();
-        table.setItems(FXCollections.observableArrayList(newItems(newItem, 10)));
+        table.setItems(FXCollections.observableArrayList(itemTable.newItems(10)));
         table.getItems().remove(0, 3);
-        table.getItems().addAll(newItems(newItem, 5));
+        table.getItems().addAll(itemTable.newItems(5));
 
         List<T> filteredItems = List.copyOf(table.getItems().subList(0, 4));
         table.filter(new KeyColumn<>(), filteredItems);
@@ -68,11 +65,10 @@ class TableFilterTest extends ControlTest {
 
     private static <T> void itemChangesKeepBackingItemsInSync(ItemTable<T> itemTable) {
         ExtendedTable<T> table = itemTable.table();
-        Supplier<T> newItem = itemTable.newItemFactory();
-        table.setItems(FXCollections.observableArrayList(newItems(newItem, 10)));
+        table.setItems(FXCollections.observableArrayList(itemTable.newItems(10)));
         ObservableList<T> items = table.getItems();
 
-        items.set(2, newItem.get());
+        items.set(2, itemTable.newItemFactory().get());
         assertEquals(items, table.getBackingItems());
 
         items.removeAll(items.get(1), items.get(5), items.get(7));
@@ -81,17 +77,13 @@ class TableFilterTest extends ControlTest {
         FXCollections.sort(items, Comparator.comparingInt(System::identityHashCode));
         assertEquals(items, table.getBackingItems());
 
-        items.setAll(newItems(newItem, 4));
+        items.setAll(itemTable.newItems(4));
         assertEquals(items, table.getBackingItems());
-    }
-
-    private static <T> List<T> newItems(Supplier<T> newItem, int count) {
-        return Stream.generate(newItem).limit(count).toList();
     }
 
     private static <T> void settingTheBackingItemsOrTheItemsKeepsThem(ItemTable<T> itemTable) {
         ExtendedTable<T> table = itemTable.table();
-        List<T> items = newItems(itemTable.newItemFactory(), 3);
+        List<T> items = itemTable.newItems(3);
         table.setItems(FXCollections.observableArrayList(items));
         table.filter(new KeyColumn<>(), items.subList(0, 1));
 
@@ -111,7 +103,7 @@ class TableFilterTest extends ControlTest {
 
     private static <T> void sortingAListBoundToTheBackingItemsKeepsTheFilteredOutItemsHidden(ItemTable<T> itemTable) {
         ExtendedTable<T> table = itemTable.table();
-        List<T> items = newItems(itemTable.newItemFactory(), 4);
+        List<T> items = itemTable.newItems(4);
         ObservableList<T> source = FXCollections.observableArrayList(items);
         Bindings.bindContent(table.getBackingItems(), source);
         table.filter(new KeyColumn<>(), List.of(items.get(1), items.get(2)));

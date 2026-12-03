@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.util.List;
-import java.util.stream.IntStream;
 
 import javafx.collections.FXCollections;
 import javafx.geometry.Orientation;
@@ -50,9 +49,7 @@ class IdleLayoutTest extends ControlTest {
     @EnumSource(TableType.class)
     void testScrolledTableWithAFixedColumn(TableType tableType) {
         runOnFxThread(() -> {
-            List<TableColumnBase<?, ?>> columns = IntStream.range(0, 6)
-                    .<TableColumnBase<?, ?>>mapToObj(i -> tableType.createColumn("Column " + i, "Value"))
-                    .peek(column -> column.setPrefWidth(100)).toList();
+            List<TableColumnBase<?, ?>> columns = tableType.createColumns(6, 100);
             Control table = tableType.createTable(columns, List.of(new Row("1", "1", "1")));
             tableType.setFixedColumnCount(table, 1);
             showInStage(table, 300, 200);

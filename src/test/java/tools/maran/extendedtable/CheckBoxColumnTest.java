@@ -58,9 +58,7 @@ class CheckBoxColumnTest extends ControlTest {
     void testCheckBoxIsOnlyEnabledWhenEverythingIsEditable(TableType tableType) {
         runOnFxThread(() -> {
             TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
-            Control table = tableType.createTable(List.of(column), List.of(new Row("false", "A", null)));
-            tableType.setEditable(table, true);
-            showInStage(table, 400, 300);
+            Control table = showEditableTable(tableType, List.of(new Row("false", "A", null)), column);
 
             IndexedCell<?> cell = tableType.getCell(table, 0, column);
             IndexedCell<?> row = (IndexedCell<?>) cell.getParent();
@@ -244,10 +242,9 @@ class CheckBoxColumnTest extends ControlTest {
     }
 
     private static Control showCheckBoxTable(TableType tableType, Row lastRow) {
-        Control table = tableType.createTable(List.of(tableType.createCheckBoxColumn()),
-                List.of(new Row("false", "A", null), new Row("false", "B", null), lastRow));
-        tableType.setEditable(table, true);
-        showInStage(table, 400, 300);
+        Control table = showEditableTable(tableType,
+                List.of(new Row("false", "A", null), new Row("false", "B", null), lastRow),
+                tableType.createCheckBoxColumn());
         ((ExtendedTable<?>) table).getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         return table;
     }

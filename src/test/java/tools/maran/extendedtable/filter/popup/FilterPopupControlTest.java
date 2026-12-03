@@ -117,7 +117,7 @@ class FilterPopupControlTest extends ControlTest {
             ListView<?> listView = getListView(popup);
             SelectableItem<?> selectableItem = (SelectableItem<?>) listView.getItems().getFirst();
             selectableItem.setSelected(true);
-            TextField filterTextField = (TextField) getFilterPane(popup).lookup(".text-field");
+            TextField filterTextField = getFilterTextField(popup);
 
             pressKey(filterTextField, KeyCode.ENTER, false);
             assertTrue(listView.getItems().stream().allMatch(item -> ((SelectableItem<?>) item).isSelected()));
@@ -133,7 +133,7 @@ class FilterPopupControlTest extends ControlTest {
         runOnFxThread(() -> {
             FilterPopupControl<String> popup = createPopupWithItems();
             show(popup);
-            TextField filterTextField = (TextField) getFilterPane(popup).lookup(".text-field");
+            TextField filterTextField = getFilterTextField(popup);
 
             filterTextField.setText("B");
             pressKey(filterTextField, KeyCode.ENTER, false);
@@ -230,7 +230,7 @@ class FilterPopupControlTest extends ControlTest {
         runOnFxThread(() -> {
             FilterPopupControl<String> popup = createPopupWithItems();
             show(popup);
-            TextField filterTextField = (TextField) getFilterPane(popup).lookup(".text-field");
+            TextField filterTextField = getFilterTextField(popup);
             CheckBox selectAllCheckBox = (CheckBox) getFilterPane(popup).lookup(".check-box");
 
             filterTextField.setText("A");
@@ -251,7 +251,7 @@ class FilterPopupControlTest extends ControlTest {
             popup.setFilterStrategy(text -> itemText -> !itemText.equalsIgnoreCase(text));
             show(popup);
 
-            ((TextField) getFilterPane(popup).lookup(".text-field")).setText("A");
+            getFilterTextField(popup).setText("A");
 
             assertEquals(1, getListView(popup).getItems().size());
             assertEquals("B", ((SelectableItem<?>) getListView(popup).getItems().getFirst()).getItemText());
@@ -265,7 +265,7 @@ class FilterPopupControlTest extends ControlTest {
             FilterPopupControl<String> popup = new FilterPopupControl<>();
             show(popup);
 
-            TextField filterTextField = (TextField) getFilterPane(popup).lookup(".text-field");
+            TextField filterTextField = getFilterTextField(popup);
             filterTextField.requestFocus();
 
             pressKey(filterTextField, KeyCode.TAB, false);
@@ -285,6 +285,10 @@ class FilterPopupControlTest extends ControlTest {
 
     private static Region getFilterPane(FilterPopupControl<String> popup) {
         return (Region) popup.getSkin().getNode();
+    }
+
+    private static TextField getFilterTextField(FilterPopupControl<String> popup) {
+        return (TextField) getFilterPane(popup).lookup(".text-field");
     }
 
     private static ListView<?> getListView(FilterPopupControl<String> popup) {

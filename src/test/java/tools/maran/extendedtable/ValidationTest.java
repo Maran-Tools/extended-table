@@ -276,11 +276,7 @@ class ValidationTest extends ControlTest {
             assertTrue(isMarkedAsInvalid(tableType, table, 0, column));
 
             fixture.enableValidation(1, _ -> true);
-            if (table instanceof ExtendedTableView<?> tableView) {
-                tableView.revalidate();
-            } else {
-                ((ExtendedTreeTableView<?>) table).revalidate();
-            }
+            ((ExtendedTable<?>) table).revalidate();
 
             assertFalse(isMarkedAsInvalid(tableType, table, 0, column));
         });

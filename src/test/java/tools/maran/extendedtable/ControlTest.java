@@ -13,6 +13,7 @@ import javafx.scene.control.Control;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TableColumnBase;
+import javafx.scene.control.skin.TableColumnHeader;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -54,6 +55,19 @@ public abstract class ControlTest extends JavaFxTest {
                     down && button == MouseButton.MIDDLE, down && button == MouseButton.SECONDARY, false,
                     down && button == MouseButton.SECONDARY, true, null));
         }
+    }
+
+    /// Returns the header of the given column.
+    ///
+    /// @param table
+    ///         the table to look up in
+    /// @param column
+    ///         the column of the header
+    /// @return the header
+    protected static TableColumnHeader lookupColumnHeader(Control table, TableColumnBase<?, ?> column) {
+        return table.lookupAll(".column-header").stream().filter(TableColumnHeader.class::isInstance)
+                .map(TableColumnHeader.class::cast).filter(header -> header.getTableColumn() == column).findFirst()
+                .orElseThrow();
     }
 
     /// Returns the node matching the given selector, whose parent is the cell of the given row, e.g. its CheckBox.

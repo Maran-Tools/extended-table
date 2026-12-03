@@ -9,6 +9,8 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -300,6 +302,13 @@ public enum TableType {
     /// Creates a column, which reads and writes the first value of a [Row], but can not convert a typed text.
     public abstract TableColumnBase<?, ?> createColumnWithoutFromStringConverter();
 
+    /// Creates the given number of columns with the given width.
+    public List<TableColumnBase<?, ?>> createColumns(int count, double width) {
+        return IntStream.range(0, count)
+                .<TableColumnBase<?, ?>>mapToObj(i -> createColumn("Column " + i, "Value"))
+                .peek(column -> column.setPrefWidth(width)).toList();
+    }
+
     /// Creates an editable combobox column with the given values, which reads and writes the second value of a [Row].
     public abstract TableColumnBase<?, ?> createComboBoxColumn(List<String> values);
 
@@ -372,7 +381,12 @@ public enum TableType {
         ((ExtendedTable<?>) table).setFixedColumnCount(count);
     }
 
-    public record ItemTable<T>(ExtendedTable<T> table, Supplier<T> newItemFactory) { }
+    public record ItemTable<T>(ExtendedTable<T> table, Supplier<T> newItemFactory) {
+
+        public List<T> newItems(int count) {
+            return Stream.generate(newItemFactory).limit(count).toList();
+        }
+    }
 
     /// [FilterTableFixture] for the [ExtendedTableView].
     static final class TableViewFixture implements FilterTableFixture {

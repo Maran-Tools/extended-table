@@ -38,9 +38,7 @@ class FixedColumnTest extends ControlTest {
     @EnumSource(TableType.class)
     void testFixedCellStaysAtTheLeftEdgeWhenScrolled(TableType tableType) {
         runOnFxThread(() -> {
-            List<TableColumnBase<?, ?>> columns = IntStream.range(0, 5)
-                    .<TableColumnBase<?, ?>>mapToObj(i -> tableType.createColumn("Column " + i, "Value"))
-                    .peek(column -> column.setPrefWidth(100)).toList();
+            List<TableColumnBase<?, ?>> columns = tableType.createColumns(5, 100);
             Control table = tableType.createTable(columns, List.of(new Row("1", "1", "1")));
             tableType.setFixedColumnCount(table, 1);
             showInStage(table, 300, 200);
@@ -65,9 +63,7 @@ class FixedColumnTest extends ControlTest {
     @EnumSource(TableType.class)
     void testFixedNestedColumnStaysAtTheLeftEdgeWithAllItsChildren(TableType tableType) {
         runOnFxThread(() -> {
-            List<TableColumnBase<?, ?>> leafColumns = IntStream.range(0, 8)
-                    .<TableColumnBase<?, ?>>mapToObj(i -> tableType.createColumn("Column " + i, "Value"))
-                    .peek(column -> column.setPrefWidth(100)).toList();
+            List<TableColumnBase<?, ?>> leafColumns = tableType.createColumns(8, 100);
             List<TableColumnBase<?, ?>> columns = new ArrayList<>(leafColumns);
             columns.set(1, tableType.createNestedColumn("Nested", leafColumns.get(1), leafColumns.get(2)));
             columns.remove(2);
@@ -122,9 +118,7 @@ class FixedColumnTest extends ControlTest {
     @EnumSource(TableType.class)
     void testScrolledCellIsClippedWhereOverlappedByTheFixedCells(TableType tableType) {
         runOnFxThread(() -> {
-            List<TableColumnBase<?, ?>> columns = IntStream.range(0, 5)
-                    .<TableColumnBase<?, ?>>mapToObj(i -> tableType.createColumn("Column " + i, "Value"))
-                    .peek(column -> column.setPrefWidth(100)).toList();
+            List<TableColumnBase<?, ?>> columns = tableType.createColumns(5, 100);
             Control table = tableType.createTable(columns, List.of(new Row("1", "1", "1")));
             tableType.setFixedColumnCount(table, 1);
             showInStage(table, 300, 200);
@@ -150,9 +144,7 @@ class FixedColumnTest extends ControlTest {
     @EnumSource(TableType.class)
     void testScrollingToAColumnShowsItFully(TableType tableType) {
         runOnFxThread(() -> {
-            List<TableColumnBase<?, ?>> columns = IntStream.range(0, 5)
-                    .<TableColumnBase<?, ?>>mapToObj(i -> tableType.createColumn("Column " + i, "Value"))
-                    .peek(column -> column.setPrefWidth(100)).toList();
+            List<TableColumnBase<?, ?>> columns = tableType.createColumns(5, 100);
             List<Row> rows = IntStream.range(0, 50).mapToObj(i -> new Row("" + i, "" + i, "" + i)).toList();
             Control table = tableType.createTable(columns, rows);
             tableType.setFixedColumnCount(table, 1);
@@ -177,9 +169,7 @@ class FixedColumnTest extends ControlTest {
     @EnumSource(TableType.class)
     void testScrollingToAColumnShowsItFullyNextToAFixedNestedColumn(TableType tableType) {
         runOnFxThread(() -> {
-            List<TableColumnBase<?, ?>> leafColumns = IntStream.range(0, 8)
-                    .<TableColumnBase<?, ?>>mapToObj(i -> tableType.createColumn("Column " + i, "Value"))
-                    .peek(column -> column.setPrefWidth(100)).toList();
+            List<TableColumnBase<?, ?>> leafColumns = tableType.createColumns(8, 100);
             List<TableColumnBase<?, ?>> columns = new ArrayList<>(leafColumns);
             columns.set(1, tableType.createNestedColumn("Nested", leafColumns.get(1), leafColumns.get(2)));
             columns.remove(2);
@@ -202,9 +192,7 @@ class FixedColumnTest extends ControlTest {
     @EnumSource(TableType.class)
     void testScrollingToAColumnShowsItFullyWhenTheCellsAreSnapped(TableType tableType) {
         runOnFxThread(() -> {
-            List<TableColumnBase<?, ?>> columns = IntStream.range(0, 10)
-                    .<TableColumnBase<?, ?>>mapToObj(i -> tableType.createColumn("Column " + i, "Value"))
-                    .peek(column -> column.setPrefWidth(100.1)).toList();
+            List<TableColumnBase<?, ?>> columns = tableType.createColumns(10, 100.1);
             List<Row> rows = IntStream.range(0, 50).mapToObj(i -> new Row("" + i, "" + i, "" + i)).toList();
             Control table = tableType.createTable(columns, rows);
             tableType.setFixedColumnCount(table, 1);
