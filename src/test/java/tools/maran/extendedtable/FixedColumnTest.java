@@ -26,7 +26,9 @@ import org.junit.jupiter.params.provider.EnumSource;
 import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.tableview.ExtendedTableView;
+import tools.maran.extendedtable.tableview.ExtendedTableViewSkin;
 import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
+import tools.maran.extendedtable.treetableview.ExtendedTreeTableViewSkin;
 
 /// Tests the fixed columns of the [ExtendedTableView] and [ExtendedTreeTableView].
 ///
@@ -55,6 +57,51 @@ class FixedColumnTest extends ControlTest {
             tableType.setFixedColumnCount(table, 0);
             table.layout();
             assertFalse(fixedCell.getStyleClass().contains(fixedStyleClass));
+        });
+    }
+
+    @DisplayName("The fixed columns stay at the left edge when the skin was replaced")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testFixedColumnsStayAtTheLeftEdgeWhenTheSkinWasReplaced(TableType tableType) {
+        runOnFxThread(() -> {
+            List<TableColumnBase<?, ?>> columns = tableType.createColumns(5, 100);
+            Control table = tableType.createTable(columns, List.of(new Row("1", "1", "1")));
+            tableType.setFixedColumnCount(table, 1);
+            showInStage(table, 300, 200);
+            double minX = cellBounds(tableType.getCell(table, 0, columns.getFirst())).getMinX();
+
+            table.setSkin(table instanceof ExtendedTableView<?> tableView ? new ExtendedTableViewSkin<>(tableView)
+                    : new ExtendedTreeTableViewSkin<>((ExtendedTreeTableView<?>) table));
+            table.applyCss();
+            table.layout();
+            lookupScrollBar(table, Orientation.HORIZONTAL).setValue(130);
+            table.layout();
+
+            assertEquals(minX, cellBounds(tableType.getCell(table, 0, columns.getFirst())).getMinX());
+            assertEquals(minX, cellBounds(lookupColumnHeader(table, columns.getFirst())).getMinX());
+        });
+    }
+
+    @DisplayName("The header of a fixed column stays above its cells when all children of a nested column are hidden")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testFixedHeaderStaysAboveItsCellsNextToAHiddenNestedColumn(TableType tableType) {
+        runOnFxThread(() -> {
+            List<TableColumnBase<?, ?>> columns = new ArrayList<>(tableType.createColumns(5, 100));
+            TableColumnBase<?, ?> child = tableType.createStringColumn();
+            columns.add(1, tableType.createNestedColumn("Nested", child));
+            Control table = tableType.createTable(columns, List.of(new Row("1", "1", "1")));
+            tableType.setFixedColumnCount(table, 2);
+            showInStage(table, 300, 200);
+
+            child.setVisible(false);
+            table.layout();
+            lookupScrollBar(table, Orientation.HORIZONTAL).setValue(120);
+            table.layout();
+
+            assertEquals(cellBounds(tableType.getCell(table, 0, columns.get(2))).getMinX(),
+                    cellBounds(lookupColumnHeader(table, columns.get(2))).getMinX());
         });
     }
 
@@ -138,6 +185,27 @@ class FixedColumnTest extends ControlTest {
         for (WeakReference<TableColumnBase<?, ?>> removedColumn : removedColumns) {
             assertNull(removedColumn.get());
         }
+    }
+
+    @DisplayName("The resize area of a fixed column stays at the right edge of its header when scrolled")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testResizeAreaOfFixedColumnStaysAtItsHeaderWhenScrolled(TableType tableType) {
+        runOnFxThread(() -> {
+            List<TableColumnBase<?, ?>> columns = tableType.createColumns(5, 100);
+            Control table = tableType.createTable(columns, List.of(new Row("1", "1", "1")));
+            tableType.setFixedColumnCount(table, 1);
+            showInStage(table, 300, 200);
+
+            lookupScrollBar(table, Orientation.HORIZONTAL).setValue(130);
+            table.layout();
+
+            Node header = lookupColumnHeader(table, columns.getFirst());
+            Node resizeArea = header.getParent().getChildrenUnmodifiable().stream()
+                    .filter(node -> node instanceof Rectangle && node.getProperties().containsValue(columns.getFirst()))
+                    .findFirst().orElseThrow();
+            assertEquals(cellBounds(header).getMaxX(), cellBounds(resizeArea).getCenterX(), 1);
+        });
     }
 
     @DisplayName("The part of a scrolled cell overlapped by the fixed cells is clipped, until it is unfixed")
