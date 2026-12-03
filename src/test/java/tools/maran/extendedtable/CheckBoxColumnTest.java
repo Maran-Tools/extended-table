@@ -4,12 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
+import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.geometry.Insets;
@@ -20,9 +23,15 @@ import javafx.scene.control.Control;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableColumnBase;
+import javafx.scene.control.TablePosition;
 import javafx.scene.control.TableSelectionModel;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TreeTableColumn;
+import javafx.scene.control.TreeTablePosition;
+import javafx.scene.control.TreeTableView;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.VBox;
 import javafx.util.Callback;
@@ -249,6 +258,73 @@ class CheckBoxColumnTest extends ControlTest {
         });
     }
 
+    @DisplayName("The header checkbox still follows the cells after a commit failed while selecting all items")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testHeaderCheckBoxFollowsTheCellsAfterAFailedCommit(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
+            Control table = showEditableTable(tableType,
+                    List.of(new Row("false", "A", null), new Row("false", "B", null)), column);
+            CheckBox checkBox = (CheckBox) column.getGraphic();
+            AtomicBoolean failing = new AtomicBoolean(true);
+            table.addEventHandler(ExtendedTable.preCommitEvent(), _ -> {
+                if (failing.get()) {
+                    throw new IllegalStateException();
+                }
+            });
+
+            assertThrows(IllegalStateException.class, checkBox::fire);
+
+            failing.set(false);
+            click(lookupInRow(table, ".check-box", 0));
+            assertTrue(checkBox.isIndeterminate());
+        });
+    }
+
+    @DisplayName("The header checkbox follows the remaining items, when the commit of a cell removes its row")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testHeaderCheckBoxFollowsTheItemsRemainingAfterACommit(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
+            Control table = showEditableTable(tableType,
+                    List.of(new Row("false", "A", null), new Row("false", "B", null)), column);
+            CheckBox checkBox = (CheckBox) column.getGraphic();
+            ObservableList<?> items = ((ExtendedTable<?>) table).getItems();
+            table.addEventHandler(ExtendedTable.commitEvent(), _ -> items.removeFirst());
+
+            click(lookupInRow(table, ".check-box", 0));
+            assertFalse(checkBox.isIndeterminate());
+            assertFalse(checkBox.isSelected());
+
+            table.layout();
+            click(lookupInRow(table, ".check-box", 0));
+            assertTrue(checkBox.isDisabled());
+            assertFalse(checkBox.isSelected());
+        });
+    }
+
+    @DisplayName("The header checkbox is enabled when the only null value is committed")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    void testHeaderCheckBoxIsEnabledWhenANullValueIsCommitted(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
+            Control table = showEditableTable(tableType, List.of(new Row(null, "A", null)), column);
+
+            Event.fireEvent(column, table instanceof TableView tableView
+                    ? new TableColumn.CellEditEvent<>(tableView, new TablePosition<>(tableView, 0, (TableColumn) column),
+                            TableColumn.editCommitEvent(), true)
+                    : new TreeTableColumn.CellEditEvent<>((TreeTableView) table,
+                            new TreeTablePosition<>((TreeTableView) table, 0, (TreeTableColumn) column),
+                            TreeTableColumn.editCommitEvent(), true));
+
+            assertFalse(column.getGraphic().isDisabled());
+        });
+    }
+
     @DisplayName("The header checkbox is only shown while the column has no nested columns")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -307,6 +383,25 @@ class CheckBoxColumnTest extends ControlTest {
             assertEquals("true", rowB.first());
             assertEquals("true", rowC.first());
             assertTrue(checkBox.isSelected());
+        });
+    }
+
+    @DisplayName("Selecting the header checkbox selects all items, also when the commit removes them")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testHeaderCheckBoxSelectsItemsRemovedByTheCommit(TableType tableType) {
+        runOnFxThread(() -> {
+            List<Row> rows = List.of(new Row("false", "A", null), new Row("false", "B", null),
+                    new Row("false", "C", null));
+            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
+            Control table = showEditableTable(tableType, rows, column);
+            ObservableList<?> items = ((ExtendedTable<?>) table).getItems();
+            table.addEventHandler(ExtendedTable.commitEvent(), _ -> items.removeFirst());
+
+            ((CheckBox) column.getGraphic()).fire();
+
+            assertEquals(List.of("true", "true", "true"), rows.stream().map(Row::first).toList());
+            assertTrue(items.isEmpty());
         });
     }
 

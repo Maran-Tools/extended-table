@@ -112,7 +112,23 @@ public class CheckBoxTableColumn<S> extends GenericTableColumn<S, Boolean> {
             return;
         }
 
-        decideCheckBoxState(newValue);
+        decideCheckBoxState();
+    }
+
+    private void commitAllItems(boolean newValue) {
+        int row = 0;
+        while (row < getItems().size()) {
+            int size = getItems().size();
+            // We can not change a null value.
+            if (readValue(getItems().get(row)) != null) {
+                fireEditCommit(row, newValue);
+            }
+
+            // The next item moved up when the commit removed an item.
+            if (getItems().size() >= size) {
+                row++;
+            }
+        }
     }
 
     private void decideCheckBoxState() {
@@ -155,27 +171,10 @@ public class CheckBoxTableColumn<S> extends GenericTableColumn<S, Boolean> {
         checkBox.setSelected(selectedFound);
     }
 
-    /// Faster method than [#decideCheckBoxState()] as we already have a hint of what we need to check.
-    ///
-    /// @param isSelected
-    ///         the selected flag
-    private void decideCheckBoxState(Boolean isSelected) {
-        if (!isCheckBoxUsed()) {
-            return;
-        }
-
-        if (isSelected == null) {
-            // We need to call the expensive method as the state is more complex.
-            decideCheckBoxState();
-            return;
-        }
-
-        Boolean opposite = !isSelected;
-        boolean mixed = getItems().stream().anyMatch(item -> opposite.equals(readValue(item)));
-        checkBox.setIndeterminate(mixed);
-        if (!mixed) {
-            checkBox.setSelected(isSelected);
-        }
+    private void fireEditCommit(int row, boolean newValue) {
+        // Fire an event the same way JavaFX does so that all listeners will be triggered.
+        Event.fireEvent(this, new CellEditEvent<>(getTableView(), new TablePosition<>(getTableView(), row, this),
+                TableColumn.editCommitEvent(), newValue));
     }
 
     private boolean isCheckBoxUsed() {
@@ -184,18 +183,11 @@ public class CheckBoxTableColumn<S> extends GenericTableColumn<S, Boolean> {
 
     private void selectAllItems(boolean newValue) {
         isSelectingAll = true;
-        ObservableList<S> items = getItems();
-        for (int index = 0; index < items.size(); index++) {
-            Boolean oldValue = readValue(items.get(index));
-            // We can not change a null value.
-            if (oldValue != null) {
-                // Fire an event the same way JavaFX does so that all listeners will be triggered.
-                CellEditEvent<S, Boolean> editEvent = new CellEditEvent<>(getTableView(),
-                        new TablePosition<>(getTableView(), index, this), TableColumn.editCommitEvent(), newValue);
-                Event.fireEvent(this, editEvent);
-            }
+        try {
+            commitAllItems(newValue);
+        } finally {
+            isSelectingAll = false;
         }
-        isSelectingAll = false;
 
         // Since we changed the state of all cells of this column, we need to refresh them.
         ((ExtendedTableView<S>) getTableView()).refreshColumn(this);

@@ -115,7 +115,33 @@ public class CheckBoxTreeTableColumn<S> extends GenericTreeTableColumn<S, Boolea
             return;
         }
 
-        decideCheckBoxState(newValue);
+        decideCheckBoxState();
+    }
+
+    private void commitAllItems(boolean newValue) {
+        int row = -1;
+        int index = 0;
+        while (index < getItems().size()) {
+            int size = getItems().size();
+            TreeItem<S> item = getItems().get(index);
+            if (row < 0) {
+                row = getTreeTableView().getRow(item);
+            }
+
+            // We can not change a null value.
+            if (readValue(item.getValue()) != null) {
+                fireEditCommit(row, newValue);
+            }
+
+            // The next item moved up when the commit removed an item.
+            if (getItems().size() < size) {
+                row = -1;
+                continue;
+            }
+
+            index++;
+            row = item.isExpanded() && !item.isLeaf() ? -1 : row + 1;
+        }
     }
 
     private void decideCheckBoxState() {
@@ -158,27 +184,10 @@ public class CheckBoxTreeTableColumn<S> extends GenericTreeTableColumn<S, Boolea
         checkBox.setSelected(selectedFound);
     }
 
-    /// Faster method than [#decideCheckBoxState()] as we already have a hint of what we need to check.
-    ///
-    /// @param isSelected
-    ///         the selected flag
-    private void decideCheckBoxState(Boolean isSelected) {
-        if (!isCheckBoxUsed()) {
-            return;
-        }
-
-        if (isSelected == null) {
-            // We need to call the expensive method as the state is more complex.
-            decideCheckBoxState();
-            return;
-        }
-
-        Boolean opposite = !isSelected;
-        boolean mixed = getItems().stream().anyMatch(item -> opposite.equals(readValue(item.getValue())));
-        checkBox.setIndeterminate(mixed);
-        if (!mixed) {
-            checkBox.setSelected(isSelected);
-        }
+    private void fireEditCommit(int row, boolean newValue) {
+        // Fire an event the same way JavaFX does so that all listeners will be triggered.
+        Event.fireEvent(this, new CellEditEvent<>(getTreeTableView(),
+                new TreeTablePosition<>(getTreeTableView(), row, this), TreeTableColumn.editCommitEvent(), newValue));
     }
 
     private boolean isCheckBoxUsed() {
@@ -186,31 +195,15 @@ public class CheckBoxTreeTableColumn<S> extends GenericTreeTableColumn<S, Boolea
     }
 
     private void selectAllItems(boolean newValue) {
-        TreeTableView<S> treeTableView = getTreeTableView();
-
         isSelectingAll = true;
-        // TreeTableView.getRow() is linear, so the row is tracked and only looked up after an expanded item.
-        int row = -1;
-        for (TreeItem<S> item : getItems()) {
-            if (row < 0) {
-                row = treeTableView.getRow(item);
-            }
-
-            Boolean oldValue = readValue(item.getValue());
-            // We can not change a null value.
-            if (oldValue != null) {
-                // Fire an event the same way JavaFX does so that all listeners will be triggered.
-                CellEditEvent<S, Boolean> editEvent = new CellEditEvent<>(treeTableView,
-                        new TreeTablePosition<>(treeTableView, row, this), TreeTableColumn.editCommitEvent(), newValue);
-                Event.fireEvent(this, editEvent);
-            }
-
-            row = item.isExpanded() && !item.isLeaf() ? -1 : row + 1;
+        try {
+            commitAllItems(newValue);
+        } finally {
+            isSelectingAll = false;
         }
-        isSelectingAll = false;
 
         // Since we changed the state of all cells of this column, we need to refresh them.
-        ((ExtendedTreeTableView<S>) treeTableView).refreshColumn(this);
+        ((ExtendedTreeTableView<S>) getTreeTableView()).refreshColumn(this);
     }
 
 }
