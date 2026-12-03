@@ -3,7 +3,6 @@ package tools.maran.extendedtable.tableview.cell;
 import javafx.collections.ObservableList;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContentDisplay;
-import javafx.util.Callback;
 import javafx.util.StringConverter;
 
 import tools.maran.extendedtable.table.common.CellComboBox;
@@ -17,8 +16,6 @@ import tools.maran.extendedtable.table.common.CellComboBox;
 public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
 
     private final ObservableList<T> items;
-
-    private Callback<T, String> readFunction;
 
     private ComboBox<T> comboBox;
 
@@ -53,14 +50,6 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
     public void commitEdit(T newValue) {
         super.commitEdit(newValue);
         comboBox.hide();
-    }
-
-    /// Sets the read function which transforms the cell value into the text shown in the [ComboBox].
-    ///
-    /// @param readFunction
-    ///         the read function
-    public final void setReadFunction(Callback<T, String> readFunction) {
-        this.readFunction = readFunction;
     }
 
     @Override
@@ -114,18 +103,6 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
         passClicksToCell(cbx);
 
         return cbx;
-    }
-
-    /// Calls the read function of the cell to get the value.
-    ///
-    /// @param item
-    ///         the content of the cell
-    /// @return the cell value
-    protected String readValue(T item) {
-        if (readFunction == null) {
-            return null;
-        }
-        return readFunction.call(item);
     }
 
     @Override

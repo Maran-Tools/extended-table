@@ -63,6 +63,7 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
         super.updateItem(item, empty);
 
         if (empty || item == null) {
+            setText(null);
             setGraphic(null);
             setEditable(false);
         } else {
@@ -74,6 +75,7 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
             }
 
             checkBox.setSelected(item);
+            setText(readValue(item));
             setGraphic(checkBox);
         }
     }

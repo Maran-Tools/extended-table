@@ -13,6 +13,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Skin;
 import javafx.scene.control.TableCell;
 import javafx.scene.input.MouseEvent;
+import javafx.util.Callback;
 
 import tools.maran.extendedtable.tableview.ExtendedTableView;
 
@@ -30,6 +31,8 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
     private static final PseudoClass INVALID_PSEUDOCLASS = PseudoClass.getPseudoClass("invalid");
 
     private BooleanBinding effectivelyEditable;
+
+    private Callback<T, String> readFunction;
 
     private S editedItem;
     private int editedRow = -1;
@@ -117,6 +120,14 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
         updateItem(newValue, false);
     }
 
+    /// Sets the read function which transforms the cell value into the text shown by the cell.
+    ///
+    /// @param readFunction
+    ///         the read function
+    public final void setReadFunction(Callback<T, String> readFunction) {
+        this.readFunction = readFunction;
+    }
+
     @Override
     public void startEdit() {
         if (isEditing()) {
@@ -153,6 +164,18 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
         }
 
         updateInvalidPseudoclass(isValid);
+    }
+
+    /// Calls the read function of the cell to get the text.
+    ///
+    /// @param item
+    ///         the content of the cell
+    /// @return the text, or null when no read function is set
+    protected String readValue(T item) {
+        if (readFunction == null) {
+            return null;
+        }
+        return readFunction.call(item);
     }
 
     @Override

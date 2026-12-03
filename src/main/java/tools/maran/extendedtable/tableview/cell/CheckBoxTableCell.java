@@ -63,6 +63,7 @@ public class CheckBoxTableCell<S> extends ExtendedTableCell<S, Boolean> implemen
         super.updateItem(item, empty);
 
         if (empty || item == null) {
+            setText(null);
             setGraphic(null);
             setEditable(false);
         } else {
@@ -74,6 +75,7 @@ public class CheckBoxTableCell<S> extends ExtendedTableCell<S, Boolean> implemen
             }
 
             checkBox.setSelected(item);
+            setText(readValue(item));
             setGraphic(checkBox);
         }
     }

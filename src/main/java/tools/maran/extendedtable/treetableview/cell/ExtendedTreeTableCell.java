@@ -15,6 +15,7 @@ import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeTableCell;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.util.Callback;
 
 import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 import tools.maran.extendedtable.treetableview.line.TreeLineDrawer;
@@ -34,6 +35,8 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> implements 
     private static final PseudoClass INVALID_PSEUDOCLASS = PseudoClass.getPseudoClass("invalid");
 
     private BooleanBinding effectivelyEditable;
+
+    private Callback<T, String> readFunction;
 
     private TreeItem<S> editedItem;
     private int editedRow = -1;
@@ -133,6 +136,14 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> implements 
         getChildren().remove(treeLineDrawer);
     }
 
+    /// Sets the read function which transforms the cell value into the text shown by the cell.
+    ///
+    /// @param readFunction
+    ///         the read function
+    public final void setReadFunction(Callback<T, String> readFunction) {
+        this.readFunction = readFunction;
+    }
+
     @Override
     public void startEdit() {
         if (isEditing()) {
@@ -169,6 +180,18 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> implements 
         }
 
         updateInvalidPseudoclass(isValid);
+    }
+
+    /// Calls the read function of the cell to get the text.
+    ///
+    /// @param item
+    ///         the content of the cell
+    /// @return the text, or null when no read function is set
+    protected String readValue(T item) {
+        if (readFunction == null) {
+            return null;
+        }
+        return readFunction.call(item);
     }
 
     @Override

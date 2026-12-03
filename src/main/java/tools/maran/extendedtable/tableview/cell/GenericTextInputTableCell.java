@@ -17,7 +17,6 @@ public abstract class GenericTextInputTableCell<S, T> extends ExtendedTableCell<
 
     private TextInputControl textInputControl;
 
-    private Callback<T, String> readFunction;
     private Callback<String, T> writeFunction;
 
     private boolean isCancelEdit;
@@ -36,11 +35,7 @@ public abstract class GenericTextInputTableCell<S, T> extends ExtendedTableCell<
         // Instead of cancelling, we commit the text instead.
         if (!isCancelEdit) {
             commitText(textInputControl.getText());
-
-            // If the commit did not work, we pass down and cancel instead.
-            if (!isEditing()) {
-                return;
-            }
+            return;
         }
 
         isCancelEdit = false;
@@ -78,14 +73,6 @@ public abstract class GenericTextInputTableCell<S, T> extends ExtendedTableCell<
             textInputControl.end();
         }
         return isEditing();
-    }
-
-    /// Sets the read function which transforms the cell value into the text shown in the [TextInputControl].
-    ///
-    /// @param readFunction
-    ///         the read function
-    public final void setReadFunction(Callback<T, String> readFunction) {
-        this.readFunction = readFunction;
     }
 
     /// Sets the write function which transforms the committed text back into the cell value.
@@ -129,12 +116,13 @@ public abstract class GenericTextInputTableCell<S, T> extends ExtendedTableCell<
     }
 
     /// Commits the given text by converting it with the write function and committing the result.
-    /// Does nothing when no write function is set.
+    /// Cancels the edit when no write function is set.
     ///
     /// @param text
     ///         the text to commit
     protected void commitText(String text) {
         if (writeFunction == null) {
+            cancelText();
             return;
         }
 
@@ -146,25 +134,13 @@ public abstract class GenericTextInputTableCell<S, T> extends ExtendedTableCell<
     /// @return the newly created [TextInputControl]
     protected abstract TextInputControl createTextInput();
 
-    /// Calls the read function of the cell to get the value.
-    ///
-    /// @param item
-    ///         the content of the cell
-    /// @return the cell value
-    protected String readValue(T item) {
-        if (readFunction == null) {
-            return null;
-        }
-        return readFunction.call(item);
-    }
-
     @Override
     protected void updateItem(T item, boolean empty) {
         super.updateItem(item, empty);
 
         if (empty) {
             setText(null);
-        } else if (readFunction != null && !isEditing()) {
+        } else if (!isEditing()) {
             setText(readValue(item));
         }
     }
@@ -175,9 +151,6 @@ public abstract class GenericTextInputTableCell<S, T> extends ExtendedTableCell<
     ///         the content of the cell
     /// @return the cell value
     protected T writeValue(String text) {
-        if (writeFunction == null) {
-            return null;
-        }
         return writeFunction.call(text);
     }
 

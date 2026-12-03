@@ -12,6 +12,7 @@ import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
 import javafx.scene.control.Cell;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.IndexedCell;
@@ -20,6 +21,7 @@ import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.Region;
+import javafx.util.Callback;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,7 +30,9 @@ import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.tableview.cell.ExtendedTableCell;
+import tools.maran.extendedtable.tableview.cell.GenericTextInputTableCell;
 import tools.maran.extendedtable.treetableview.cell.ExtendedTreeTableCell;
+import tools.maran.extendedtable.treetableview.cell.GenericTextInputTreeTableCell;
 
 /// Tests the [ExtendedTableCell] and [ExtendedTreeTableCell].
 ///
@@ -97,6 +101,36 @@ class ExtendedCellTest extends ControlTest {
         });
     }
 
+    @DisplayName("A checkbox cell shows the text of its read function next to the checkbox")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    @SuppressWarnings("unchecked")
+    void testCheckBoxCellShowsTheTextOfItsReadFunction(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
+            Control table = showEditableTable(tableType, List.of(new Row("true", "A", null)), column);
+            IndexedCell<?> cell = tableType.getCell(table, 0, column);
+            assertNull(cell.getText());
+
+            Callback<Boolean, String> readFunction = value -> value ? "Yes" : "No";
+            if (cell instanceof ExtendedTableCell<?, ?> tableCell) {
+                ((ExtendedTableCell<?, Boolean>) tableCell).setReadFunction(readFunction);
+            } else {
+                ((ExtendedTreeTableCell<?, Boolean>) cell).setReadFunction(readFunction);
+            }
+            CheckBox checkBox = (CheckBox) cell.getGraphic();
+
+            checkBox.fire();
+            assertEquals("No", cell.getText());
+
+            checkBox.fire();
+            assertEquals("Yes", cell.getText());
+
+            cell.updateIndex(-1);
+            assertNull(cell.getText());
+        });
+    }
+
     @DisplayName("A commit fires the pre commit before and the commit after writing, but not for an unchanged value")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -119,6 +153,36 @@ class ExtendedCellTest extends ControlTest {
             cell.startEdit();
             cell.commitEdit("X");
             assertEquals(List.of("pre commit 1", "commit X"), events);
+        });
+    }
+
+    @DisplayName("Committing the text of a text cell without a write function cancels the edit")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testCommittingTheTextWithoutAWriteFunctionCancelsTheEdit(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("1", "A", null);
+            TableColumnBase<?, ?> column = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, List.of(row), column);
+            IndexedCell<?> cell = tableType.getCell(table, 0, column);
+            setWriteFunction(cell, null);
+
+            for (Runnable endEdit : List.<Runnable>of(() -> cell.getGraphic().fireEvent(new ActionEvent()),
+                    cell::cancelEdit, table::requestFocus)) {
+                cell.startEdit();
+                ((TextInputControl) cell.getGraphic()).setText("X");
+                endEdit.run();
+
+                assertEquals("1", row.first());
+                assertFalse(cell.isEditing());
+            }
+
+            setWriteFunction(cell, text -> text);
+            cell.startEdit();
+            ((TextInputControl) cell.getGraphic()).setText("X");
+            cell.cancelEdit();
+
+            assertEquals("X", row.first());
         });
     }
 
@@ -307,4 +371,14 @@ class ExtendedCellTest extends ControlTest {
         return table.lookupAll(tableType.getCellSelector()).stream().map(node -> (IndexedCell<?>) node)
                 .filter(cell -> cell.getIndex() == 1).findFirst().orElseThrow();
     }
+
+    @SuppressWarnings("unchecked")
+    private static void setWriteFunction(IndexedCell<?> cell, Callback<String, String> writeFunction) {
+        if (cell instanceof GenericTextInputTableCell<?, ?> tableCell) {
+            ((GenericTextInputTableCell<?, String>) tableCell).setWriteFunction(writeFunction);
+        } else {
+            ((GenericTextInputTreeTableCell<?, String>) cell).setWriteFunction(writeFunction);
+        }
+    }
+
 }
