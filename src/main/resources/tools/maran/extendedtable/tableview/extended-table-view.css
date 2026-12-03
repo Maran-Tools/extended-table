@@ -1,14 +1,5 @@
 @import "../table/common/cell-editors.css";
 
-/* An editing cell draws the ring, its editor is transparent. The selector beats the selected cells of Modena. */
-
-.table-view > .virtual-flow > .clipped-container > .sheet > .table-row-cell:filled > .table-cell:editing {
-    -fx-background: -fx-control-inner-background;
-    -fx-background-color: -fx-focus-color, -fx-control-inner-background;
-    -fx-background-insets: 0, 2;
-    -fx-border-color: transparent;
-}
-
 /* Header */
 
 .table-view > .header {

@@ -4,9 +4,16 @@
  * Custom style for cell editors.
  */
 
+/* An editing cell draws the ring, its editor is transparent. */
+.virtual-flow > .clipped-container > .sheet > .indexed-cell.cell:filled > .indexed-cell:editing {
+    -fx-background: -fx-control-inner-background;
+    -fx-background-color: -fx-focus-color, -fx-control-inner-background;
+    -fx-background-insets: 0, 2;
+    -fx-border-color: transparent;
+}
+
 /* The box of an unfocused CheckBox, as the editing cell draws the ring. */
-.table-cell:editing > .cell-check-box:focused > .box,
-.tree-table-cell:editing > .cell-check-box:focused > .box {
+.indexed-cell:editing > .cell-check-box:focused > .box {
     -fx-background-color: -fx-outer-border, -fx-background;
     -fx-background-insets: 0, 1;
 }
