@@ -273,6 +273,26 @@ class ExtendedCellTest extends ControlTest {
         });
     }
 
+    @DisplayName("Removing the column of an editing text cell discards the typed text")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testRemovingTheColumnOfAnEditingTextCellDiscardsTheTypedText(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("1", "A", null);
+            TableColumnBase<?, ?> column = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, List.of(row), column, tableType.createStringColumn());
+            IndexedCell<?> cell = tableType.getCell(table, 0, column);
+
+            cell.startEdit();
+            ((TextInputControl) cell.getGraphic()).setText("X");
+            ((ExtendedTable<?>) table).getColumns().remove(column);
+            table.layout();
+
+            assertEquals("1", row.first());
+            assertFalse(((ExtendedTable<?>) table).isEditing());
+        });
+    }
+
     @DisplayName("A row is snapped to whole pixels when its cells are not")
     @ParameterizedTest
     @EnumSource(TableType.class)
