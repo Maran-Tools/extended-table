@@ -52,9 +52,9 @@ public interface FilterTableFixture {
 
     void removeBackingRow(Row row);
 
-    void removeVisibleRow(Row row);
-
     void removeColumn(int columnIndex);
+
+    void removeVisibleRow(Row row);
 
     void replaceBackingRow(Row oldRow, Row newRow);
 
@@ -65,14 +65,16 @@ public interface FilterTableFixture {
     /// Sets the comparator of the filter popup entries, before the popup is shown for the first time.
     void setFilterComparator(int columnIndex, Comparator<Row> comparator);
 
+    void setFilteringDisabled(int columnIndex, boolean disabled);
+
     void setRows(List<Row> rows);
 
     void sortBackingRows(Comparator<Row> comparator);
 
-    /// Sorts the shown rows in code, without sorting the table by a column.
-    void sortVisibleRows(Comparator<Row> comparator);
-
     /// Sorts the table descending by the column, like a user does by clicking on its header.
     void sortDescendingBy(int columnIndex);
+
+    /// Sorts the shown rows in code, without sorting the table by a column.
+    void sortVisibleRows(Comparator<Row> comparator);
 
 }

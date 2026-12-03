@@ -532,6 +532,12 @@ public enum TableType {
         }
 
         @Override
+        public void setFilteringDisabled(int columnIndex, boolean disabled) {
+            ((AbstractFilterTableColumn<Row, ?>) tableView.getColumns().get(columnIndex)).setFilteringDisabled(
+                    disabled);
+        }
+
+        @Override
         public void setRows(List<Row> rows) {
             tableView.setItems(FXCollections.observableArrayList(rows));
         }
@@ -709,6 +715,12 @@ public enum TableType {
                         popupControl.setComparator(Comparator.comparing(TreeItem::getValue, comparator));
                         return popupControl;
                     });
+        }
+
+        @Override
+        public void setFilteringDisabled(int columnIndex, boolean disabled) {
+            ((AbstractFilterTreeTableColumn<Row, ?>) treeTableView.getColumns().get(columnIndex)).setFilteringDisabled(
+                    disabled);
         }
 
         @Override
