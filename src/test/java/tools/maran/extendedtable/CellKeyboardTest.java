@@ -50,6 +50,30 @@ class CellKeyboardTest extends ControlTest {
     /// `-fx-focus-color` of Modena.
     private static final Color MODENA_FOCUS_COLOR = Color.web("#039ed3");
 
+    @DisplayName("The cell of the CheckBox focused by TAB shows the focus ring, not its box")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testCellOfTheFocusedCheckBoxShowsTheFocusRing(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> checkBoxColumn = tableType.createCheckBoxColumn();
+            Control table = showEditableTable(tableType, List.of(new Row("false", "A", null)), stringColumn,
+                    checkBoxColumn);
+            CheckBox checkBox = lookupInRow(table, ".check-box", 0);
+            Region box = (Region) checkBox.lookup(".box");
+            Region cell = (Region) checkBox.getParent();
+
+            tableType.edit(table, 0, stringColumn);
+            pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);
+            table.applyCss();
+            table.layout();
+
+            assertSame(checkBox, table.getScene().getFocusOwner());
+            assertEquals(MODENA_FOCUS_COLOR, cell.getBackground().getFills().getFirst().getFill());
+            assertNotEquals(MODENA_FOCUS_COLOR, box.getBackground().getFills().getFirst().getFill());
+        });
+    }
+
     @DisplayName("SHORTCUT + C on a focused header button does not copy the cells")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -176,30 +200,6 @@ class CellKeyboardTest extends ControlTest {
             pressShortcut(table, KeyCode.C);
 
             assertEquals("1", Clipboard.getSystemClipboard().getString());
-        });
-    }
-
-    /// The ring is the one of the theme, Modena's `.check-box-table-cell`, which the tree table copies.
-    @DisplayName("The CheckBox focused by TAB shows the focus ring of Modena on its box")
-    @ParameterizedTest
-    @EnumSource(TableType.class)
-    void testFocusedCheckBoxShowsTheFocusRing(TableType tableType) {
-        runOnFxThread(() -> {
-            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
-            TableColumnBase<?, ?> checkBoxColumn = tableType.createCheckBoxColumn();
-            Control table = showEditableTable(tableType, List.of(new Row("false", "A", null)), stringColumn,
-                    checkBoxColumn);
-            CheckBox checkBox = lookupInRow(table, ".check-box", 0);
-            Region box = (Region) checkBox.lookup(".box");
-            assertNotEquals(MODENA_FOCUS_COLOR, box.getBackground().getFills().getFirst().getFill());
-
-            tableType.edit(table, 0, stringColumn);
-            pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);
-            table.applyCss();
-            table.layout();
-
-            assertSame(checkBox, table.getScene().getFocusOwner());
-            assertEquals(MODENA_FOCUS_COLOR, box.getBackground().getFills().getFirst().getFill());
         });
     }
 
@@ -581,6 +581,20 @@ class CellKeyboardTest extends ControlTest {
             pressShortcut(table.getScene().getFocusOwner(), KeyCode.TAB);
 
             assertSame(firstColumn, ((ExtendedTable<?>) table).getFocusedColumn());
+        });
+    }
+
+    @DisplayName("TAB does not move the focus into the cells when nothing is edited")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTabWithoutEditingDoesNotFocusTheCells(TableType tableType) {
+        runOnFxThread(() -> {
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null), new Row("2", "A", null)),
+                    tableType.createStringColumn(), tableType.createComboBoxColumn(List.of("A", "B")));
+
+            pressKey(table, KeyCode.TAB, false);
+
+            assertSame(table, table.getScene().getFocusOwner());
         });
     }
 

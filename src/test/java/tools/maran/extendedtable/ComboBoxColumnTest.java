@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
@@ -13,7 +14,9 @@ import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TableSelectionModel;
 import javafx.scene.control.TextField;
+import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.KeyCode;
+import javafx.scene.layout.Region;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -65,6 +68,33 @@ class ComboBoxColumnTest extends ControlTest {
             assertFalse(comboBox.isShowing());
             assertFalse(((ExtendedTable<?>) table).isEditing());
             assertSame(table, table.getScene().getFocusOwner());
+        });
+    }
+
+    @DisplayName("The popup of a ComboBox cell starts at the cell and is as wide, or wider for long items")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testPopupIsAlignedWithTheCell(TableType tableType) {
+        runOnFxThread(() -> {
+            for (String item : List.of("A", "A very long item ".repeat(3))) {
+                TableColumnBase<?, ?> comboBoxColumn = tableType.createComboBoxColumn(List.of(item));
+                comboBoxColumn.setPrefWidth(200);
+                Control table = showEditableTable(tableType, List.of(new Row("1", "A", null)), comboBoxColumn);
+
+                tableType.edit(table, 0, comboBoxColumn);
+                table.layout();
+
+                ComboBox<String> comboBox = lookupInRow(table, ".cell-combo-box", 0);
+                Region cell = (Region) comboBox.getParent();
+                Region popupContent = (Region) ((ComboBoxListViewSkin<?>) comboBox.getSkin()).getPopupContent();
+                assertEquals(cell.localToScreen(0, 0).getX(), popupContent.localToScreen(0, 0).getX(), 0.01);
+                if ("A".equals(item)) {
+                    assertEquals(cell.getWidth(), popupContent.getWidth(), 0.01);
+                } else {
+                    assertTrue(popupContent.getWidth() > cell.getWidth());
+                }
+                comboBox.hide();
+            }
         });
     }
 

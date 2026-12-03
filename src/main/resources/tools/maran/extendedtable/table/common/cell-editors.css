@@ -4,6 +4,13 @@
  * Custom style for cell editors.
  */
 
+/* The box of an unfocused CheckBox, as the editing cell draws the ring. */
+.table-cell:editing > .cell-check-box:focused > .box,
+.tree-table-cell:editing > .cell-check-box:focused > .box {
+    -fx-background-color: -fx-outer-border, -fx-background;
+    -fx-background-insets: 0, 1;
+}
+
 /* The ComboBox only shows its text and arrow. */
 .cell-combo-box {
     -fx-background-color: null;

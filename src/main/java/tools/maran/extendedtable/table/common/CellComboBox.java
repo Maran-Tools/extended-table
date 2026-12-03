@@ -7,6 +7,7 @@ import javafx.scene.control.Skin;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.Region;
 
 /// [ComboBox] of a cell, which tells the cell when ESCAPE is pressed in its popup, so the cell can cancel the edit
 /// instead of committing the selected item.
@@ -25,6 +26,7 @@ public class CellComboBox<T> extends ComboBox<T> {
     public CellComboBox(ObservableList<T> items) {
         super(items);
         getStyleClass().setAll("cell-combo-box");
+        setFocusTraversable(false);
         getProperties().put("comboBoxRowsToMeasureWidth", 30);
 
         ListCell<T> buttonCell = new ListCell<>() {
@@ -52,6 +54,7 @@ public class CellComboBox<T> extends ComboBox<T> {
     }
 
     /// [ComboBoxListViewSkin] for the [CellComboBox], which tells it when ESCAPE hides the popup.
+    /// The popup starts at the cell and is at least as wide.
     private static final class CellComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
 
         CellComboBoxSkin(CellComboBox<T> comboBox) {
@@ -62,6 +65,17 @@ public class CellComboBox<T> extends ComboBox<T> {
                     comboBox.onEscape.run();
                 }
             });
+        }
+
+        @Override
+        public void show() {
+            Region cell = (Region) getSkinnable().getParent();
+            Region popupContent = (Region) getPopupContent();
+            popupContent.setMinWidth(cell.getWidth());
+            // JavaFX positions the popup at the ComboBox.
+            popupContent.setTranslateX(-getSkinnable().getLayoutX());
+
+            super.show();
         }
     }
 }
