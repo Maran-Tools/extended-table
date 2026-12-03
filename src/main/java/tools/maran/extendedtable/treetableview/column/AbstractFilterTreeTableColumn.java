@@ -229,6 +229,10 @@ public abstract class AbstractFilterTreeTableColumn<S, T> extends ExtendedTreeTa
     }
 
     private void doAction(Status status) {
+        if (getTreeTableView() == null) {
+            return;
+        }
+
         switch (status) {
             case APPLY -> applyFilter();
             case RESET_ALL -> resetFilter();

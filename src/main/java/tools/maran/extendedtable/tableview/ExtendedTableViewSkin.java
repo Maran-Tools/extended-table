@@ -37,6 +37,8 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
 
     private final MapChangeListener<Object, Object> propertiesMapListener = this::onPropertiesAdded;
 
+    private final DoubleSupplier hbarValueSupplier = () -> getExtendedVirtualFlow().getHorizontalBarValue();
+
     private ExtendedTableHeader tableHeader;
 
     /// Creates a new [ExtendedTableViewSkin] instance.
@@ -56,7 +58,7 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
         properties.remove(REFRESH_COLUMN);
         properties.remove(SCROLL_INTO_VIEW);
         properties.remove(CELL_KEY);
-        properties.put(HBAR_VALUE, (DoubleSupplier) () -> getExtendedVirtualFlow().getHorizontalBarValue());
+        properties.put(HBAR_VALUE, hbarValueSupplier);
         properties.addListener(propertiesMapListener);
     }
 
@@ -67,7 +69,8 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
         }
 
         getSkinnable().getProperties().removeListener(propertiesMapListener);
-        getSkinnable().getProperties().remove(HBAR_VALUE);
+        // Only the own one, as a new skin sets its own before this one is disposed.
+        getSkinnable().getProperties().remove(HBAR_VALUE, hbarValueSupplier);
 
         if (tableHeader != null) {
             tableHeader.dispose();

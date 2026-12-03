@@ -22,4 +22,6 @@ public interface ExtendedTableSkin {
     String HBAR_VALUE = "hbarValue";
     /// Key for the [DoubleSupplier] of a tree table row, which returns the indent per level. Set by the row skin.
     String INDENT = "indent";
+    /// Key for the width of the widest disclosure node in the properties of a tree table column. Set by the cell skin.
+    String INDENTATION = "indentation";
 }

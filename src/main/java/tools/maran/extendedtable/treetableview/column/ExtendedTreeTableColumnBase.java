@@ -232,9 +232,13 @@ public abstract class ExtendedTreeTableColumnBase<S, T> extends TreeTableColumn<
             return;
         }
 
-        S item = treeItem.getValue();
 
         TreeTableView<S> treeTableView = getTreeTableView();
+        if (treeTableView == null) {
+            return;
+        }
+
+        S item = treeItem.getValue();
 
         Event.fireEvent(treeTableView,
                 new CommitEvent<>(this, treeTableView, ExtendedTable.preCommitEvent(), treeItem));

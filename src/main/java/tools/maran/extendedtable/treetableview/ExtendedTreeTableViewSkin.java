@@ -48,6 +48,8 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
     // The root, which is observed while the tree lines are shown.
     private TreeItem<S> observedRoot;
 
+    private final DoubleSupplier hbarValueSupplier = () -> getExtendedVirtualFlow().getHorizontalBarValue();
+
     private ExtendedTableHeader tableHeader;
 
     /// Creates a new [ExtendedTreeTableViewSkin] instance.
@@ -70,7 +72,7 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         properties.remove(REFRESH_TREE_LINES);
         properties.remove(SCROLL_INTO_VIEW);
         properties.remove(CELL_KEY);
-        properties.put(HBAR_VALUE, (DoubleSupplier) () -> getExtendedVirtualFlow().getHorizontalBarValue());
+        properties.put(HBAR_VALUE, hbarValueSupplier);
         properties.addListener(propertiesMapListener);
     }
 
@@ -81,7 +83,8 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         }
 
         getSkinnable().getProperties().removeListener(propertiesMapListener);
-        getSkinnable().getProperties().remove(HBAR_VALUE);
+        // Only the own one, as a new skin sets its own before this one is disposed.
+        getSkinnable().getProperties().remove(HBAR_VALUE, hbarValueSupplier);
         getSkinnable().rootProperty().removeListener(rootListener);
         if (observedRoot != null) {
             observedRoot.removeEventHandler(TreeItem.childrenModificationEvent(), treeItemsChangedHandler);

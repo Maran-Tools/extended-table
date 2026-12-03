@@ -232,6 +232,10 @@ public abstract class AbstractFilterTableColumn<S, T> extends ExtendedTableColum
     }
 
     private void doAction(Status status) {
+        if (getTableView() == null) {
+            return;
+        }
+
         switch (status) {
             case APPLY -> applyFilter();
             case RESET_ALL -> resetFilter();

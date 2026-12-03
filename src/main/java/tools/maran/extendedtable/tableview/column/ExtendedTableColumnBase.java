@@ -218,6 +218,9 @@ public abstract class ExtendedTableColumnBase<S, T> extends TableColumn<S, T> im
         }
 
         TableView<S> tableView = getTableView();
+        if (tableView == null) {
+            return;
+        }
 
         Event.fireEvent(tableView, new CommitEvent<>(this, tableView, ExtendedTable.preCommitEvent(), item));
         writeValue(item, newValue);

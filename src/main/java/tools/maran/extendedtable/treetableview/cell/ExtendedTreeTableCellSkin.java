@@ -21,9 +21,6 @@ import tools.maran.extendedtable.table.common.ExtendedTableSkin;
 ///         the target type
 public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
 
-    /// Key to save the indentation in the column properties.
-    private static final String INDENTATION = "indentation";
-
     private static final PseudoClass PSEUDO_CLASS_EDITABLE = PseudoClass.getPseudoClass("editable");
     private static final PseudoClass PSEUDO_CLASS_EDITING = PseudoClass.getPseudoClass("editing");
 
@@ -128,7 +125,7 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
 
         double tableColIndent = 0;
 
-        Object identObj = tableColumn.getProperties().get(INDENTATION);
+        Object identObj = tableColumn.getProperties().get(ExtendedTableSkin.INDENTATION);
         if (identObj != null) {
             tableColIndent = (double) identObj;
         }
@@ -139,7 +136,7 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
 
             // Only the maximum width for this column so that other rows can grab it
             // (that may have not a disclosure node).
-            tableColumn.getProperties().put(INDENTATION, tableColIndent);
+            tableColumn.getProperties().put(ExtendedTableSkin.INDENTATION, tableColIndent);
         }
         return tableColIndent;
     }
