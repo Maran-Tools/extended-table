@@ -11,6 +11,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Skin;
+import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeTableCell;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -33,6 +34,9 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> implements 
     private static final PseudoClass INVALID_PSEUDOCLASS = PseudoClass.getPseudoClass("invalid");
 
     private BooleanBinding effectivelyEditable;
+
+    private TreeItem<S> editedItem;
+    private int editedRow = -1;
 
     /// Creates a new [ExtendedTreeTableCell] instance.
     public ExtendedTreeTableCell() {
@@ -67,9 +71,7 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> implements 
 
         requestFocusBackToTable(focusOwner);
 
-        if (!isEditing() && getTreeTableView() instanceof ExtendedTreeTableView<S> tableView) {
-            tableView.setEditing(false);
-        }
+        editEnded();
     }
 
     @Override
@@ -80,14 +82,18 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> implements 
 
         Node focusOwner = getFocusOwner();
 
-        // Will also call updateItem(..)
-        super.commitEdit(newValue);
+        if (isEditedItemInPlace()) {
+            // Will also call updateItem(..)
+            super.commitEdit(newValue);
+        } else {
+            // Like JavaFX, as the commit would write into the item which is now at the edited row.
+            super.cancelEdit();
+            updateItem(getItem(), isEmpty());
+        }
 
         requestFocusBackToTable(focusOwner);
 
-        if (!isEditing() && getTreeTableView() instanceof ExtendedTreeTableView<S> tableView) {
-            tableView.setEditing(false);
-        }
+        editEnded();
     }
 
     /// Whether this cell, its row, column and table are editable.
@@ -139,7 +145,15 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> implements 
 
         super.startEdit();
 
-        if (isEditing() && getTreeTableView() instanceof ExtendedTreeTableView<S> tableView) {
+        if (!isEditing()) {
+            return;
+        }
+
+        // The item of the row is only updated on layout.
+        editedRow = getIndex();
+        editedItem = getTreeTableView().getTreeItem(editedRow);
+
+        if (getTreeTableView() instanceof ExtendedTreeTableView<S> tableView) {
             tableView.setEditing(true);
         }
     }
@@ -205,6 +219,19 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> implements 
         updateValidState();
     }
 
+    private void editEnded() {
+        // A commit handler may have started the next edit already.
+        if (isEditing()) {
+            return;
+        }
+
+        editedRow = -1;
+        editedItem = null;
+        if (getTreeTableView() instanceof ExtendedTreeTableView<S> tableView) {
+            tableView.setEditing(false);
+        }
+    }
+
     private Node getFocusOwner() {
         return getScene() != null ? getScene().getFocusOwner() : null;
     }
@@ -219,6 +246,14 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> implements 
         Bounds cellBounds = getBoundsInParent();
         return cellBounds.intersects(disclosureBounds)
                 && cellBounds.getMinX() + event.getX() < disclosureBounds.getMaxX();
+    }
+
+    private boolean isEditedItemInPlace() {
+        if (editedRow == -1) {
+            return true;
+        }
+
+        return getTreeTableView().getTreeItem(editedRow) == editedItem;
     }
 
     private void onMousePressed(MouseEvent event) {

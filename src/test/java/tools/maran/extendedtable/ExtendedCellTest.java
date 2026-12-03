@@ -9,8 +9,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
 import javafx.scene.control.Cell;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Labeled;
@@ -202,6 +204,28 @@ class ExtendedCellTest extends ControlTest {
         });
     }
 
+    @DisplayName("The ComboBox selection is discarded and not written into another item, when the edited row moves")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testSelectionIsDiscardedWhenTheEditedRowMoves(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("2", "A", null);
+            Row otherRow = new Row("3", "A", null);
+            TableColumnBase<?, ?> column = tableType.createComboBoxColumn(List.of("A", "B"));
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null), row, otherRow), column);
+
+            IndexedCell<?> cell = tableType.getCell(table, 1, column);
+            cell.startEdit();
+            ((ComboBox<?>) cell.getGraphic()).getSelectionModel().select(1);
+            ((ExtendedTable<?>) table).getBackingItems().removeFirst();
+            table.layout();
+
+            assertFalse(((ExtendedTable<?>) table).isEditing());
+            assertEquals("A", row.second());
+            assertEquals("A", otherRow.second());
+        });
+    }
+
     @DisplayName("A text cell without a from string converter can not be edited")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -214,6 +238,68 @@ class ExtendedCellTest extends ControlTest {
             cell.startEdit();
 
             assertFalse(cell.isEditing());
+        });
+    }
+
+    @DisplayName("The typed text is committed, when the edit starts right after a row was removed")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTextIsCommittedWhenTheEditStartsRightAfterARowWasRemoved(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("1", "A", null);
+            TableColumnBase<?, ?> column = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, List.of(new Row("2", "A", null), row), column);
+            ((ExtendedTable<?>) table).getBackingItems().removeFirst();
+
+            tableType.edit(table, 0, column);
+            TextInputControl textInput = (TextInputControl) table.getScene().getFocusOwner();
+            textInput.setText("X");
+            textInput.fireEvent(new ActionEvent());
+
+            assertEquals("X", row.first());
+        });
+    }
+
+    @DisplayName("The typed text is discarded and not written into another item, when the edited row moves")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTextIsDiscardedWhenTheEditedRowMoves(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("2", "A", null);
+            Row otherRow = new Row("3", "A", null);
+            TableColumnBase<?, ?> column = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null), row, otherRow), column);
+
+            IndexedCell<?> cell = tableType.getCell(table, 1, column);
+            cell.startEdit();
+            ((TextInputControl) cell.getGraphic()).setText("X");
+            ((ExtendedTable<?>) table).getBackingItems().removeFirst();
+            table.layout();
+
+            assertFalse(((ExtendedTable<?>) table).isEditing());
+            assertEquals("2", row.first());
+            assertEquals("3", otherRow.first());
+        });
+    }
+
+    @DisplayName("A value committed by an edit start handler is written, also when the cell was edited before")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    @SuppressWarnings("unchecked")
+    void testValueCommittedByAnEditStartHandlerIsWritten(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("1", "A", null);
+            TableColumnBase<?, ?> column = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, List.of(row), column);
+            IndexedCell<String> cell = (IndexedCell<String>) tableType.getCell(table, 0, column);
+            cell.startEdit();
+            pressKey(cell.getGraphic(), KeyCode.ESCAPE, false);
+            tableType.onEditStart(column, () -> cell.commitEdit("X"));
+
+            cell.startEdit();
+
+            assertEquals("X", row.first());
+            assertFalse(((ExtendedTable<?>) table).isEditing());
         });
     }
 

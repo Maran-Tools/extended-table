@@ -6,7 +6,8 @@ import javafx.util.Callback;
 import tools.maran.extendedtable.table.common.KeyHandlingCell;
 
 /// [ExtendedTreeTableCell] which shows a [TextInputControl] on edit.
-/// Cancelling the edit, e.g. when the focus is lost, commits the typed text, only ESC discards it.
+/// Cancelling the edit, e.g. when the focus is lost, commits the typed text.
+/// Only ESC, or the edited item moved, discards it.
 ///
 /// @param <S>
 ///         the source type

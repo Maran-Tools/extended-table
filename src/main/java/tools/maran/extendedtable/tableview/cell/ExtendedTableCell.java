@@ -31,6 +31,9 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
 
     private BooleanBinding effectivelyEditable;
 
+    private S editedItem;
+    private int editedRow = -1;
+
     /// Creates a new [ExtendedTableCell] instance.
     public ExtendedTableCell() {
         // To work around the JavaFX 'bug' that this might be changed during layout, we will set here first.
@@ -52,9 +55,7 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
 
         requestFocusBackToTable(focusOwner);
 
-        if (!isEditing() && getTableView() instanceof ExtendedTableView<S> tableView) {
-            tableView.setEditing(false);
-        }
+        editEnded();
     }
 
     @Override
@@ -65,14 +66,18 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
 
         Node focusOwner = getFocusOwner();
 
-        // Will also call updateItem(..)
-        super.commitEdit(newValue);
+        if (isEditedItemInPlace()) {
+            // Will also call updateItem(..)
+            super.commitEdit(newValue);
+        } else {
+            // Like JavaFX, as the commit would write into the item which is now at the edited row.
+            super.cancelEdit();
+            updateItem(getItem(), isEmpty());
+        }
 
         requestFocusBackToTable(focusOwner);
 
-        if (!isEditing() && getTableView() instanceof ExtendedTableView<S> tableView) {
-            tableView.setEditing(false);
-        }
+        editEnded();
     }
 
     /// Whether this cell, its row, column and table are editable.
@@ -124,7 +129,15 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
 
         super.startEdit();
 
-        if (isEditing() && getTableView() instanceof ExtendedTableView<S> tableView) {
+        if (!isEditing()) {
+            return;
+        }
+
+        // The item of the row is only updated on layout.
+        editedRow = getIndex();
+        editedItem = getTableView().getItems().get(editedRow);
+
+        if (getTableView() instanceof ExtendedTableView<S> tableView) {
             tableView.setEditing(true);
         }
     }
@@ -190,8 +203,30 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
         updateValidState();
     }
 
+    private void editEnded() {
+        // A commit handler may have started the next edit already.
+        if (isEditing()) {
+            return;
+        }
+
+        editedRow = -1;
+        editedItem = null;
+        if (getTableView() instanceof ExtendedTableView<S> tableView) {
+            tableView.setEditing(false);
+        }
+    }
+
     private Node getFocusOwner() {
         return getScene() != null ? getScene().getFocusOwner() : null;
+    }
+
+    private boolean isEditedItemInPlace() {
+        if (editedRow == -1) {
+            return true;
+        }
+
+        ObservableList<S> items = getTableView().getItems();
+        return items != null && editedRow < items.size() && items.get(editedRow) == editedItem;
     }
 
     private void passToCell(MouseEvent event) {
