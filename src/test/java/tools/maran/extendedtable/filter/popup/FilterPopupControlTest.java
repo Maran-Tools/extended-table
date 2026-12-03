@@ -69,6 +69,25 @@ class FilterPopupControlTest extends ControlTest {
         });
     }
 
+    @DisplayName("A click on an item toggles it")
+    @Test
+    void testClickOnAnItemTogglesIt() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+            ListView<?> listView = getListView(popup);
+            SelectableItem<?> selectableItem = (SelectableItem<?>) listView.getItems().getFirst();
+            listView.layout();
+            Node cell = listView.lookup(".list-cell");
+
+            click(cell);
+            assertTrue(selectableItem.isSelected());
+
+            click(cell);
+            assertFalse(selectableItem.isSelected());
+        });
+    }
+
     @DisplayName("With a theme, which overrides the padding of a context menu, the content keeps its padding")
     @Test
     void testContentKeepsItsPaddingWithATheme() {
@@ -259,6 +278,24 @@ class FilterPopupControlTest extends ControlTest {
             Region filterPane = getFilterPane(popup);
             assertEquals(1600, filterPane.getWidth());
             assertEquals(500, filterPane.getHeight());
+        });
+    }
+
+    @DisplayName("The select all checkbox follows the selected items")
+    @Test
+    void testSelectAllCheckBoxFollowsTheSelectedItems() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+            CheckBox selectAllCheckBox = (CheckBox) getFilterPane(popup).lookup(".check-box");
+            List<?> items = getListView(popup).getItems();
+
+            ((SelectableItem<?>) items.get(0)).setSelected(true);
+            assertTrue(selectAllCheckBox.isIndeterminate());
+
+            ((SelectableItem<?>) items.get(1)).setSelected(true);
+            assertFalse(selectAllCheckBox.isIndeterminate());
+            assertTrue(selectAllCheckBox.isSelected());
         });
     }
 
