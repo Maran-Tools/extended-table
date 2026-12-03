@@ -23,8 +23,8 @@ import tools.maran.extendedtable.tableview.ExtendedTableView;
 ///   also specifies how the table cells should render their text. There is no default, but the typed subclasses
 ///   (e.g. String, Integer, CheckBox) specify one. Without a converter, the cells and filter items show no text.
 /// - Call [#setFromStringConverter(Callback)] to specify how a text which the user typed in and committed should be
-///   converted to the specified object. There is no default, but subclasses may specify one. Without a converter,
-///   the cells can not be edited and therefore commit their value.
+///   converted to the specified object. There is no default, but the typed subclasses specify one. Without a
+///   converter, cells with a text input can not be edited. CheckBox and ComboBox cells do not need one.
 ///
 /// @param <S>
 ///         the source type
@@ -126,6 +126,7 @@ public abstract class AbstractFilterTableColumn<S, T> extends ExtendedTableColum
     }
 
     /// Sets the converter which is used to convert a committed text back to the value of this column.
+    /// Needs to be set before the cells are created.
     ///
     /// @param stringConverter
     ///         the converter from a [String] to the target type
@@ -139,6 +140,15 @@ public abstract class AbstractFilterTableColumn<S, T> extends ExtendedTableColum
     ///         the converter from the target type to a [String]
     public final void setToStringConverter(Callback<T, String> stringConverter) {
         this.toStringConverter = stringConverter;
+    }
+
+    /// Returns whether a text cell of this column can commit a value, otherwise it can not be edited.
+    /// Called when the cell is created. By default, the [fromStringConverter][#setFromStringConverter(Callback)]
+    /// needs to be set.
+    ///
+    /// @return true, when a text cell can commit a value, false otherwise
+    protected boolean canCellCommitValue() {
+        return fromStringConverter != null;
     }
 
     /// Converts the given text to a value using the [fromStringConverter][#setFromStringConverter(Callback)].

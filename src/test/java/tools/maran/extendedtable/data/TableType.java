@@ -117,6 +117,15 @@ public enum TableType {
         }
 
         @Override
+        public TableColumnBase<?, ?> createColumnWithoutFromStringConverter() {
+            GenericTableColumn<Row, String> column = new GenericTableColumn<>();
+            column.setReadFunction(Row::first);
+            column.setWriteFunction(Row::setFirst);
+            column.setToStringConverter(value -> value);
+            return column;
+        }
+
+        @Override
         public TableColumnBase<?, ?> createStringColumn() {
             StringTableColumn<Row> column = new StringTableColumn<>();
             column.setReadFunction(Row::first);
@@ -207,6 +216,15 @@ public enum TableType {
         }
 
         @Override
+        public TableColumnBase<?, ?> createColumnWithoutFromStringConverter() {
+            GenericTreeTableColumn<Row, String> column = new GenericTreeTableColumn<>();
+            column.setReadFunction(Row::first);
+            column.setWriteFunction(Row::setFirst);
+            column.setToStringConverter(value -> value);
+            return column;
+        }
+
+        @Override
         public TableColumnBase<?, ?> createStringColumn() {
             StringTreeTableColumn<Row> column = new StringTreeTableColumn<>();
             column.setReadFunction(Row::first);
@@ -244,6 +262,9 @@ public enum TableType {
     public TableColumnBase<?, ?> createColumn(String text, String value) {
         return createColumn(text, value, () -> null);
     }
+
+    /// Creates a column, which reads and writes the first value of a [Row], but can not convert a typed text.
+    public abstract TableColumnBase<?, ?> createColumnWithoutFromStringConverter();
 
     /// Creates an editable combobox column with the given values, which reads and writes the second value of a [Row].
     public abstract TableColumnBase<?, ?> createComboBoxColumn(List<String> values);

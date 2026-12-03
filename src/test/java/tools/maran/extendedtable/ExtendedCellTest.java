@@ -157,6 +157,21 @@ class ExtendedCellTest extends ControlTest {
         });
     }
 
+    @DisplayName("A text cell without a from string converter can not be edited")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTextCellWithoutFromStringConverterCanNotBeEdited(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createColumnWithoutFromStringConverter();
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null)), column);
+            IndexedCell<?> cell = tableType.getCell(table, 0, column);
+
+            cell.startEdit();
+
+            assertFalse(cell.isEditing());
+        });
+    }
+
     private IndexedCell<?> getLastRowCell(TableType tableType, Control table) {
         return table.lookupAll(tableType.getCellSelector()).stream().map(node -> (IndexedCell<?>) node)
                 .filter(cell -> cell.getIndex() == 1).findFirst().orElseThrow();

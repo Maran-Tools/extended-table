@@ -73,6 +73,7 @@ public class GenericTreeTableColumn<S, T> extends AbstractFilterTreeTableColumn<
         GenericTextFieldTreeTableCell<S, T> cell = new GenericTextFieldTreeTableCell<>();
         cell.setReadFunction(this::convertToString);
         cell.setWriteFunction(this::convertFromString);
+        cell.setEditable(canCellCommitValue());
         return cell;
     }
 

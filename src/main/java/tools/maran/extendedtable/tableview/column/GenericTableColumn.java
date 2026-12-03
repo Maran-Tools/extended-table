@@ -73,6 +73,7 @@ public class GenericTableColumn<S, T> extends AbstractFilterTableColumn<S, T> {
         GenericTextFieldTableCell<S, T> cell = new GenericTextFieldTableCell<>();
         cell.setReadFunction(this::convertToString);
         cell.setWriteFunction(this::convertFromString);
+        cell.setEditable(canCellCommitValue());
         return cell;
     }
 

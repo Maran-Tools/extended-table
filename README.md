@@ -222,7 +222,7 @@ Details about the API naming and changelog.
   `DoubleTableColumn`, `CheckBoxTableColumn` and `GenericTableColumn` for everything else.
   The tree variants carry a `Tree` infix: `StringTreeTableColumn`, `GenericTreeTableColumn`, ...
 - `readFunction` and `writeFunction` replace the cell value factory: *read* maps the item (row) to the value of the
-  column, *write* is called on commit and makes the column editable.
+  column, *write* is called on commit and makes the column editable. Text cells also need a `fromStringConverter`.
 - `toStringConverter` and `fromStringConverter` define how a value is displayed and parsed back.
 - *Items* are what the table currently shows, *backing items* are the full, unfiltered data model.
 
