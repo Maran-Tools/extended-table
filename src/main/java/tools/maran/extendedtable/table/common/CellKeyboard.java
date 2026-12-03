@@ -176,13 +176,24 @@ public final class CellKeyboard<T> {
     }
 
     /// Edits the next cell after the given one, which can be edited. Cells which refuse to edit are skipped, but at
-    /// most one row.
+    /// most one row. Ends when the next cell is the given one again.
     private void editNextEditableCell(int row, int column, int step, List<? extends TableColumnBase<T, ?>> columns) {
+        int count = rowCount.getAsInt();
+        if (count == 0) {
+            return;
+        }
+
+        int startRow = row;
+        int startColumn = column;
         for (int i = 0; i < columns.size(); i++) {
             column += step;
             if (column == -1 || column == columns.size()) {
                 column = Math.floorMod(column, columns.size());
-                row = Math.floorMod(row + step, rowCount.getAsInt());
+                row = Math.floorMod(row + step, count);
+            }
+
+            if (row == startRow && column == startColumn) {
+                return;
             }
 
             if (edit(row, columns.get(column))) {

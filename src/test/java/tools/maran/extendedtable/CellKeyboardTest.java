@@ -474,6 +474,26 @@ class CellKeyboardTest extends ControlTest {
         });
     }
 
+    @DisplayName("TAB while editing ends the edit, when the commit removes all items")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTabWhileEditingEndsTheEditWhenTheCommitRemovesAllItems(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null)), column);
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+            extendedTable.setOnCommit(_ -> extendedTable.getBackingItems().clear());
+
+            tableType.edit(table, 0, column);
+            TextField textField = (TextField) table.getScene().getFocusOwner();
+            textField.setText("x");
+            pressKey(textField, KeyCode.TAB, false);
+
+            assertTrue(extendedTable.getItems().isEmpty());
+            assertFalse(extendedTable.isEditing());
+        });
+    }
+
     @DisplayName("TAB while editing only focuses the CheckBox, which ENTER toggles while staying in edit for the next TAB")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -545,6 +565,26 @@ class CellKeyboardTest extends ControlTest {
             ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
             assertSame(thirdColumn, extendedTable.getFocusedColumn());
             assertSame(thirdColumn, extendedTable.getEditingCell().getTableColumn());
+        });
+    }
+
+    @DisplayName("TAB while editing the only cell commits the text and ends the edit")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTabWhileEditingTheOnlyCellEndsTheEdit(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row("1", "A", null);
+            TableColumnBase<?, ?> column = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, List.of(row), column);
+
+            tableType.edit(table, 0, column);
+            TextField textField = (TextField) table.getScene().getFocusOwner();
+            textField.setText("x");
+            pressKey(textField, KeyCode.TAB, false);
+
+            assertEquals("x", row.first());
+            assertFalse(((ExtendedTable<?>) table).isEditing());
+            assertTrue(table.isFocused());
         });
     }
 
