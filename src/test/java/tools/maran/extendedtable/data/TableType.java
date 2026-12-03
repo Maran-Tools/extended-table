@@ -37,7 +37,10 @@ import tools.maran.extendedtable.tableview.cell.ExtendedTableCell;
 import tools.maran.extendedtable.tableview.cell.GenericTextAreaTableCell;
 import tools.maran.extendedtable.tableview.column.AbstractFilterTableColumn;
 import tools.maran.extendedtable.tableview.column.CheckBoxTableColumn;
+import tools.maran.extendedtable.tableview.column.DoubleTableColumn;
 import tools.maran.extendedtable.tableview.column.GenericTableColumn;
+import tools.maran.extendedtable.tableview.column.IntegerTableColumn;
+import tools.maran.extendedtable.tableview.column.LongTableColumn;
 import tools.maran.extendedtable.tableview.column.StringTableColumn;
 import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 import tools.maran.extendedtable.treetableview.cell.ComboBoxTreeTableCell;
@@ -45,7 +48,10 @@ import tools.maran.extendedtable.treetableview.cell.ExtendedTreeTableCell;
 import tools.maran.extendedtable.treetableview.cell.GenericTextAreaTreeTableCell;
 import tools.maran.extendedtable.treetableview.column.AbstractFilterTreeTableColumn;
 import tools.maran.extendedtable.treetableview.column.CheckBoxTreeTableColumn;
+import tools.maran.extendedtable.treetableview.column.DoubleTreeTableColumn;
 import tools.maran.extendedtable.treetableview.column.GenericTreeTableColumn;
+import tools.maran.extendedtable.treetableview.column.IntegerTreeTableColumn;
+import tools.maran.extendedtable.treetableview.column.LongTreeTableColumn;
 import tools.maran.extendedtable.treetableview.column.StringTreeTableColumn;
 
 /// The table types every table test runs against.
@@ -127,6 +133,20 @@ public enum TableType {
             column.setWriteFunction(Row::setFirst);
             column.setToStringConverter(value -> value);
             return column;
+        }
+
+        private static <T> TableColumnBase<?, ?> createNumberColumn(GenericTableColumn<Row, T> column,
+                Function<String, T> parser) {
+            column.setReadFunction(row -> row.first() == null ? null : parser.apply(row.first()));
+            column.setWriteFunction((row, value) -> row.setFirst(value == null ? null : value.toString()));
+            return column;
+        }
+
+        @Override
+        public List<TableColumnBase<?, ?>> createNumberColumns() {
+            return List.of(createNumberColumn(new IntegerTableColumn<>(), Integer::valueOf),
+                    createNumberColumn(new LongTableColumn<>(), Long::valueOf),
+                    createNumberColumn(new DoubleTableColumn<>(), Double::valueOf));
         }
 
         @Override
@@ -244,6 +264,20 @@ public enum TableType {
             return column;
         }
 
+        private static <T> TableColumnBase<?, ?> createNumberColumn(GenericTreeTableColumn<Row, T> column,
+                Function<String, T> parser) {
+            column.setReadFunction(row -> row.first() == null ? null : parser.apply(row.first()));
+            column.setWriteFunction((row, value) -> row.setFirst(value == null ? null : value.toString()));
+            return column;
+        }
+
+        @Override
+        public List<TableColumnBase<?, ?>> createNumberColumns() {
+            return List.of(createNumberColumn(new IntegerTreeTableColumn<>(), Integer::valueOf),
+                    createNumberColumn(new LongTreeTableColumn<>(), Long::valueOf),
+                    createNumberColumn(new DoubleTreeTableColumn<>(), Double::valueOf));
+        }
+
         @Override
         public TableColumnBase<?, ?> createStringColumn() {
             StringTreeTableColumn<Row> column = new StringTreeTableColumn<>();
@@ -324,6 +358,9 @@ public enum TableType {
 
     /// Creates a column which contains the given child columns.
     public abstract TableColumnBase<?, ?> createNestedColumn(String text, TableColumnBase<?, ?>... children);
+
+    /// Creates an editable integer, long and double column, which read and write the first value of a [Row].
+    public abstract List<TableColumnBase<?, ?>> createNumberColumns();
 
     /// Creates an editable string column, which reads and writes the first value of a [Row].
     public abstract TableColumnBase<?, ?> createStringColumn();

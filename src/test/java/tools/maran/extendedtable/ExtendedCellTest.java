@@ -228,6 +228,29 @@ class ExtendedCellTest extends ControlTest {
         });
     }
 
+    @DisplayName("A number column writes the typed number, and null for a text which is not a number")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testNumberColumnWritesNullForATextWhichIsNotANumber(TableType tableType) {
+        runOnFxThread(() -> {
+            for (TableColumnBase<?, ?> column : tableType.createNumberColumns()) {
+                Row row = new Row("1", null, null);
+                Control table = showEditableTable(tableType, List.of(row), column);
+                IndexedCell<?> cell = tableType.getCell(table, 0, column);
+
+                cell.startEdit();
+                ((TextInputControl) cell.getGraphic()).setText("5");
+                cell.cancelEdit();
+                assertEquals(5, Double.parseDouble(row.first()));
+
+                cell.startEdit();
+                ((TextInputControl) cell.getGraphic()).setText("x");
+                cell.cancelEdit();
+                assertNull(row.first());
+            }
+        });
+    }
+
     @DisplayName("Refreshing an editing text cell shows only its editor, and the new text after the edit")
     @ParameterizedTest
     @EnumSource(TableType.class)
