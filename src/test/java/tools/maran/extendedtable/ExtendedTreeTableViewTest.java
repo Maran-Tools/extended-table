@@ -218,9 +218,9 @@ class ExtendedTreeTableViewTest extends ControlTest {
         });
     }
 
-    @DisplayName("Selecting the header checkbox does nothing when the root is collapsed")
+    @DisplayName("The header checkbox is disabled while the root is collapsed")
     @Test
-    void testHeaderCheckBoxWithACollapsedRoot() {
+    void testHeaderCheckBoxIsDisabledWithACollapsedRoot() {
         runOnFxThread(() -> {
             CheckBoxTreeTableColumn<Row> checkBoxColumn = new CheckBoxTreeTableColumn<>();
             checkBoxColumn.setReadFunction(row -> Boolean.valueOf(row.first()));
@@ -228,22 +228,20 @@ class ExtendedTreeTableViewTest extends ControlTest {
             table.getColumns().add(checkBoxColumn);
             table.setEditable(true);
 
+            CheckBox checkBox = (CheckBox) checkBoxColumn.getGraphic();
+            assertFalse(checkBox.isDisabled());
+
+            table.getRoot().setExpanded(false);
+            assertTrue(checkBox.isDisabled());
+
+            table.getRoot().setExpanded(true);
+            assertFalse(checkBox.isDisabled());
+
             TreeItem<Row> root = new TreeItem<>(new Row("false", "Root", null));
-            root.getChildren().addAll(itemA, new TreeItem<>(new Row("false", "B", null)));
+            root.getChildren().add(new TreeItem<>(new Row("false", "B", null)));
             table.setShowRoot(true);
             table.setRoot(root);
-            showInStage(table, 400, 300);
-
-            itemA.setExpanded(false);
-            root.setExpanded(false);
-            CheckBox checkBox = (CheckBox) checkBoxColumn.getGraphic();
-            checkBox.fire();
-
-            assertFalse(checkBox.isSelected());
-            assertFalse(root.isExpanded());
-            assertEquals("false", root.getValue().first());
-            assertEquals("false", root.getChildren().get(0).getValue().first());
-            assertEquals("false", root.getChildren().get(1).getValue().first());
+            assertTrue(checkBox.isDisabled());
         });
     }
 
