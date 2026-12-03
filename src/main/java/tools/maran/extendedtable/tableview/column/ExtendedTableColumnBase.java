@@ -239,7 +239,7 @@ public abstract class ExtendedTableColumnBase<S, T> extends TableColumn<S, T> im
             items.addListener(weakItemsListener);
         }
 
-        onItemsChanged(items);
+        onItemsChanged(getItems());
     }
 
     private void tableViewChanged() {

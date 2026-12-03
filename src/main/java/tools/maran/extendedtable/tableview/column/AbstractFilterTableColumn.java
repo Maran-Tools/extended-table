@@ -93,10 +93,10 @@ public abstract class AbstractFilterTableColumn<S, T> extends ExtendedTableColum
 
     @Override
     public final boolean isFilteringDisabled() {
-        if (!getColumns().isEmpty()) {
+        if (filteringDisabled || !getColumns().isEmpty()) {
             return true;
         }
-        return filteringDisabled;
+        return getTableView() != null && getTableView().itemsProperty().isBound();
     }
 
     /// Called to tell the column filter to refresh. Similar how the table can be refreshed,
@@ -117,7 +117,8 @@ public abstract class AbstractFilterTableColumn<S, T> extends ExtendedTableColum
         filteredPropertyImpl().set(filtered);
     }
 
-    /// Sets whether the filtering of this column is disabled. A column with nested columns is never filterable.
+    /// Sets whether the filtering of this column is disabled. A column with nested columns is never filterable,
+    /// as well as a column of a table with a bound items property.
     ///
     /// @param filteringDisabled
     ///         true, when the filtering is disabled, false otherwise

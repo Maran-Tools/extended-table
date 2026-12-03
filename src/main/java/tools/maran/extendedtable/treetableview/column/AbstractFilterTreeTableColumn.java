@@ -94,10 +94,7 @@ public abstract class AbstractFilterTreeTableColumn<S, T> extends ExtendedTreeTa
 
     @Override
     public final boolean isFilteringDisabled() {
-        if (!getColumns().isEmpty()) {
-            return true;
-        }
-        return filteringDisabled;
+        return filteringDisabled || !getColumns().isEmpty();
     }
 
     /// Called to tell the column filter to refresh. Similar how the table can be refreshed,

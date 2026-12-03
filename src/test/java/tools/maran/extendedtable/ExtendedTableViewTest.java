@@ -1,8 +1,11 @@
 package tools.maran.extendedtable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,6 +57,27 @@ class ExtendedTableViewTest extends ControlTest {
             table.getBackingItems().add(rowB);
 
             assertEquals(List.of(rowA), rows);
+        });
+    }
+
+    @DisplayName("A column of bound items, also null ones, can not be filtered")
+    @Test
+    void testColumnOfBoundItemsCanNotBeFiltered() {
+        runOnFxThread(() -> {
+            StringTableColumn<Row> column = new StringTableColumn<>();
+            column.setReadFunction(Row::first);
+            ExtendedTableView<Row> table = new ExtendedTableView<>();
+            table.getColumns().add(column);
+            assertNotNull(column.getFilterPopup());
+            assertFalse(column.isFilteringDisabled());
+            SimpleObjectProperty<ObservableList<Row>> rows = new SimpleObjectProperty<>(
+                    FXCollections.observableArrayList(rowA));
+
+            table.itemsProperty().bind(rows);
+            assertTrue(column.isFilteringDisabled());
+
+            rows.set(null);
+            assertEquals(List.of(), column.getFilterPopup().getItems());
         });
     }
 
