@@ -58,6 +58,33 @@ class FixedColumnTest extends ControlTest {
         });
     }
 
+    @DisplayName("The header of a fixed column stays above its cells when scrolled, until it is unfixed")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testFixedHeaderStaysAboveItsCellsWhenScrolled(TableType tableType) {
+        runOnFxThread(() -> {
+            List<TableColumnBase<?, ?>> columns = tableType.createColumns(5, 100);
+            Control table = tableType.createTable(columns, List.of(new Row("1", "1", "1")));
+            showInStage(table, 300, 200);
+            Node header = lookupColumnHeader(table, columns.getFirst());
+            double minX = cellBounds(header).getMinX();
+
+            tableType.setFixedColumnCount(table, 1);
+            table.layout();
+            lookupScrollBar(table, Orientation.HORIZONTAL).setValue(130);
+            table.layout();
+            assertEquals(minX, cellBounds(header).getMinX());
+
+            tableType.setFixedColumnCount(table, 0);
+            table.layout();
+            assertEquals(minX - 130, cellBounds(header).getMinX());
+
+            tableType.setFixedColumnCount(table, 1);
+            table.layout();
+            assertEquals(minX, cellBounds(header).getMinX());
+        });
+    }
+
     @DisplayName("A fixed nested column stays at the left edge with all its children when scrolled")
     @ParameterizedTest
     @EnumSource(TableType.class)
