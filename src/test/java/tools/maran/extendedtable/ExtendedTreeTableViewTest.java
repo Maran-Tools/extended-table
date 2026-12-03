@@ -427,9 +427,10 @@ class ExtendedTreeTableViewTest extends ControlTest {
         });
     }
 
-    @DisplayName("The tree lines of a child are redrawn when a sibling is added after its parent")
-    @Test
-    void testTreeLinesOfAChildAreRedrawnWhenASiblingIsAddedAfterItsParent() {
+    @DisplayName("The tree lines of a child are redrawn when a sibling is added after its parent, also in a new root")
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void testTreeLinesOfAChildAreRedrawnWhenASiblingIsAddedAfterItsParent(boolean inNewRoot) {
         runOnFxThread(() -> {
             TreeItem<Row> itemA1a = new TreeItem<>(new Row("false", "A1a", null));
             itemA1.getChildren().add(itemA1a);
@@ -437,6 +438,13 @@ class ExtendedTreeTableViewTest extends ControlTest {
             column.setPrefWidth(100);
             table.setShowTreeLines(true);
             showInStage(table, 300, 200);
+            if (inNewRoot) {
+                TreeItem<Row> root = new TreeItem<>();
+                root.setExpanded(true);
+                root.getChildren().add(itemA);
+                table.setRoot(root);
+                table.layout();
+            }
 
             itemA.getChildren().add(new TreeItem<>(new Row("false", "A2", null)));
             table.layout();
