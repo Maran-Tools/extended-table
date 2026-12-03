@@ -126,7 +126,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     // If tree lines should be shown or not.
     private BooleanProperty showTreeLines;
 
-    /// Items property just like the normal TableView. The items are always in sync with the root children.
+    /// Items property just like the normal TableView. The items are the children of the root, unless bound.
     private ObjectProperty<ObservableList<TreeItem<S>>> items;
 
     private WeakReference<TreeItem<S>> rootRef;

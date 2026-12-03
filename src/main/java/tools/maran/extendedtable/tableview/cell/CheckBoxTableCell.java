@@ -41,7 +41,7 @@ public class CheckBoxTableCell<S> extends ExtendedTableCell<S, Boolean> implemen
     }
 
     /// Creates the [CheckBox] which is shown in this cell. The default is a [CellCheckBox], every toggle of it is
-    /// committed.
+    /// committed. An own [CheckBox] needs to commit its toggles itself.
     ///
     /// @return the newly created [CheckBox]
     protected CheckBox createCheckBox() {

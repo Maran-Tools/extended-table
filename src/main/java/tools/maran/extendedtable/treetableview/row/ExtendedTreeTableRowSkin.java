@@ -16,7 +16,6 @@ import javafx.scene.control.TreeTableCell;
 import javafx.scene.control.TreeTableColumn;
 import javafx.scene.control.TreeTableRow;
 import javafx.scene.control.TreeTableView;
-import javafx.scene.control.skin.TableRowSkin;
 import javafx.scene.control.skin.TreeTableRowSkin;
 
 import tools.maran.extendedtable.table.common.CellLayout;
@@ -28,7 +27,7 @@ import tools.maran.extendedtable.treetableview.line.TreeLineDrawable;
 import tools.maran.extendedtable.treetableview.line.TreeLineDrawer;
 import tools.maran.extendedtable.treetableview.line.TreeLineOwner;
 
-/// Extended [TableRowSkin] for the [ExtendedTreeTableRow] to support fixed cells.
+/// Extended [TreeTableRowSkin] for the [ExtendedTreeTableRow] to support fixed cells.
 /// Also supports drawing tree lines via the [TreeLineDrawer].
 ///
 /// @param <S>

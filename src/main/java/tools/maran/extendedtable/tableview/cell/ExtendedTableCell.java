@@ -129,7 +129,7 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
         }
     }
 
-    /// Updates the valid state of this cell.
+    /// Updates the valid state of this cell. A cell that can not be edited is never marked as invalid.
     /// Will call [#updateInvalidPseudoclass(boolean)] with the valid result.
     public final void updateValidState() {
         boolean isValid = true;

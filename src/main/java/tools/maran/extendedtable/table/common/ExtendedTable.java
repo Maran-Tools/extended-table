@@ -82,8 +82,8 @@ public interface ExtendedTable<S> {
     /// @return the fixed column count property
     IntegerProperty fixedColumnCountProperty();
 
-    /// Returns the backing items [ObservableList]. The last items set via [#setItems(ObservableList)] are
-    /// considered the 'backing' items.
+    /// Returns the backing items [ObservableList], which initially are a copy of the last items set via
+    /// [#setItems(ObservableList)] and can be modified.
     ///
     /// **Note:** The result of this method can differ from [#getItems()].
     ///
@@ -249,7 +249,7 @@ public interface ExtendedTable<S> {
     ///         the column whose filter is reset
     void resetFilter(FilterableColumn<S> column);
 
-    /// Restores the underlying data model (backing items) which was last set via [#setItems(ObservableList)].
+    /// Shows all backing items again, which drops all filters.
     void restoreBackingItems();
 
     /// Scrolls as little as possible, so that the cell at the given row and column is fully visible and exists right
@@ -279,7 +279,7 @@ public interface ExtendedTable<S> {
     ///         the text should be set in the header
     void setHeaderText(String headerText);
 
-    /// Sets the underlying data model (backing items).
+    /// Sets the underlying data model (backing items) to a copy of the given items, which also drops all filters.
     ///
     /// @param backingItems
     ///         the underlying data model (backing items)

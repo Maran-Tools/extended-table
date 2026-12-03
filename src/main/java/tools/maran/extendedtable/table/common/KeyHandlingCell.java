@@ -1,6 +1,6 @@
 package tools.maran.extendedtable.table.common;
 
-/// Cell which are interested in key events made by the user.
+/// Cell which is interested in key events made by the user.
 ///
 /// @author Marius Hanl
 public interface KeyHandlingCell {
