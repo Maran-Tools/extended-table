@@ -311,7 +311,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
 
     @Override
     public final boolean isShowHeader() {
-        return showHeader != null && showHeaderProperty().get();
+        return showHeader == null || showHeaderProperty().get();
     }
 
     /// Returns, whether tree lines should be shown or not.

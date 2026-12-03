@@ -264,7 +264,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
 
     @Override
     public final boolean isShowHeader() {
-        return showHeader != null && showHeaderProperty().get();
+        return showHeader == null || showHeaderProperty().get();
     }
 
     /// Check whether the item is valid or not.
