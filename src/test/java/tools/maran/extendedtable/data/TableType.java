@@ -87,7 +87,7 @@ public enum TableType {
         @Override
         public TableColumnBase<?, ?> createCheckBoxColumn() {
             CheckBoxTableColumn<Row> column = new CheckBoxTableColumn<>();
-            column.setReadFunction(row -> Boolean.valueOf(row.first()));
+            column.setReadFunction(row -> row.first() == null ? null : Boolean.valueOf(row.first()));
             column.setWriteFunction((row, value) -> row.setFirst(value.toString()));
             return column;
         }
@@ -201,7 +201,7 @@ public enum TableType {
         @Override
         public TableColumnBase<?, ?> createCheckBoxColumn() {
             CheckBoxTreeTableColumn<Row> column = new CheckBoxTreeTableColumn<>();
-            column.setReadFunction(row -> Boolean.valueOf(row.first()));
+            column.setReadFunction(row -> row.first() == null ? null : Boolean.valueOf(row.first()));
             column.setWriteFunction((row, value) -> row.setFirst(value.toString()));
             return column;
         }
@@ -285,6 +285,12 @@ public enum TableType {
 
     TableType(String cellSelector) {
         this.cellSelector = cellSelector;
+    }
+
+    /// Adds the given child column to the given column.
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    public void addNestedColumn(TableColumnBase<?, ?> column, TableColumnBase<?, ?> child) {
+        ((ObservableList) column.getColumns()).add(child);
     }
 
     /// Creates a checkbox column, which reads and writes the first value of a [Row].

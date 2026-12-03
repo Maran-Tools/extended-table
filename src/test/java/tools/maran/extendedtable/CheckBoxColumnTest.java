@@ -14,6 +14,7 @@ import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.IndexedCell;
@@ -84,12 +85,6 @@ class CheckBoxColumnTest extends ControlTest {
         runOnFxThread(() -> {
             Row row = new Row(null, "A", null);
             TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
-            Callback<Row, Boolean> readFunction = item -> item.first() == null ? null : Boolean.valueOf(item.first());
-            if (column instanceof CheckBoxTableColumn<?> tableColumn) {
-                ((CheckBoxTableColumn<Row>) tableColumn).setReadFunction(readFunction);
-            } else {
-                ((CheckBoxTreeTableColumn<Row>) column).setReadFunction(readFunction);
-            }
             Control table = showEditableTable(tableType, List.of(row, new Row("true", "B", null)), column);
             IndexedCell<?> cell = tableType.getCell(table, 0, column);
 
@@ -215,6 +210,76 @@ class CheckBoxColumnTest extends ControlTest {
             assertFalse(cell.isEditing());
             assertFalse(((ExtendedTable<?>) table).isEditing());
             assertSame(textField, table.getScene().getFocusOwner());
+        });
+    }
+
+    @DisplayName("Selecting the header checkbox does not change null values")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testHeaderCheckBoxDoesNotChangeNullValues(TableType tableType) {
+        runOnFxThread(() -> {
+            Row rowA = new Row(null, "A", null);
+            Row rowB = new Row("false", "B", null);
+            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
+            showEditableTable(tableType, List.of(rowA, rowB), column);
+
+            ((CheckBox) column.getGraphic()).fire();
+
+            assertNull(rowA.first());
+            assertEquals("true", rowB.first());
+        });
+    }
+
+    @DisplayName("The header checkbox follows the checkboxes of the cells")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testHeaderCheckBoxFollowsTheCells(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
+            Control table = showEditableTable(tableType,
+                    List.of(new Row("false", "A", null), new Row("false", "B", null)), column);
+            CheckBox checkBox = (CheckBox) column.getGraphic();
+
+            click(lookupInRow(table, ".check-box", 0));
+            assertTrue(checkBox.isIndeterminate());
+
+            click(lookupInRow(table, ".check-box", 1));
+            assertFalse(checkBox.isIndeterminate());
+            assertTrue(checkBox.isSelected());
+        });
+    }
+
+    @DisplayName("The header checkbox is only shown while the column has no nested columns")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testHeaderCheckBoxIsHiddenWithNestedColumns(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
+            Node checkBox = column.getGraphic();
+
+            tableType.addNestedColumn(column, tableType.createStringColumn());
+            assertNull(column.getGraphic());
+
+            column.getColumns().clear();
+            assertSame(checkBox, column.getGraphic());
+        });
+    }
+
+    @DisplayName("The header checkbox is only enabled when there is an item with a value")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testHeaderCheckBoxIsOnlyEnabledWithAValue(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row(null, "A", null);
+            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
+            Control table = showEditableTable(tableType, List.of(row), column);
+            CheckBox checkBox = (CheckBox) column.getGraphic();
+            assertTrue(checkBox.isDisabled());
+
+            row.setFirst("true");
+            ((ExtendedTable<?>) table).refreshColumnFilters();
+            assertFalse(checkBox.isDisabled());
+            assertTrue(checkBox.isSelected());
         });
     }
 
