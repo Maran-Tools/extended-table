@@ -635,11 +635,11 @@ public final class TableSampler {
     }
 
     /// Shows new items, where only the first 10 items are not filtered out by the first column.
-    @SuppressWarnings("unchecked")
     private static <T> void startFiltered(ExtendedTable<T> table, IntFunction<List<T>> generator) {
         List<T> items = generator.apply(ITEM_COUNT);
         table.setItems(FXCollections.observableArrayList(items));
-        table.filter((FilterableColumn<T>) table.getVisibleLeafColumns().getFirst(), items.subList(0, 10));
-    }
 
+        FilterableColumn<T> first = (FilterableColumn<T>) table.getVisibleLeafColumns().getFirst();
+        table.filter(first, items.subList(0, 10));
+    }
 }

@@ -62,8 +62,11 @@ public interface ExtendedTable<S> {
     /// Filters this table by the given column, so that column only lets the given items through.
     /// The items shown are all backing items which are not filtered out by any filtered column.
     ///
-    /// Items which are added to (or replace items of) the backing items afterwards are unknown to the filter and
-    /// therefore not filtered out by it. The filter is dropped when new items are set via [#setItems(ObservableList)].
+    /// New items which are added to (or replace items of) the backing items afterward are unknown to the filter and
+    /// therefore not filtered out by it, while items which are just moved stay filtered out.
+    ///
+    /// All filters are dropped when new items are set via [#setItems(ObservableList)], or when all columns together let
+    /// every item through, as there is nothing to filter then.
     ///
     /// @param column
     ///         the column which filters
