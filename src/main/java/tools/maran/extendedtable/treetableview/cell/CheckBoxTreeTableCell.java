@@ -1,7 +1,5 @@
 package tools.maran.extendedtable.treetableview.cell;
 
-import java.util.Objects;
-
 import javafx.scene.control.CheckBox;
 
 import tools.maran.extendedtable.table.common.CellCheckBox;
@@ -23,7 +21,7 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
     /// Toggles the [CheckBox] on SPACE, when it can be edited.
     @Override
     public boolean handleKey(String text) {
-        if (text != null || checkBox == null || checkBox.isDisabled()) {
+        if (text != null || !isCheckBoxShown() || checkBox.isDisabled()) {
             return false;
         }
 
@@ -33,6 +31,14 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
 
     @Override
     public void startEdit() {
+        if (isEditing()) {
+            return;
+        }
+
+        if (!isCheckBoxShown()) {
+            return;
+        }
+
         super.startEdit();
 
         if (isEditing()) {
@@ -46,10 +52,35 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
     /// @return the newly created [CheckBox]
     protected CheckBox createCheckBox() {
         CellCheckBox checkBoxNode = new CellCheckBox();
-        checkBoxNode.selectedProperty().addListener(_ -> commitToggle(checkBoxNode));
+        checkBoxNode.setOnAction(_ -> commitToggle(checkBoxNode));
         checkBoxNode.focusedProperty().addListener(_ -> cancelWhenUnfocused(checkBoxNode));
         passClicksToCell(checkBoxNode);
         return checkBoxNode;
+    }
+
+    @Override
+    protected void updateItem(Boolean item, boolean empty) {
+        super.updateItem(item, empty);
+
+        if (empty) {
+            setGraphic(null);
+            setText(null);
+        } else {
+            setText(readValue(item));
+
+            if (item == null) {
+                setGraphic(null);
+                return;
+            }
+
+            if (checkBox == null) {
+                checkBox = createCheckBox();
+                checkBox.disableProperty().bind(effectivelyEditableProperty().not());
+            }
+
+            checkBox.setSelected(item);
+            setGraphic(checkBox);
+        }
     }
 
     private void cancelWhenUnfocused(CellCheckBox checkBoxNode) {
@@ -58,38 +89,11 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
         }
     }
 
-    @Override
-    protected void updateItem(Boolean item, boolean empty) {
-        super.updateItem(item, empty);
-
-        if (empty || item == null) {
-            setText(null);
-            setGraphic(null);
-            setEditable(false);
-        } else {
-            setEditable(true);
-
-            if (checkBox == null) {
-                checkBox = createCheckBox();
-                checkBox.disableProperty().bind(effectivelyEditableProperty().not());
-            }
-
-            checkBox.setSelected(item);
-            setText(readValue(item));
-            setGraphic(checkBox);
-        }
-    }
-
     /// A key toggle while editing keeps the edit, so TAB moves it on, as the commit ends it.
     /// A click (armed) ends it, also when the click on a selected cell started the edit right before the toggle.
     private void commitToggle(CheckBox checkBoxNode) {
         // startEdit() calls updateItem(), which updates the CheckBox again.
         boolean isSelected = checkBoxNode.isSelected();
-        // Also skips updateItem() selecting the cell item.
-        if (Objects.equals(getItem(), isSelected)) {
-            return;
-        }
-
         boolean wasEditing = !checkBoxNode.isArmed() && isEditing();
 
         startEdit();
@@ -98,5 +102,9 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
         if (wasEditing) {
             startEdit();
         }
+    }
+
+    private boolean isCheckBoxShown() {
+        return checkBox != null && getGraphic() == checkBox;
     }
 }

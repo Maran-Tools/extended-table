@@ -139,7 +139,7 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> implements 
     /// Sets the read function which transforms the cell value into the text shown by the cell.
     ///
     /// @param readFunction
-    ///         the read function
+    ///         the read function, the value can be null
     public final void setReadFunction(Callback<T, String> readFunction) {
         this.readFunction = readFunction;
     }

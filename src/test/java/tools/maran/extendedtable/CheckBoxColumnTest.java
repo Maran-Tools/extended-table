@@ -6,10 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
 import javafx.css.PseudoClass;
+import javafx.event.Event;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.CheckBox;
@@ -22,6 +24,7 @@ import javafx.scene.control.TableSelectionModel;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.VBox;
+import javafx.util.Callback;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,7 +32,10 @@ import org.junit.jupiter.params.provider.EnumSource;
 import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.table.common.ExtendedTable;
+import tools.maran.extendedtable.table.common.KeyHandlingCell;
+import tools.maran.extendedtable.tableview.cell.ExtendedTableCell;
 import tools.maran.extendedtable.tableview.column.CheckBoxTableColumn;
+import tools.maran.extendedtable.treetableview.cell.ExtendedTreeTableCell;
 import tools.maran.extendedtable.treetableview.column.CheckBoxTreeTableColumn;
 
 /// Tests the [CheckBoxTableColumn] and [CheckBoxTreeTableColumn].
@@ -49,6 +55,63 @@ class CheckBoxColumnTest extends ControlTest {
             Labeled checkBoxCell = (Labeled) table.lookup(tableType.getCellSelector());
             assertEquals(Pos.CENTER, checkBoxCell.getAlignment());
             assertEquals(Insets.EMPTY, checkBoxCell.getPadding());
+        });
+    }
+
+    @DisplayName("A checkbox cell stays not editable when it is updated")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testCheckBoxCellStaysNotEditable(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
+            Control table = showEditableTable(tableType,
+                    List.of(new Row("false", "A", null), new Row("true", "B", null)), column);
+            IndexedCell<?> cell = tableType.getCell(table, 0, column);
+
+            cell.setEditable(false);
+            ((IndexedCell<?>) cell.getParent()).updateIndex(1);
+
+            assertEquals(true, cell.getItem());
+            assertEffectivelyEditable(table, cell, false);
+        });
+    }
+
+    @DisplayName("A checkbox cell without a value shows no checkbox and can not be edited or toggled, also when it showed one before")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    @SuppressWarnings("unchecked")
+    void testCheckBoxCellWithoutAValueShowsNoCheckBox(TableType tableType) {
+        runOnFxThread(() -> {
+            Row row = new Row(null, "A", null);
+            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
+            Callback<Row, Boolean> readFunction = item -> item.first() == null ? null : Boolean.valueOf(item.first());
+            if (column instanceof CheckBoxTableColumn<?> tableColumn) {
+                ((CheckBoxTableColumn<Row>) tableColumn).setReadFunction(readFunction);
+            } else {
+                ((CheckBoxTreeTableColumn<Row>) column).setReadFunction(readFunction);
+            }
+            Control table = showEditableTable(tableType, List.of(row, new Row("true", "B", null)), column);
+            IndexedCell<?> cell = tableType.getCell(table, 0, column);
+
+            assertNull(cell.getGraphic());
+
+            Callback<Boolean, String> cellReadFunction = String::valueOf;
+            if (cell instanceof ExtendedTableCell<?, ?> tableCell) {
+                ((ExtendedTableCell<?, Boolean>) tableCell).setReadFunction(cellReadFunction);
+            } else {
+                ((ExtendedTreeTableCell<?, Boolean>) cell).setReadFunction(cellReadFunction);
+            }
+
+            for (int index : new int[] { 1, 0 }) {
+                ((IndexedCell<?>) cell.getParent()).updateIndex(index);
+                assertEquals(index == 1, cell.getGraphic() != null);
+                assertEquals(index == 1 ? "true" : "null", cell.getText());
+            }
+
+            cell.startEdit();
+            assertFalse(cell.isEditing());
+            assertFalse(((KeyHandlingCell) cell).handleKey(null));
+            assertNull(row.first());
         });
     }
 
@@ -198,6 +261,27 @@ class CheckBoxColumnTest extends ControlTest {
             CheckBox checkBox = (CheckBox) checkBoxColumn.getGraphic();
             assertFalse(checkBox.isSelected());
             assertFalse(checkBox.isIndeterminate());
+        });
+    }
+
+    @DisplayName("Showing and reusing checkbox cells does not edit them, a toggle commits once")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testOnlyAToggleEditsTheCheckBoxCell(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createCheckBoxColumn();
+            List<String> events = new ArrayList<>();
+            column.addEventHandler(Event.ANY, event -> events.add(event.getEventType().getName()));
+            Control table = showEditableTable(tableType,
+                    List.of(new Row("false", "A", null), new Row("true", "B", null)), column);
+            IndexedCell<?> cell = tableType.getCell(table, 0, column);
+
+            ((IndexedCell<?>) cell.getParent()).updateIndex(1);
+            ((IndexedCell<?>) cell.getParent()).updateIndex(0);
+            assertEquals(List.of(), events);
+
+            ((CheckBox) cell.getGraphic()).fire();
+            assertEquals(List.of("EDIT_START", "EDIT_COMMIT"), events);
         });
     }
 
