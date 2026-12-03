@@ -52,7 +52,7 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
     private final InvalidationListener itemsListener = _ -> initItems = true;
     private final WeakInvalidationListener weakItemsListener = new WeakInvalidationListener(itemsListener);
 
-    private final InvalidationListener filterStrategyListener = _ -> resetNormalizedItemTexts();
+    private final InvalidationListener filterStrategyListener = _ -> onFilterStrategyChanged();
     private final WeakInvalidationListener weakFilterStrategyListener = new WeakInvalidationListener(
             filterStrategyListener);
 
@@ -76,6 +76,7 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
     private boolean suppressSelectionComputing;
     private boolean initBacking = true;
     private boolean initItems = true;
+    private boolean initFilter = true;
 
     private int selectedCounter;
     private int itemSize;
@@ -282,8 +283,6 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
             selectableItem.addItem(item);
             itemSize++;
         }
-
-        filterItems(filterPane.getFilterTextField().getText());
     }
 
     private String normalize(String text) {
@@ -309,6 +308,20 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
 
         if (code == KeyCode.ENTER || code == KeyCode.TAB || code == KeyCode.ESCAPE) {
             keyEvent.consume();
+        }
+    }
+
+    private void onFilterStrategyChanged() {
+        if (itemToSelectableItemMap != null) {
+            for (SelectableItem<S> item : itemToSelectableItemMap.values()) {
+                item.resetNormalizedItemText();
+            }
+        }
+
+        if (getSkinnable().isShowing()) {
+            filterItemsImpl(filterPane.getFilterTextField().getText());
+        } else {
+            initFilter = true;
         }
     }
 
@@ -383,6 +396,13 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
         if (initItems) {
             initItems();
             initItems = false;
+            // The shown items changed, so they need to be filtered again.
+            initFilter = true;
+        }
+
+        if (initFilter) {
+            filterItems(filterPane.getFilterTextField().getText());
+            initFilter = false;
         }
 
         filterPane.getFilterTextField().requestFocus();
@@ -391,12 +411,6 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
     private void onTextFieldEnterPress(KeyEvent keyEvent) {
         if (keyEvent.getCode() == KeyCode.ENTER && !keyEvent.isControlDown()) {
             toggleShownItemsSelection();
-        }
-    }
-
-    private void resetNormalizedItemTexts() {
-        if (itemToSelectableItemMap != null) {
-            itemToSelectableItemMap.values().forEach(SelectableItem::resetNormalizedItemText);
         }
     }
 

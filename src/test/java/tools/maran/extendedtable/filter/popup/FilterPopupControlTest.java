@@ -3,10 +3,12 @@ package tools.maran.extendedtable.filter.popup;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
@@ -25,11 +27,47 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import tools.maran.extendedtable.ControlTest;
 import tools.maran.extendedtable.filter.popup.FilterPopupControl.Status;
+import tools.maran.extendedtable.filter.popup.strategy.FilterStrategy;
 
 /// Tests the [FilterPopupControl].
 ///
 /// @author Marius Hanl
 class FilterPopupControlTest extends ControlTest {
+
+    @DisplayName("A changed filter strategy filters the items again by the typed text")
+    @Test
+    void testChangedFilterStrategyFiltersAgain() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+            getFilterTextField(popup).setText("A");
+            assertEquals(1, getListView(popup).getItems().size());
+
+            popup.setFilterStrategy(createNotEqualStrategy());
+
+            assertEquals(1, getListView(popup).getItems().size());
+            assertEquals("B", ((SelectableItem<?>) getListView(popup).getItems().getFirst()).getItemText());
+        });
+    }
+
+    @DisplayName("A filter strategy changed while the popup is hidden only filters the items again when shown")
+    @Test
+    void testChangedFilterStrategyWhileHiddenFiltersAgainWhenShown() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+            getFilterTextField(popup).setText("A");
+            popup.hide();
+
+            List<?> items = getListView(popup).getItems();
+            popup.setFilterStrategy(createNotEqualStrategy());
+            assertSame(items, getListView(popup).getItems());
+
+            show(popup);
+            assertEquals(1, getListView(popup).getItems().size());
+            assertEquals("B", ((SelectableItem<?>) getListView(popup).getItems().getFirst()).getItemText());
+        });
+    }
 
     @DisplayName("With a theme, which overrides the padding of a context menu, the content keeps its padding")
     @Test
@@ -273,6 +311,21 @@ class FilterPopupControlTest extends ControlTest {
             Node focusOwner = filterTextField.getScene().getFocusOwner();
             assertNotSame(filterTextField, focusOwner);
         });
+    }
+
+    private static FilterStrategy createNotEqualStrategy() {
+        return new FilterStrategy() {
+
+            @Override
+            public Predicate<String> createMatcher(String text) {
+                return itemText -> !itemText.equals(text);
+            }
+
+            @Override
+            public String normalize(String text) {
+                return text;
+            }
+        };
     }
 
     private static FilterPopupControl<String> createPopupWithItems() {
