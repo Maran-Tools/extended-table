@@ -77,11 +77,15 @@ public class ExtendedRootHeader extends ExtendedNestedTableColumnHeader {
                 continue;
             }
 
+            double prefWidth = header.prefWidth(-1);
+            // A column with only invisible nested columns has no width, so we skip it.
+            if (prefWidth == 0) {
+                continue;
+            }
+
             if (counter-- == 0) {
                 break;
             }
-
-            double prefWidth = header.prefWidth(-1);
 
             double newX = x;
             if (hScrollValue + fixedColumnWidth > x) {
