@@ -133,7 +133,7 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
             tableColIndent = (double) identObj;
         }
 
-        double newTableColIndent = disclosureNode.prefWidth(getSkinnable().getHeight());
+        double newTableColIndent = disclosureNode == null ? 0 : disclosureNode.prefWidth(getSkinnable().getHeight());
         if (newTableColIndent > tableColIndent) {
             tableColIndent = newTableColIndent;
 
