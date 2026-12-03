@@ -147,26 +147,8 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
     protected void layoutChildren(double x, double y, double w, double h) {
         super.layoutChildren(x, y, w, h);
 
-        TreeTableView<S> treeTableView = getSkinnable().getTreeTableView();
-        if (treeTableView == null) {
-            return;
-        }
-
-        // No cells are created yet.
-        if (fixedCells == null) {
-            return;
-        }
-
-        TreeTableColumn<S, ?> treeColumn = resolveTreeColumn();
-        double treeCellX = layoutFixedCells(x, y, treeTableView, treeColumn);
         layoutDisclosureNode(y, h);
-
-        // Checked after the fixed cells, which may re-add a fixed tree cell removed by the super class.
-        TreeTableCell<S, ?> treeCell = getTreeCell(treeColumn);
-        layoutTreeLines(treeCell);
-        if (treeCell != null) {
-            layoutTreeCellContent(treeCell, treeCell.getLayoutX() - treeCellX);
-        }
+        layoutExtended(x, y, h);
     }
 
     /// Returns the cell size provided for the item of the row, or a value <= 0 when none is provided.
@@ -201,13 +183,6 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         return fixedCells;
     }
 
-    /// Returns the cell of the given tree column, or null when it is not shown, e.g. when it is scrolled out of view
-    /// with a fixed cell size.
-    private TreeTableCell<S, ?> getTreeCell(TreeTableColumn<S, ?> treeColumn) {
-        TreeTableCell<S, ?> treeCell = fixedCells().get(treeColumn);
-        return treeCell == null || treeCell.getParent() == null ? null : treeCell;
-    }
-
     /// Returns the graphic of the tree item, or null when there is none or it is not shown by this row.
     private Node getTreeItemGraphic() {
         TreeItem<S> treeItem = getSkinnable().getTreeItem();
@@ -229,47 +204,54 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         disclosureNode.resize(disclosureWidth, disclosureHeight);
     }
 
-    /// Lays out the fixed cells.
-    ///
-    /// @return the x of the tree cell where JavaFX laid it out, before it may be moved as a fixed cell
-    private double layoutFixedCells(double x, double y, TreeTableView<S> treeTableView,
-            TreeTableColumn<S, ?> treeColumn) {
-        TreeTableCell<S, ?> laidOutTreeCell = fixedCells.get(treeColumn);
-        double treeCellX = laidOutTreeCell == null ? 0 : laidOutTreeCell.getLayoutX();
-
-        if (treeTableView instanceof ExtendedTreeTableView<S> extendedTreeTableView) {
-            fixedCells.layout(extendedTreeTableView, x, y);
+    private void layoutExtended(double x, double y, double h) {
+        // No cells are created yet.
+        if (fixedCells == null
+                || !(getSkinnable().getTreeTableView() instanceof ExtendedTreeTableView<S> treeTableView)) {
+            return;
         }
-        return treeCellX;
+
+        TreeTableColumn<S, ?> treeColumn = resolveTreeColumn();
+        TreeTableCell<S, ?> treeCell = fixedCells.get(treeColumn);
+        layoutFixedCells(x, y, treeTableView);
+        // No columns are visible.
+        if (treeCell == null) {
+            return;
+        }
+
+        layoutTreeLines(treeCell);
+        if (getSkinnable().isEmpty() || treeCell.getParent() == null) {
+            return;
+        }
+
+        layoutTreeCellContent(treeCell, treeColumn, y, h);
+        stackTreeCellContent(treeCell, treeTableView.getFixedColumnCount() > 0);
     }
 
-    /// Keeps the disclosure node and the tree item graphic on the tree cell, as they are children of the row: They move
-    /// along with a fixed tree cell by the given shift, stay directly above it, so the fixed cells after it stay above
-    /// them, and are clipped like it, where its clip starts at the fixed cells overlapping it.
-    private void layoutTreeCellContent(TreeTableCell<S, ?> treeCell, double shift) {
-        Node cellClip = treeCell.getClip();
-        double clipX = cellClip == null ? treeCell.getLayoutX()
-                : treeCell.localToParent(cellClip.getBoundsInLocal().getMinX(), 0).getX();
+    private void layoutFixedCells(double x, double y, ExtendedTreeTableView<S> treeTableView) {
+        fixedCells.layout(treeTableView, x, y);
+    }
 
-        ObservableList<Node> children = getChildren();
-        int index = children.indexOf(treeCell);
-        for (Node node : new Node[] { getDisclosureNode(), getTreeItemGraphic() }) {
-            if (node == null || node.getParent() != getSkinnable()) {
-                continue;
-            }
+    /// Lays out the disclosure node and the tree item graphic at the tree cell, as JavaFX does not know about fixed cells.
+    private void layoutTreeCellContent(TreeTableCell<S, ?> treeCell, TreeTableColumn<S, ?> treeColumn, double y,
+            double h) {
+        int level = getTreeItemLevel(getTreeItem()) - (isShowRoot() ? 0 : 1);
+        double contentX = treeCell.getLayoutX() + level * getIndent();
 
-            double minX = node.getLayoutBounds().getMinX();
-            node.setLayoutX(snapPositionX(node.getLayoutX() + minX + shift) - minX);
-
-            index++;
-            int currentIndex = children.indexOf(node);
-            if (currentIndex != index) {
-                children.remove(currentIndex);
-                children.add(currentIndex < index ? --index : index, node);
-            }
-
-            CellLayout.clipLeftOf(node, clipX);
+        Node disclosureNode = getDisclosureNode();
+        if (disclosureNode != null) {
+            disclosureNode.setLayoutX(snapPositionX(contentX) - disclosureNode.getLayoutBounds().getMinX());
         }
+
+        Node graphic = getTreeItemGraphic();
+        if (graphic == null) {
+            return;
+        }
+
+        double disclosureWidth = disclosureNode != null && disclosureNode.isVisible() ? disclosureNode.prefWidth(h)
+                : (double) treeColumn.getProperties().getOrDefault(ExtendedTableSkin.INDENTATION, 0.0);
+        double graphicY = y + (h - graphic.prefHeight(-1)) / 2;
+        graphic.relocate(snapPositionX(contentX + disclosureWidth), snapPositionY(graphicY));
     }
 
     /// Draws the tree lines inside the tree cell, so they have its text color and clip, or removes them when not shown.
@@ -277,7 +259,7 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
         boolean showTreeLines = !getSkinnable().isEmpty()
                 && getSkinnable().getTreeTableView() instanceof ExtendedTreeTableView<S> treeTableView
                 && treeTableView.isShowTreeLines();
-        if (!showTreeLines || !(treeCell instanceof TreeLineOwner owner)) {
+        if (!showTreeLines || !(treeCell instanceof TreeLineOwner owner) || treeCell.getParent() == null) {
             removeTreeLines();
             return;
         }
@@ -342,5 +324,33 @@ public class ExtendedTreeTableRowSkin<S> extends TreeTableRowSkin<S> implements 
             return treeColumn;
         }
         return columns.isEmpty() ? null : columns.getFirst();
+    }
+
+    /// Keeps the disclosure node and the tree item graphic directly above the tree cell, so the fixed cells after it
+    /// stay above them, and clips them like it.
+    private void stackTreeCellContent(TreeTableCell<S, ?> treeCell, boolean hasFixedCells) {
+        Node cellClip = treeCell.getClip();
+        double clipX = cellClip == null ? treeCell.getLayoutX()
+                : treeCell.localToParent(cellClip.getBoundsInLocal().getMinX(), 0).getX();
+
+        ObservableList<Node> children = getChildren();
+        Node below = treeCell;
+        for (Node node : new Node[] { getDisclosureNode(), getTreeItemGraphic() }) {
+            if (node == null || node.getParent() != getSkinnable()) {
+                continue;
+            }
+
+            CellLayout.clipLeftOf(node, clipX);
+
+            if (hasFixedCells) {
+                int nodeIndex = children.indexOf(node);
+                int belowIndex = children.indexOf(below);
+                if (nodeIndex != belowIndex + 1) {
+                    children.remove(nodeIndex);
+                    children.add(nodeIndex < belowIndex ? belowIndex : belowIndex + 1, node);
+                }
+            }
+            below = node;
+        }
     }
 }

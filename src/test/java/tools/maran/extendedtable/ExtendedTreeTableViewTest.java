@@ -10,11 +10,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.control.CheckBox;
@@ -189,6 +191,33 @@ class ExtendedTreeTableViewTest extends ControlTest {
         });
     }
 
+    @DisplayName("The header checkbox is disabled while the root is collapsed")
+    @Test
+    void testHeaderCheckBoxIsDisabledWithACollapsedRoot() {
+        runOnFxThread(() -> {
+            CheckBoxTreeTableColumn<Row> checkBoxColumn = new CheckBoxTreeTableColumn<>();
+            checkBoxColumn.setReadFunction(row -> Boolean.valueOf(row.first()));
+            checkBoxColumn.setWriteFunction((row, value) -> row.setFirst(value.toString()));
+            table.getColumns().add(checkBoxColumn);
+            table.setEditable(true);
+
+            CheckBox checkBox = (CheckBox) checkBoxColumn.getGraphic();
+            assertFalse(checkBox.isDisabled());
+
+            table.getRoot().setExpanded(false);
+            assertTrue(checkBox.isDisabled());
+
+            table.getRoot().setExpanded(true);
+            assertFalse(checkBox.isDisabled());
+
+            TreeItem<Row> root = new TreeItem<>(new Row("false", "Root", null));
+            root.getChildren().add(new TreeItem<>(new Row("false", "B", null)));
+            table.setShowRoot(true);
+            table.setRoot(root);
+            assertTrue(checkBox.isDisabled());
+        });
+    }
+
     @DisplayName("Selecting the header checkbox selects all top level items, even when children are expanded")
     @Test
     void testHeaderCheckBoxSelectsAllTopLevelItems() {
@@ -215,33 +244,6 @@ class ExtendedTreeTableViewTest extends ControlTest {
             assertEquals("true", itemB.getValue().first());
             assertEquals("true", itemC.getValue().first());
             assertTrue(checkBox.isSelected());
-        });
-    }
-
-    @DisplayName("The header checkbox is disabled while the root is collapsed")
-    @Test
-    void testHeaderCheckBoxIsDisabledWithACollapsedRoot() {
-        runOnFxThread(() -> {
-            CheckBoxTreeTableColumn<Row> checkBoxColumn = new CheckBoxTreeTableColumn<>();
-            checkBoxColumn.setReadFunction(row -> Boolean.valueOf(row.first()));
-            checkBoxColumn.setWriteFunction((row, value) -> row.setFirst(value.toString()));
-            table.getColumns().add(checkBoxColumn);
-            table.setEditable(true);
-
-            CheckBox checkBox = (CheckBox) checkBoxColumn.getGraphic();
-            assertFalse(checkBox.isDisabled());
-
-            table.getRoot().setExpanded(false);
-            assertTrue(checkBox.isDisabled());
-
-            table.getRoot().setExpanded(true);
-            assertFalse(checkBox.isDisabled());
-
-            TreeItem<Row> root = new TreeItem<>(new Row("false", "Root", null));
-            root.getChildren().add(new TreeItem<>(new Row("false", "B", null)));
-            table.setShowRoot(true);
-            table.setRoot(root);
-            assertTrue(checkBox.isDisabled());
         });
     }
 
@@ -340,6 +342,36 @@ class ExtendedTreeTableViewTest extends ControlTest {
         });
     }
 
+    @DisplayName("The disclosure nodes and graphics stay in the fixed tree column when scrolled in both directions")
+    @ParameterizedTest
+    @ValueSource(doubles = {24, 40})
+    void testTreeCellContentStaysInTheFixedTreeColumnWhenScrolledInBothDirections(double fixedCellSize) {
+        runOnFxThread(() -> {
+            table.getItems().clear();
+            for (int i = 0; i < 60; i++) {
+                TreeItem<Row> parent = new TreeItem<>(new Row("false", "P", null), new Rectangle(8, 8));
+                parent.getChildren().add(new TreeItem<>(new Row("false", "C", null), new Rectangle(8, 8)));
+                parent.setExpanded(true);
+                table.getItems().add(parent);
+            }
+            createColumn(1000);
+            table.setFixedCellSize(fixedCellSize);
+            table.setFixedColumnCount(1);
+            showInStage(table, 300, 200);
+            ScrollBar hbar = lookupScrollBar(table, Orientation.HORIZONTAL);
+
+            hbar.setValue(160);
+            table.layout();
+            table.scrollTo(30);
+            table.layout();
+            List<Point2D> scrolled = treeCellContentPositions(30);
+
+            hbar.setValue(0);
+            table.layout();
+            assertEquals(treeCellContentPositions(30), scrolled);
+        });
+    }
+
     @DisplayName("The text of the tree cell follows the indent of its row, also with a new row skin")
     @Test
     void testTreeCellFollowsTheIndentOfItsRow() {
@@ -353,6 +385,21 @@ class ExtendedTreeTableViewTest extends ControlTest {
 
             row.setSkin(new ExtendedTreeTableRowSkin<>(row));
             assertEquals(indentedX, treeTextX(row, 50));
+        });
+    }
+
+    @DisplayName("The tree item graphic is vertically centered")
+    @ParameterizedTest
+    @ValueSource(doubles = {24, 40})
+    void testTreeItemGraphicIsVerticallyCentered(double fixedCellSize) {
+        runOnFxThread(() -> {
+            Rectangle graphic = new Rectangle(8, 8);
+            itemA.setGraphic(graphic);
+            table.setFixedCellSize(fixedCellSize);
+            showInStage(table, 300, 200);
+
+            IndexedCell<?> cell = TableType.TREE_TABLE_VIEW.getCell(table, 0, column);
+            assertEquals(cell.getHeight() / 2, graphic.getBoundsInParent().getCenterY(), 0.5);
         });
     }
 
@@ -441,6 +488,25 @@ class ExtendedTreeTableViewTest extends ControlTest {
             hbar.setValue(90);
             table.layout();
             assertTreeLinesUnderFixedCell();
+        });
+    }
+
+    @DisplayName("The tree lines are removed from the previous tree column when the new one is out of view")
+    @Test
+    void testTreeLinesAreRemovedWhenTheNewTreeColumnIsOutOfView() {
+        runOnFxThread(() -> {
+            createColumn(1000);
+            StringTreeTableColumn<Row> columnOutOfView = createColumn(200);
+            table.setFixedCellSize(24);
+            table.setShowTreeLines(true);
+            showInStage(table, 300, 200);
+            IndexedCell<?> cell = TableType.TREE_TABLE_VIEW.getCell(table, 1, column);
+            assertNotNull(cell.lookup(".tree-line-drawer"));
+
+            table.setTreeColumn(columnOutOfView);
+            table.layout();
+
+            assertNull(cell.lookup(".tree-line-drawer"));
         });
     }
 
@@ -618,6 +684,18 @@ class ExtendedTreeTableViewTest extends ControlTest {
         ScrollBar hbar = lookupScrollBar(table, Orientation.HORIZONTAL);
         hbar.setValue(hbar.getMax());
         table.layout();
+    }
+
+    /// Returns the positions of the disclosure node and the graphics of the parent and child row in their tree cells.
+    private List<Point2D> treeCellContentPositions(int parentIndex) {
+        return Stream.of(lookupInRow(table, ".tree-disclosure-node", parentIndex),
+                        table.getTreeItem(parentIndex).getGraphic(), table.getTreeItem(parentIndex + 1).getGraphic())
+                .map(node -> {
+                    int index = ((IndexedCell<?>) node.getParent()).getIndex();
+                    IndexedCell<?> treeCell = TableType.TREE_TABLE_VIEW.getCell(table, index, column);
+                    return new Point2D(node.getLayoutX() - treeCell.getLayoutX(),
+                            node.getLayoutY() - treeCell.getLayoutY());
+                }).toList();
     }
 
     private double treeTextX(ExtendedTreeTableRow<?> row, int indent) {
