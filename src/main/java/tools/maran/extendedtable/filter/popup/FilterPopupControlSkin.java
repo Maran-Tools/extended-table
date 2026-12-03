@@ -378,8 +378,8 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
 
     private void onShow() {
         // Unselect everything
-        if (itemToSelectableItemMap != null) {
-            setSelected(itemToSelectableItemMap.values(), false);
+        if (selectableItems != null) {
+            setSelected(selectableItems, false);
         }
 
         newStatus = null;
