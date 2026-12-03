@@ -73,11 +73,10 @@ public class CheckBoxTreeTableColumn<S> extends GenericTreeTableColumn<S, Boolea
 
         allSelectableProperty = new SimpleBooleanProperty(true);
 
-        BooleanBinding checkBoxEditableBinding = BooleanExpression.booleanExpression(
-                        treeTableViewProperty().flatMap(TreeTableView::editableProperty).orElse(false)).and(editableProperty())
-                .and(allSelectableProperty).and(BooleanExpression.booleanExpression(
-                        treeTableViewProperty().flatMap(TreeTableView::rootProperty).flatMap(TreeItem::expandedProperty)
-                                .orElse(false)));
+        BooleanBinding checkBoxEditableBinding = editableProperty().and(allSelectableProperty)
+                .and(BooleanExpression.booleanExpression(treeTableViewProperty().flatMap(TreeTableView::editableProperty)))
+                .and(BooleanExpression.booleanExpression(treeTableViewProperty().flatMap(TreeTableView::rootProperty)
+                        .flatMap(TreeItem::expandedProperty)));
         checkBox.disableProperty().bind(checkBoxEditableBinding.not());
 
         columnsChangedListener = _ -> onNestedColumnsChanged(!getColumns().isEmpty());

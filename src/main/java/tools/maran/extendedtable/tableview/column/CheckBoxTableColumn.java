@@ -72,9 +72,8 @@ public class CheckBoxTableColumn<S> extends GenericTableColumn<S, Boolean> {
 
         allSelectableProperty = new SimpleBooleanProperty(true);
 
-        BooleanBinding checkBoxEditableBinding = BooleanExpression.booleanExpression(
-                        tableViewProperty().flatMap(TableView::editableProperty).orElse(false)).and(editableProperty())
-                .and(allSelectableProperty);
+        BooleanBinding checkBoxEditableBinding = editableProperty().and(allSelectableProperty)
+                .and(BooleanExpression.booleanExpression(tableViewProperty().flatMap(TableView::editableProperty)));
         checkBox.disableProperty().bind(checkBoxEditableBinding.not());
 
         columnsChangedListener = _ -> onNestedColumnsChanged(!getColumns().isEmpty());
