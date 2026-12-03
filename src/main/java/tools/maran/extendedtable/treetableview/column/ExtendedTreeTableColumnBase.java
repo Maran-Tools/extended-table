@@ -9,9 +9,7 @@ import java.util.function.Predicate;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.collections.FXCollections;
-import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
-import javafx.collections.WeakListChangeListener;
 import javafx.event.Event;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeTableColumn;
@@ -53,9 +51,8 @@ public abstract class ExtendedTreeTableColumnBase<S, T> extends TreeTableColumn<
     private final WeakInvalidationListener weakBackingItemsListener = new WeakInvalidationListener(
             backingItemsListener);
 
-    private final ListChangeListener<TreeItem<S>> childrenListener = _ -> rootChildrenChanged();
-    private final WeakListChangeListener<TreeItem<S>> weakChildrenListener = new WeakListChangeListener<>(
-            childrenListener);
+    private final InvalidationListener childrenListener = _ -> rootChildrenChanged();
+    private final WeakInvalidationListener weakChildrenListener = new WeakInvalidationListener(childrenListener);
 
     private Callback<S, T> readFunction;
     private BiConsumer<S, T> writeFunction;

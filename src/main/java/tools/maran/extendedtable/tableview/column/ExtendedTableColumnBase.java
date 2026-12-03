@@ -9,9 +9,7 @@ import java.util.function.Predicate;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.collections.FXCollections;
-import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
-import javafx.collections.WeakListChangeListener;
 import javafx.event.Event;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -43,8 +41,8 @@ public abstract class ExtendedTableColumnBase<S, T> extends TableColumn<S, T> im
     private final InvalidationListener tableViewListener = _ -> tableViewChanged();
     private final WeakInvalidationListener weakTableViewListener = new WeakInvalidationListener(tableViewListener);
 
-    private final ListChangeListener<S> itemsListener = _ -> onItemsChanged(getTableView().getItems());
-    private final WeakListChangeListener<S> weakItemsListener = new WeakListChangeListener<>(itemsListener);
+    private final InvalidationListener itemsListener = _ -> onItemsChanged(getItems());
+    private final WeakInvalidationListener weakItemsListener = new WeakInvalidationListener(itemsListener);
 
     private final InvalidationListener backingItemsListener = _ -> backingItemsChanged();
     private final WeakInvalidationListener weakBackingItemsListener = new WeakInvalidationListener(

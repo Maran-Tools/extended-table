@@ -3,7 +3,6 @@ package tools.maran.extendedtable.table.header;
 import java.lang.ref.WeakReference;
 
 import javafx.beans.InvalidationListener;
-import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -26,10 +25,10 @@ public class ExtendedTableHeader extends HBox {
     private HBox buttonBox;
     private ExtendedTable<?> extendedTable;
 
-    private final ListChangeListener<Node> headerButtonsChangedListener = _ -> onHeaderButtonsChanged();
+    private final InvalidationListener headerButtonsChangedListener = _ -> onHeaderButtonsChanged();
     private final InvalidationListener headerTextUpdateListener = _ -> updateCounter();
     private final InvalidationListener itemsInvalidatedListener = _ -> itemsInvalidated();
-    private final ListChangeListener<Object> itemsChangedListener = _ -> updateCounter();
+    private final InvalidationListener itemsChangedListener = _ -> updateCounter();
 
     private WeakReference<ObservableList<?>> itemsRef;
 
