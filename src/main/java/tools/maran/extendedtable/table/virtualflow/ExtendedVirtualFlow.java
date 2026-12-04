@@ -35,6 +35,20 @@ public class ExtendedVirtualFlow<S extends IndexedCell<?>> extends VirtualFlow<S
         super.requestCellLayout();
     }
 
+    /// Scrolls to the given row and lays out, so the cell of the row exists afterward.
+    ///
+    /// @param row
+    ///         the row
+    public void scrollIntoView(int row) {
+        // JavaFX's scrollTo(..) stops one row before the last row for some heights.
+        if (row == getCellCount() - 1) {
+            setPosition(1);
+        } else {
+            scrollTo(row);
+        }
+        layout();
+    }
+
     /// Scrolls horizontally as little as possible, so that the given range of the scrollable content is fully visible.
     /// The scrollable content starts after the fixed columns, which always stay visible in front of it.
     ///

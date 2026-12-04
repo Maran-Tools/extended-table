@@ -216,8 +216,7 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
             // The double layout is really needed as we need the VirtualFlow to lay out the cells again.
             CellPosition<TreeItem<S>> position = (CellPosition<TreeItem<S>>) change.getValueAdded();
             if (position.row() != -1) {
-                getExtendedVirtualFlow().scrollTo(position.row());
-                getExtendedVirtualFlow().layout();
+                getExtendedVirtualFlow().scrollIntoView(position.row());
             }
             if (position.column() != null) {
                 scrollHorizontally((TreeTableColumn<S, ?>) position.column());

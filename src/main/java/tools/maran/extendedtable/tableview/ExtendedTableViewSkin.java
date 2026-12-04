@@ -193,8 +193,7 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
             // The double layout is really needed as we need the VirtualFlow to lay out the cells again.
             CellPosition<S> position = (CellPosition<S>) change.getValueAdded();
             if (position.row() != -1) {
-                getExtendedVirtualFlow().scrollTo(position.row());
-                getExtendedVirtualFlow().layout();
+                getExtendedVirtualFlow().scrollIntoView(position.row());
             }
             if (position.column() != null) {
                 scrollHorizontally((TableColumn<S, ?>) position.column());

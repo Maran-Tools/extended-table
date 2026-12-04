@@ -293,6 +293,27 @@ class CellKeyboardTest extends ControlTest {
         });
     }
 
+    @DisplayName("Scrolling the last row into view creates its cell, regardless of the height of the table")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testScrollIntoViewCreatesTheCellOfTheLastRow(TableType tableType) {
+        runOnFxThread(() -> {
+            // JavaFX stops one row before the last row for some of these heights.
+            for (int height = 290; height <= 310; height++) {
+                TableColumnBase<?, ?> column = tableType.createStringColumn();
+                Control table = tableType.createTable(List.of(column), createRows());
+                tableType.setEditable(table, true);
+                showInStage(table, 400, height);
+                ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+
+                extendedTable.scrollIntoView(99, null);
+                tableType.edit(table, 99, column);
+
+                assertTrue(extendedTable.isEditing(), "height " + height);
+            }
+        });
+    }
+
     @DisplayName("SHIFT + SPACE selects up to the focused cell and does not edit it")
     @ParameterizedTest
     @EnumSource(TableType.class)
