@@ -153,12 +153,12 @@ public class ExtendedTableCell<S, T> extends TableCell<S, T> {
         }
     }
 
-    /// Updates the valid state of this cell. A cell that can not be edited is never marked as invalid.
+    /// Updates the valid state of this cell.
     /// Will call [#updateInvalidPseudoclass(boolean)] with the valid result.
     public final void updateValidState() {
         boolean isValid = true;
         if (getTableView() instanceof ExtendedTableView<S> tableView) {
-            if (tableView.isValidationEnabled() && !isEmpty() && isEffectivelyEditable()) {
+            if (tableView.isValidationEnabled() && !isEmpty()) {
                 isValid = tableView.isValid(getTableRow().getItem(), getTableColumn());
             }
         }

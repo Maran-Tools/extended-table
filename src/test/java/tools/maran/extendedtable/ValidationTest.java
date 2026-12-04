@@ -178,6 +178,20 @@ class ValidationTest extends ControlTest {
         });
     }
 
+    @DisplayName("An invalid cell is also marked as invalid, when it can not be edited")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testInvalidCellIsMarkedWhenItCanNotBeEdited(TableType tableType) {
+        runOnFxThread(() -> {
+            FilterTableFixture fixture = createValidatedFixture(tableType, new Row("1", "", "1"));
+            Control table = (Control) fixture.getTable();
+            tableType.setEditable(table, false);
+            showInStage(table, 400, 300);
+
+            assertTrue(isMarkedAsInvalid(tableType, table, 0, ((ExtendedTable<?>) table).getColumns().get(1)));
+        });
+    }
+
     @DisplayName("An invalid column removed and added again marks its cells by its current validator")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -259,7 +273,7 @@ class ValidationTest extends ControlTest {
         });
     }
 
-    @DisplayName("Only the invalid editable cell is marked as invalid, until a valid value is committed")
+    @DisplayName("Only the invalid cell is marked as invalid, until a valid value is committed")
     @ParameterizedTest
     @EnumSource(TableType.class)
     void testOnlyTheInvalidCellIsMarkedAsInvalid(TableType tableType) {

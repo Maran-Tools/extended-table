@@ -46,7 +46,6 @@ public class ExtendedTableCellSkin<S, T> extends TableCellSkin<S, T> {
 
     private void updateEditablePseudoClass() {
         tableCell.pseudoClassStateChanged(PSEUDO_CLASS_EDITABLE, tableCell.isEffectivelyEditable());
-        tableCell.updateValidState();
     }
 
     private void updateEditingPseudoClass() {

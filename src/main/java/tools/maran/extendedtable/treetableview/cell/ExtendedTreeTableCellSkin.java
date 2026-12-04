@@ -150,7 +150,6 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
 
     private void updateEditablePseudoClass() {
         treeTableCell.pseudoClassStateChanged(PSEUDO_CLASS_EDITABLE, treeTableCell.isEffectivelyEditable());
-        treeTableCell.updateValidState();
     }
 
     private void updateEditingPseudoClass() {

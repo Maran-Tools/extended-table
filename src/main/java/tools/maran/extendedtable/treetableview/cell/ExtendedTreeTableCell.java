@@ -169,12 +169,12 @@ public class ExtendedTreeTableCell<S, T> extends TreeTableCell<S, T> implements 
         }
     }
 
-    /// Updates the valid state of this cell. A cell that can not be edited is never marked as invalid.
+    /// Updates the valid state of this cell.
     /// Will call [#updateInvalidPseudoclass(boolean)] with the valid result.
     public final void updateValidState() {
         boolean isValid = true;
         if (getTreeTableView() instanceof ExtendedTreeTableView<S> treeTableView) {
-            if (treeTableView.isValidationEnabled() && !isEmpty() && isEffectivelyEditable()) {
+            if (treeTableView.isValidationEnabled() && !isEmpty()) {
                 isValid = treeTableView.isValid(getTableRow().getTreeItem(), getTableColumn());
             }
         }
