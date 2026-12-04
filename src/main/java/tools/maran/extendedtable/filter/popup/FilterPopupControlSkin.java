@@ -4,12 +4,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -70,7 +68,7 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
     private FilterPopupControl<S> filterPopupControl;
     private FilterPane<SelectableItem<S>> filterPane;
 
-    private ObservableList<SelectableItem<S>> selectableItems;
+    private ObservableList<SelectableItem<S>> selectableItems = FXCollections.observableArrayList();
     private Map<S, SelectableItem<S>> itemToSelectableItemMap;
 
     private boolean suppressSelectionComputing;
@@ -81,6 +79,7 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
     private int selectedCounter;
     private int itemSize;
     private Status newStatus;
+
     /// Creates a new [FilterPopupControlSkin] instance.
     ///
     /// @param filterPopupControl
@@ -191,16 +190,6 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
         return SelectionState.INTERMEDIATE;
     }
 
-    /// We try to estimate how many unique items we will have.
-    /// That is, the amount of unique String occurrences of a particular column.
-    ///
-    /// @param size
-    ///         the size
-    /// @return the estimated item size
-    private int guessUniqueItemsSize(int size) {
-        return Math.max(16, size / 8);
-    }
-
     /// The entries shown are outdated when the items change, so the popup is hidden.
     private void hideOutdated() {
         if (getSkinnable().isShowing()) {
@@ -263,8 +252,10 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
     private void initItems() {
         itemSize = 0;
 
-        int size = guessUniqueItemsSize(itemToSelectableItemMap.size());
-        selectableItems = FXCollections.observableList(new ArrayList<>(size));
+        for (SelectableItem<S> selectableItem : selectableItems) {
+            selectableItem.clearItems();
+        }
+        selectableItems = FXCollections.observableList(new ArrayList<>(128));
         Collection<S> items = getSkinnable().getItems();
 
         Comparator<S> comparator = filterPopupControl.getComparator();
@@ -272,7 +263,6 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
             items = items.stream().sorted(comparator).toList();
         }
 
-        Set<SelectableItem<S>> duplicates = HashSet.newHashSet(size);
         for (S item : items) {
             SelectableItem<S> selectableItem = itemToSelectableItemMap.get(item);
 
@@ -281,9 +271,7 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
                 throw new IllegalStateException("Item is not inside the backing items: " + item);
             }
 
-            boolean isNew = duplicates.add(selectableItem);
-            if (isNew) {
-                selectableItem.clearItems();
+            if (selectableItem.isEmpty()) {
                 selectableItems.add(selectableItem);
             }
             selectableItem.addItem(item);
@@ -394,9 +382,7 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
 
     private void onShow() {
         // Unselect everything
-        if (selectableItems != null) {
-            setSelected(selectableItems, false);
-        }
+        setSelected(selectableItems, false);
 
         newStatus = null;
 

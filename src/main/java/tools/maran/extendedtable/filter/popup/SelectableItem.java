@@ -45,37 +45,11 @@ public class SelectableItem<T> {
         items = new ArrayList<>();
     }
 
-    /// Adds a backing item which this [SelectableItem] represents.
-    ///
-    /// @param item
-    ///         the item
-    public void addBackingItem(T item) {
-        backingItems.add(item);
-    }
-
-    /// Adds an item which this [SelectableItem] currently represents.
-    /// Can be the same items as the backing items or less, when filtered down.
-    ///
-    /// @param item
-    ///         the item
-    public void addItem(T item) {
-        items.add(item);
-    }
-
     /// Returns the item text.
     ///
     /// @return the item text
     public final String getItemText() {
         return itemText;
-    }
-
-    /// Returns true when this item matches against the matcher, false otherwise.
-    ///
-    /// @param matcher
-    ///         the matcher, to be used to evaluate against.
-    /// @return true when his item matches, false otherwise
-    public boolean isMatch(Predicate<String> matcher) {
-        return matcher.test(getNormalizedItemText());
     }
 
     /// Returns true when selected, false otherwise.
@@ -112,12 +86,42 @@ public class SelectableItem<T> {
         selectedProperty().set(value);
     }
 
+    /// Adds a backing item which this [SelectableItem] represents.
+    ///
+    /// @param item
+    ///         the item
+    void addBackingItem(T item) {
+        backingItems.add(item);
+    }
+
+    /// Adds an item which this [SelectableItem] currently represents.
+    /// Can be the same items as the backing items or less, when filtered down.
+    ///
+    /// @param item
+    ///         the item
+    void addItem(T item) {
+        items.add(item);
+    }
+
     void clearItems() {
         items.clear();
     }
 
     List<T> getBackingItems() {
         return backingItems;
+    }
+
+    boolean isEmpty() {
+        return items.isEmpty();
+    }
+
+    /// Returns true when this item matches against the matcher, false otherwise.
+    ///
+    /// @param matcher
+    ///         the matcher, to be used to evaluate against.
+    /// @return true when his item matches, false otherwise
+    boolean isMatch(Predicate<String> matcher) {
+        return matcher.test(getNormalizedItemText());
     }
 
     void resetNormalizedItemText() {
