@@ -71,17 +71,12 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
             return indentation;
         }
 
-        // check if this column is the TreeTableView treeColumn (i.e. the
-        // column showing the disclosure node and graphic).
         TreeTableView<S> treeTable = cell.getTreeTableView();
         if (treeTable == null) {
             return indentation;
         }
 
-        int columnIndex = treeTable.getVisibleLeafIndex(tableColumn);
-
-        TreeTableColumn<S, ?> treeColumn = treeTable.getTreeColumn();
-        if ((treeColumn == null && columnIndex != 0) || (treeColumn != null && !tableColumn.equals(treeColumn))) {
+        if (!isTreeColumn(treeTable, tableColumn)) {
             return indentation;
         }
 
@@ -139,6 +134,18 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
             tableColumn.getProperties().put(ExtendedTableSkin.INDENTATION, tableColIndent);
         }
         return tableColIndent;
+    }
+
+    /// Returns whether the column shows the disclosure node, which is the first visible one, when no tree column is set
+    /// or it is hidden.
+    private boolean isTreeColumn(TreeTableView<S> treeTable, TreeTableColumn<S, T> tableColumn) {
+        TreeTableColumn<S, ?> treeColumn = treeTable.getTreeColumn();
+        if (tableColumn == treeColumn) {
+            return true;
+        }
+
+        return tableColumn == treeTable.getVisibleLeafColumn(0)
+                && (treeColumn == null || treeTable.getVisibleLeafIndex(treeColumn) == -1);
     }
 
     private void updateEditablePseudoClass() {

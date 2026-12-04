@@ -342,6 +342,26 @@ class ExtendedTreeTableViewTest extends ControlTest {
         });
     }
 
+    @DisplayName("The text of the first column is right of the disclosure node after the tree column was hidden")
+    @Test
+    void testTextIsRightOfTheDisclosureNodeWhenTheTreeColumnIsHidden() {
+        runOnFxThread(() -> {
+            StringTreeTableColumn<Row> treeColumn = createColumn(100);
+            table.setTreeColumn(treeColumn);
+            showInStage(table, 300, 200);
+
+            treeColumn.setVisible(false);
+            table.applyCss();
+            table.layout();
+
+            Node disclosureNode = lookupInRow(table, ".tree-disclosure-node", 0);
+            IndexedCell<?> cell = TableType.TREE_TABLE_VIEW.getCell(table, 0, column);
+            Node text = cell.lookup(".text");
+            assertTrue(cell.localToScene(text.getBoundsInParent()).getMinX() >= disclosureNode.localToScene(
+                    disclosureNode.getLayoutBounds()).getMaxX());
+        });
+    }
+
     @DisplayName("The disclosure nodes and graphics stay in the fixed tree column when scrolled in both directions")
     @ParameterizedTest
     @ValueSource(doubles = {24, 40})
