@@ -32,12 +32,6 @@ abstract class JavaFxTest {
     }
 
     /// Runs the given [Supplier] on the JavaFX application thread and returns its value.
-    ///
-    /// @param supplier
-    ///         the [Supplier] to run
-    /// @param <T>
-    ///         the type of the value
-    /// @return the value supplied on the JavaFX application thread
     protected static <T> T getOnFxThread(Supplier<T> supplier) {
         AtomicReference<T> valueRef = new AtomicReference<>();
         runOnFxThread(() -> valueRef.set(supplier.get()));
@@ -47,9 +41,6 @@ abstract class JavaFxTest {
     /// Runs the given [Runnable] on the JavaFX application thread and waits until it is finished.
     /// Any [Throwable] thrown on the JavaFX application thread since the last call, e.g. a failed assertion or an
     /// exception in a listener, is rethrown on the calling thread.
-    ///
-    /// @param runnable
-    ///         the [Runnable] to run
     protected static void runOnFxThread(Runnable runnable) {
         CountDownLatch latch = new CountDownLatch(1);
 

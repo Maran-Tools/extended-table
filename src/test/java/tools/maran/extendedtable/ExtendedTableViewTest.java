@@ -232,7 +232,6 @@ class ExtendedTableViewTest extends ControlTest {
         return items;
     }
 
-    /// Creates a table with both rows and a column for their first and second value.
     private ExtendedTableView<Row> createTable() {
         StringTableColumn<Row> firstColumn = new StringTableColumn<>();
         firstColumn.setReadFunction(Row::first);

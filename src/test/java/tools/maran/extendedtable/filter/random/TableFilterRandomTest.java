@@ -74,7 +74,6 @@ class TableFilterRandomTest extends ControlTest {
                 }
             }
             case 3 -> {
-                // Moves the items and replaces some of them with new ones.
                 List<T> items = new ArrayList<>(backingItems.subList(0, backingItems.size() / 2));
                 items.addAll(itemTable.newItems(count));
                 Collections.shuffle(items, random);
@@ -82,7 +81,6 @@ class TableFilterRandomTest extends ControlTest {
                 backingItems.setAll(items);
             }
             default -> {
-                // Sorts by random keys, which permutates the items.
                 Map<T, Integer> keys = new IdentityHashMap<>();
                 backingItems.forEach(item -> keys.put(item, random.nextInt()));
                 actions.add("sort()");

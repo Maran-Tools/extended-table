@@ -30,7 +30,6 @@ import tools.maran.extendedtable.table.common.ExtendedTable;
 /// @author Marius Hanl
 class TableTest extends FilterTableTestBase {
 
-    // The default mutable rows of the table, with two values inside every column.
     private final Row rowA1T8 = new Row("A", "1", "T8");
     private final Row rowA2T8 = new Row("A", "2", "T8");
     private final Row rowA2T9 = new Row("A", "2", "T9");
@@ -52,7 +51,6 @@ class TableTest extends FilterTableTestBase {
 
     private final List<Row> narrowableRows = List.of(rowA1T1, rowA1T2, rowA1T3, rowA2T1, rowA3T2, rowB1T1);
 
-    // A row which is not part of any rows above, e.g. to be added later on.
     private final Row rowNewB3T7 = new Row("B", "3", "T7");
 
     @DisplayName("A refreshed filter shows externally changed values")
@@ -637,7 +635,6 @@ class TableTest extends FilterTableTestBase {
         applyFilter(COLUMN_1, "A");
         applyFilter(COLUMN_2, "1");
 
-        // The second column is the first one afterwards.
         runOnFxThread(() -> fixture.moveColumn(COLUMN_2, 0));
         runOnFxThread(() -> fixture.setColumnVisible(0, false));
 
@@ -867,7 +864,6 @@ class TableTest extends FilterTableTestBase {
         applyFilter(COLUMN_2, "1", "2");
         assertEquals(List.of(rowA1T1, rowA1T2, rowA1T3, rowA2T1), getVisibleRows());
 
-        // Narrow the very same filter down to fewer rows.
         applyFilter(COLUMN_2, "2");
         assertEquals(List.of(rowA2T1), getVisibleRows());
 
@@ -990,12 +986,10 @@ class TableTest extends FilterTableTestBase {
             TableType tableType) {
         showTable(tableType, narrowableRows);
 
-        // Two filters are set before the third column is filtered.
         applyFilter(COLUMN_1, "A");
         applyFilter(COLUMN_2, "1");
         assertEquals(List.of(rowA1T1, rowA1T2, rowA1T3), getVisibleRows());
 
-        // The third column is filtered again and again, narrowing the rows down every time.
         applyFilter(COLUMN_3, "T1", "T2");
         assertEquals(List.of(rowA1T1, rowA1T2), getVisibleRows());
 
@@ -1143,7 +1137,6 @@ class TableTest extends FilterTableTestBase {
         applyFilter(COLUMN_1, "A");
         assertEquals(List.of(rowA1T8, rowA2T8, rowA2T9, rowA1T9), getVisibleRows());
 
-        // The rows are reordered, shown and hidden rows are removed and a new row is added.
         setBackingRows(List.of(rowA1T9, rowB1T9, rowA1T8, rowNewB3T7));
 
         assertTrue(isFiltered());

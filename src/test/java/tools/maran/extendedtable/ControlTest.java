@@ -29,21 +29,11 @@ import tools.maran.extendedtable.data.TableType;
 public abstract class ControlTest extends JavaFxTest {
 
     /// Clicks the center of the given node with the primary mouse button.
-    ///
-    /// @param node
-    ///         the node to click
     protected static void click(Node node) {
         click(node, MouseButton.PRIMARY, false);
     }
 
     /// Clicks the center of the given node with the given mouse button: pressed, released and clicked.
-    ///
-    /// @param node
-    ///         the node to click
-    /// @param button
-    ///         the mouse button to click with
-    /// @param shortcutDown
-    ///         whether the shortcut key is held down
     protected static void click(Node node, MouseButton button, boolean shortcutDown) {
         Point2D center = node.localToScene(node.getLayoutBounds().getWidth() / 2, node.getLayoutBounds().getHeight() / 2);
         for (EventType<MouseEvent> type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED,
@@ -57,13 +47,6 @@ public abstract class ControlTest extends JavaFxTest {
         }
     }
 
-    /// Returns the header of the given column.
-    ///
-    /// @param table
-    ///         the table to look up in
-    /// @param column
-    ///         the column of the header
-    /// @return the header
     protected static TableColumnHeader lookupColumnHeader(Control table, TableColumnBase<?, ?> column) {
         return table.lookupAll(".column-header").stream().filter(TableColumnHeader.class::isInstance)
                 .map(TableColumnHeader.class::cast).filter(header -> header.getTableColumn() == column).findFirst()
@@ -71,16 +54,6 @@ public abstract class ControlTest extends JavaFxTest {
     }
 
     /// Returns the node matching the given selector, whose parent is the cell of the given row, e.g. its CheckBox.
-    ///
-    /// @param table
-    ///         the table to look up in
-    /// @param selector
-    ///         the CSS selector of the node
-    /// @param row
-    ///         the row index of the cell
-    /// @param <T>
-    ///         the node type
-    /// @return the node
     @SuppressWarnings("unchecked")
     protected static <T extends Node> T lookupInRow(Control table, String selector, int row) {
         return (T) table.lookupAll(selector).stream()
@@ -88,60 +61,26 @@ public abstract class ControlTest extends JavaFxTest {
                 .findFirst().orElseThrow();
     }
 
-    /// Returns the scroll bar of the given table with the given orientation.
-    ///
-    /// @param table
-    ///         the table to look up in
-    /// @param orientation
-    ///         the orientation of the scroll bar
-    /// @return the scroll bar
     protected static ScrollBar lookupScrollBar(Control table, Orientation orientation) {
         return table.lookupAll(".scroll-bar").stream().map(ScrollBar.class::cast)
                 .filter(bar -> bar.getOrientation() == orientation).findFirst().orElseThrow();
     }
 
-    /// Presses the given key with CONTROL held down on the given target.
-    ///
-    /// @param target
-    ///         the target, e.g. the focus owner
-    /// @param code
-    ///         the key to press
     protected static void pressControl(Node target, KeyCode code) {
         Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, true, false, false));
     }
 
-    /// Presses the given key on the given target.
-    ///
-    /// @param target
-    ///         the target, e.g. the focus owner
-    /// @param code
-    ///         the key to press
-    /// @param shift
-    ///         whether SHIFT is held down
     protected static void pressKey(Node target, KeyCode code, boolean shift) {
         Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, false, false, false));
     }
 
     /// Presses the given key with the shortcut key held down on the given target: META on macOS, otherwise CONTROL.
-    ///
-    /// @param target
-    ///         the target, e.g. the focus owner
-    /// @param code
-    ///         the key to press
     protected static void pressShortcut(Node target, KeyCode code) {
         boolean mac = System.getProperty("os.name").startsWith("Mac");
         Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, !mac, false, mac));
     }
 
     /// Creates an editable table with the given rows and columns, shows and focuses it.
-    ///
-    /// @param tableType
-    ///         the type of the table
-    /// @param rows
-    ///         the rows
-    /// @param columns
-    ///         the columns
-    /// @return the shown table
     protected static Control showEditableTable(TableType tableType, List<Row> rows, TableColumnBase<?, ?>... columns) {
         Control table = tableType.createTable(List.of(columns), rows);
         tableType.setEditable(table, true);
@@ -152,14 +91,6 @@ public abstract class ControlTest extends JavaFxTest {
 
     /// Shows the given root inside a new [Stage] with the given size and lays it out.
     /// All windows are closed after each test.
-    ///
-    /// @param root
-    ///         the root of the [Scene]
-    /// @param width
-    ///         the width of the [Scene]
-    /// @param height
-    ///         the height of the [Scene]
-    /// @return the shown [Stage]
     protected static Stage showInStage(Parent root, double width, double height) {
         Stage stage = new Stage();
         stage.setScene(new Scene(root, width, height));
@@ -168,14 +99,6 @@ public abstract class ControlTest extends JavaFxTest {
         return stage;
     }
 
-    /// Types the given character on the given target.
-    ///
-    /// @param target
-    ///         the target
-    /// @param character
-    ///         the typed character
-    /// @param shift
-    ///         whether SHIFT is held down
     protected static void typeKey(Node target, String character, boolean shift) {
         Event.fireEvent(target,
                 new KeyEvent(KeyEvent.KEY_TYPED, character, "", KeyCode.UNDEFINED, shift, false, false, false));

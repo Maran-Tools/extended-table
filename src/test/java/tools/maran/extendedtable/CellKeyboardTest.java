@@ -13,6 +13,7 @@ import java.util.stream.IntStream;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.event.Event;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
@@ -48,7 +49,6 @@ import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 /// @author Marius Hanl
 class CellKeyboardTest extends ControlTest {
 
-    /// `-fx-focus-color` of Modena.
     private static final Color MODENA_FOCUS_COLOR = Color.web("#039ed3");
 
     @DisplayName("The cell of the CheckBox focused by TAB shows the focus ring, not its box")
@@ -128,6 +128,27 @@ class CellKeyboardTest extends ControlTest {
 
             assertEquals("1", Clipboard.getSystemClipboard().getString());
             assertEquals(1, handled.get());
+        });
+    }
+
+    @DisplayName("SHORTCUT + C copies the selected cells in row order, each row once")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testCopySelectedCellsInRowOrder(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> valueColumn = tableType.createColumn("Column", "V");
+            Control table = createShownTable(tableType, stringColumn, valueColumn);
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+            extendedTable.getSelectionModel().setCellSelectionEnabled(true);
+            extendedTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            tableType.select(table, 1, stringColumn);
+            tableType.select(table, 0, stringColumn);
+            tableType.select(table, 0, valueColumn);
+
+            pressShortcut(table, KeyCode.C);
+
+            assertEquals("1\tV\n2\t", Clipboard.getSystemClipboard().getString());
         });
     }
 
@@ -224,6 +245,36 @@ class CellKeyboardTest extends ControlTest {
         });
     }
 
+    @DisplayName("The keys do not fail without a selection and focus model")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testKeysWithoutSelectionAndFocusModel(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> firstColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> secondColumn = tableType.createStringColumn();
+            Control table = createShownTable(tableType, firstColumn, secondColumn);
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+
+            tableType.edit(table, 0, firstColumn);
+            removeSelectionAndFocusModel(table);
+            pressKey(table, KeyCode.TAB, false);
+
+            assertSame(secondColumn, extendedTable.getEditingCell().getTableColumn());
+
+            extendedTable.edit(-1, null);
+            ClipboardContent content = new ClipboardContent();
+            content.putString("before");
+            Clipboard.getSystemClipboard().setContent(content);
+
+            pressShortcut(table, KeyCode.C);
+            pressShortcut(table, KeyCode.V);
+            typeKey(table, "a", false);
+
+            assertEquals("before", Clipboard.getSystemClipboard().getString());
+            assertFalse(extendedTable.isEditing());
+        });
+    }
+
     @DisplayName("SHORTCUT + V does not edit a cell without a text input")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -300,6 +351,26 @@ class CellKeyboardTest extends ControlTest {
             assertEquals(99, extendedTable.getItems().size());
             assertTrue(extendedTable.isEditing());
             assertEquals(98, extendedTable.getEditingCell().getRow());
+            assertSame(lastColumn, extendedTable.getEditingCell().getTableColumn());
+        });
+    }
+
+    @DisplayName("SHIFT + TAB while editing a column, which is not editable anymore, edits the last cell of the row before")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testShiftTabWhileEditingAColumnWhichIsNotEditableAnymore(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> firstColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> lastColumn = tableType.createStringColumn();
+            Control table = createShownTable(tableType, firstColumn, tableType.createStringColumn(), lastColumn);
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+
+            tableType.edit(table, 1, firstColumn);
+            firstColumn.setEditable(false);
+            pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, true);
+
+            assertTrue(extendedTable.isEditing());
+            assertEquals(0, extendedTable.getEditingCell().getRow());
             assertSame(lastColumn, extendedTable.getEditingCell().getTableColumn());
         });
     }
@@ -673,36 +744,6 @@ class CellKeyboardTest extends ControlTest {
         });
     }
 
-    @DisplayName("The keys do not fail without a selection and focus model")
-    @ParameterizedTest
-    @EnumSource(TableType.class)
-    void testKeysWithoutSelectionAndFocusModel(TableType tableType) {
-        runOnFxThread(() -> {
-            TableColumnBase<?, ?> firstColumn = tableType.createStringColumn();
-            TableColumnBase<?, ?> secondColumn = tableType.createStringColumn();
-            Control table = createShownTable(tableType, firstColumn, secondColumn);
-            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
-
-            tableType.edit(table, 0, firstColumn);
-            removeSelectionAndFocusModel(table);
-            pressKey(table, KeyCode.TAB, false);
-
-            assertSame(secondColumn, extendedTable.getEditingCell().getTableColumn());
-
-            extendedTable.edit(-1, null);
-            ClipboardContent content = new ClipboardContent();
-            content.putString("before");
-            Clipboard.getSystemClipboard().setContent(content);
-
-            pressShortcut(table, KeyCode.C);
-            pressShortcut(table, KeyCode.V);
-            typeKey(table, "a", false);
-
-            assertEquals("before", Clipboard.getSystemClipboard().getString());
-            assertFalse(extendedTable.isEditing());
-        });
-    }
-
     @DisplayName("TAB does not move the focus into the cells when nothing is edited")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -819,6 +860,22 @@ class CellKeyboardTest extends ControlTest {
             table.layout();
 
             assertEquals(value, vbar.getValue());
+        });
+    }
+
+    @DisplayName("Typing a character with ALT GR, which is CONTROL + ALT on Windows, edits the focused cell")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTypingWithAltGrEditsTheFocusedCell(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> column = tableType.createStringColumn();
+            Control table = createShownTable(tableType, column);
+            tableType.select(table, 0, column);
+
+            Event.fireEvent(table,
+                    new KeyEvent(KeyEvent.KEY_TYPED, "@", "", KeyCode.UNDEFINED, false, true, true, false));
+
+            assertEquals("@", ((TextField) table.getScene().getFocusOwner()).getText());
         });
     }
 

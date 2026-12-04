@@ -72,8 +72,6 @@ public final class Person {
     }
 
     /// Returns the unique id. The id is the only value which can not be edited.
-    ///
-    /// @return the id
     public long id() {
         return id;
     }

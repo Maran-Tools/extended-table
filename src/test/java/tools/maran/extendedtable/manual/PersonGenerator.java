@@ -15,7 +15,6 @@ public final class PersonGenerator {
     private long nextId = 1;
     private long nextChildId = FIRST_CHILD_ID;
 
-    /// Creates a new [PersonGenerator] instance which generates random data.
     public PersonGenerator() {
         data = new PersonData();
     }
@@ -24,10 +23,6 @@ public final class PersonGenerator {
     ///
     /// The returned list only contains the persons of the first level, the children are only reachable via
     /// [Person#children()].
-    ///
-    /// @param count
-    ///         the number of persons to generate
-    /// @return the newly generated persons
     public List<Person> generate(int count) {
         List<Person> persons = new ArrayList<>(count);
 
@@ -53,7 +48,6 @@ public final class PersonGenerator {
             child.setNotes(data.childNotes(parent));
             parent.children().add(child);
 
-            // Sometimes a child has a child on its own, so the tree is one level deeper.
             if (data.chance(4)) {
                 child.children().add(createGrandChild(child));
             }

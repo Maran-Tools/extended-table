@@ -80,7 +80,6 @@ public final class TableSampler {
         // noop.
     }
 
-    /// Starts the JavaFX toolkit and shows the sampler.
     static void main() {
         Platform.startup(TableSampler::showStage);
     }

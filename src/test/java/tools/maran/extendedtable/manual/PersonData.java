@@ -31,67 +31,35 @@ public final class PersonData {
 
     private final Random random;
 
-    /// Creates a new [PersonData] instance, which picks the values randomly.
     public PersonData() {
         random = new Random();
     }
 
-    /// Returns whether the person with the given id is an active employee.
-    ///
-    /// @param id
-    ///         the unique id of the person
-    /// @return the active flag, null when the person is not an employee at all
+    /// Returns whether the person is an active employee, null when not an employee at all.
     public Boolean active(long id) {
         // Every 250th person is not an employee (null), and every fifth one left the company (false).
         return id % 250 == 0 ? null : random.nextInt(5) != 0;
     }
 
-    /// Returns a random number within the given bounds.
-    ///
-    /// @param minimum
-    ///         the smallest possible number, inclusive
-    /// @param maximum
-    ///         the largest possible number, inclusive
-    /// @return the random number
+    /// Returns a random number within the given inclusive bounds.
     public int between(int minimum, int maximum) {
         return minimum + random.nextInt(maximum - minimum + 1);
     }
 
-    /// Returns whether a one out of the given number chance came true.
-    ///
-    /// @param oneOutOf
-    ///         the number of cases, e.g. 4 for a chance of 25 percent
-    /// @return true when the chance came true
+    /// Returns true with a chance of one out of the given number, e.g. 4 for 25 percent.
     public boolean chance(int oneOutOf) {
         return random.nextInt(oneOutOf) == 0;
     }
 
-    /// Returns the notes of a child of the given person.
-    ///
-    /// @param parent
-    ///         the parent of the child
-    /// @return the notes
     public String childNotes(Person parent) {
         return "Child of " + parent.firstName() + " " + parent.lastName() + ".";
     }
 
-    /// Returns a random department.
-    ///
-    /// @return the department
     public Department department() {
         Department[] departments = Department.values();
         return departments[random.nextInt(departments.length)];
     }
 
-    /// Returns the email address of the person with the given name and id.
-    ///
-    /// @param firstName
-    ///         the first name
-    /// @param lastName
-    ///         the last name
-    /// @param id
-    ///         the unique id of the person
-    /// @return the email address
     public String email(String firstName, String lastName, long id) {
         String email = (firstName + "." + lastName + id + "@example.com").toLowerCase();
 
@@ -99,37 +67,22 @@ public final class PersonData {
         return id % 100 == 0 ? email.replace("@", "") : email;
     }
 
-    /// Returns a random first name.
-    ///
-    /// @return the first name
     public String firstName() {
         return FIRST_NAMES[random.nextInt(FIRST_NAMES.length)];
     }
 
-    /// Returns a random hire date.
-    ///
-    /// @return the hire date
     public LocalDate hireDate() {
         return FIRST_HIRE_DATE.plusDays(random.nextInt(HIRE_DATE_RANGE_DAYS));
     }
 
-    /// Returns a random last name.
-    ///
-    /// @return the last name
     public String lastName() {
         return LAST_NAMES[random.nextInt(LAST_NAMES.length)];
     }
 
-    /// Returns random notes, which may be empty and may span multiple lines.
-    ///
-    /// @return the notes
     public String notes() {
         return NOTES[random.nextInt(NOTES.length)];
     }
 
-    /// Returns a random yearly salary.
-    ///
-    /// @return the salary
     public double salary() {
         return LOWEST_SALARY + random.nextInt(SALARY_RANGE) + random.nextInt(100) / 100.0;
     }

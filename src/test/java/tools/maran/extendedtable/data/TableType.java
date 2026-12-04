@@ -321,7 +321,6 @@ public enum TableType {
         this.cellSelector = cellSelector;
     }
 
-    /// Adds the given child column to the given column.
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public void addNestedColumn(TableColumnBase<?, ?> column, TableColumnBase<?, ?> child) {
         ((ObservableList) column.getColumns()).add(child);
@@ -342,7 +341,6 @@ public enum TableType {
     /// Creates a column, which reads and writes the first value of a [Row], but can not convert a typed text.
     public abstract TableColumnBase<?, ?> createColumnWithoutFromStringConverter();
 
-    /// Creates the given number of columns with the given width.
     public List<TableColumnBase<?, ?>> createColumns(int count, double width) {
         return IntStream.range(0, count)
                 .<TableColumnBase<?, ?>>mapToObj(i -> createColumn("Column " + i, "Value"))
@@ -356,7 +354,6 @@ public enum TableType {
 
     public abstract ItemTable<?> createItemTable();
 
-    /// Creates a column which contains the given child columns.
     public abstract TableColumnBase<?, ?> createNestedColumn(String text, TableColumnBase<?, ?>... children);
 
     /// Creates an editable integer, long and double column, which read and write the first value of a [Row].
@@ -365,10 +362,8 @@ public enum TableType {
     /// Creates an editable string column, which reads and writes the first value of a [Row].
     public abstract TableColumnBase<?, ?> createStringColumn();
 
-    /// Creates a table with the given columns and rows.
     public abstract Control createTable(List<TableColumnBase<?, ?>> columns, List<Row> rows);
 
-    /// Creates a table with the given columns and two rows.
     public Control createTable(List<TableColumnBase<?, ?>> columns) {
         return createTable(columns, List.of(new Row("1", "1", "1"), new Row("2", "2", "2")));
     }
@@ -376,20 +371,17 @@ public enum TableType {
     /// Creates an editable column, which edits the first value of a [Row] with a text area.
     public abstract TableColumnBase<?, ?> createTextAreaColumn();
 
-    /// Selects and edits the cell of the given row and column inside the table.
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public void edit(Control table, int row, TableColumnBase<?, ?> column) {
         select(table, row, column);
         ((ExtendedTable) table).edit(row, column);
     }
 
-    /// Focuses the cell of the given row and column inside the table.
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public void focus(Control table, int row, TableColumnBase<?, ?> column) {
         ((ExtendedTable) table).getFocusModel().focus(row, column);
     }
 
-    /// Returns the cell of the given row and column inside the table.
     public abstract IndexedCell<?> getCell(Control table, int row, TableColumnBase<?, ?> column);
 
     /// Returns the CSS selector of the cells inside a table created by [#createTable(List)].
@@ -406,13 +398,11 @@ public enum TableType {
         ((ExtendedTable) table).scrollIntoView(row, column);
     }
 
-    /// Selects the cell of the given row and column inside the table.
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public void select(Control table, int row, TableColumnBase<?, ?> column) {
         ((ExtendedTable) table).getSelectionModel().select(row, column);
     }
 
-    /// Replaces the columns of the table with the given columns.
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public void setColumns(Control table, TableColumnBase<?, ?>... columns) {
         ((ObservableList) ((ExtendedTable<?>) table).getColumns()).setAll(List.of(columns));

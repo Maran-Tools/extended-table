@@ -39,7 +39,6 @@ public interface FilterTableFixture {
 
     boolean isFiltered();
 
-    /// Returns true, when the table is sorted by the column.
     boolean isSortedBy(int columnIndex);
 
     boolean isValid();

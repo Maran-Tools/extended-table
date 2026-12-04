@@ -122,7 +122,6 @@ public abstract class FilterTableTestBase extends ControlTest {
         runOnFxThread(() -> fixture.setRows(tableRows));
     }
 
-    /// Creates the table of the given type with the rows and shows it inside a [Stage].
     protected void showTable(TableType tableType, List<Row> tableRows) {
         runOnFxThread(() -> {
             fixture = tableType.createFixture();
@@ -186,7 +185,6 @@ public abstract class FilterTableTestBase extends ControlTest {
         }
     }
 
-    /// Returns the texts of the shown entries of the filter popup.
     static List<String> entryTexts(FilterPopupControl<?> filterPopup) {
         ListView<?> entries = nodes(filterPopup, ListView.class).getFirst();
 
