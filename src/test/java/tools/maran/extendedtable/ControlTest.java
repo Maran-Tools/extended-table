@@ -18,6 +18,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.robot.Robot;
 import javafx.stage.Stage;
 
 import tools.maran.extendedtable.data.Row;
@@ -45,6 +46,14 @@ public abstract class ControlTest extends JavaFxTest {
                     down && button == MouseButton.MIDDLE, down && button == MouseButton.SECONDARY, false,
                     down && button == MouseButton.SECONDARY, true, null));
         }
+    }
+
+    /// Clicks at the given position of the given node with the mouse itself, so the topmost node there gets the click.
+    protected static void clickAt(Node node, double x, double y) {
+        Robot robot = new Robot();
+        robot.mouseMove(node.localToScreen(x, y));
+        robot.mousePress(MouseButton.PRIMARY);
+        robot.mouseRelease(MouseButton.PRIMARY);
     }
 
     protected static TableColumnHeader lookupColumnHeader(Control table, TableColumnBase<?, ?> column) {

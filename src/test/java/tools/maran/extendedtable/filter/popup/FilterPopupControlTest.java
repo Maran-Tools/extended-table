@@ -10,14 +10,18 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 
+import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseDragEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.text.Font;
 
@@ -166,6 +170,22 @@ class FilterPopupControlTest extends ControlTest {
         });
     }
 
+    @DisplayName("Dragging over the items toggles them")
+    @Test
+    void testDraggingOverTheItemsTogglesThem() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+            List<Node> cells = getFilledCells(popup);
+
+            cells.forEach(cell -> Event.fireEvent(cell, new MouseDragEvent(MouseDragEvent.MOUSE_DRAG_ENTERED, 0, 0, 0,
+                    0, MouseButton.PRIMARY, 1, false, false, false, false, true, true, false, false, true, null, null)));
+
+            assertEquals(2, cells.size());
+            assertTrue(getListView(popup).getItems().stream().allMatch(item -> ((SelectableItem<?>) item).isSelected()));
+        });
+    }
+
     @DisplayName("ENTER does not apply the filter, although the apply button is the default button")
     @Test
     void testEnterDoesNotApply() {
@@ -232,6 +252,33 @@ class FilterPopupControlTest extends ControlTest {
         });
     }
 
+    @DisplayName("ESCAPE in the filter text field hides the popup")
+    @Test
+    void testEscapeInTheTextFieldHides() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+
+            pressKey(getFilterTextField(popup), KeyCode.ESCAPE, false);
+
+            assertFalse(popup.isShowing());
+        });
+    }
+
+    @DisplayName("Cells of items which do not match the filter text are cleared")
+    @Test
+    void testFilteredOutItemsAreCleared() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+            assertEquals(2, getFilledCells(popup).size());
+
+            getFilterTextField(popup).setText("A");
+
+            assertEquals(1, getFilledCells(popup).size());
+        });
+    }
+
     @DisplayName("SPACE and ENTER in the item list toggle the selected item, without hiding the popup")
     @ParameterizedTest
     @EnumSource(value = KeyCode.class, names = {"SPACE", "ENTER"})
@@ -269,6 +316,20 @@ class FilterPopupControlTest extends ControlTest {
         });
     }
 
+    @DisplayName("Typing a letter in the item list focuses the filter text field")
+    @Test
+    void testLetterInTheItemListFocusesTheTextField() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+            getListView(popup).requestFocus();
+
+            pressKey(getListView(popup), KeyCode.B, false);
+
+            assertTrue(getFilterTextField(popup).isFocused());
+        });
+    }
+
     @DisplayName("The popup looks like a context menu of the theme")
     @Test
     void testLooksLikeAContextMenu() {
@@ -295,6 +356,19 @@ class FilterPopupControlTest extends ControlTest {
             Region filterPane = getFilterPane(popup);
             assertEquals(1600, filterPane.getWidth());
             assertEquals(500, filterPane.getHeight());
+        });
+    }
+
+    @DisplayName("A right click on an item does not toggle it")
+    @Test
+    void testRightClickOnAnItemDoesNotToggleIt() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+
+            click(getFilledCells(popup).getFirst(), MouseButton.SECONDARY, false);
+
+            assertFalse(((SelectableItem<?>) getListView(popup).getItems().getFirst()).isSelected());
         });
     }
 
@@ -388,6 +462,13 @@ class FilterPopupControlTest extends ControlTest {
         popup.setBackingItems(items);
         popup.setItems(items);
         return popup;
+    }
+
+    private static List<Node> getFilledCells(FilterPopupControl<String> popup) {
+        ListView<?> listView = getListView(popup);
+        listView.layout();
+        return listView.lookupAll(".list-cell").stream().filter(cell -> ((ListCell<?>) cell).getGraphic() != null)
+                .toList();
     }
 
     private static Region getFilterPane(FilterPopupControl<String> popup) {

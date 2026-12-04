@@ -32,6 +32,23 @@ import tools.maran.extendedtable.table.common.ExtendedTable;
 /// @author Marius Hanl
 class ComboBoxColumnTest extends ControlTest {
 
+    @DisplayName("Clicking the arrow of a ComboBox cell opens the popup, also when the cell is not selected")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testClickingTheArrowOpensThePopup(TableType tableType) {
+        runOnFxThread(() -> {
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null), new Row("2", "A", null)),
+                    tableType.createComboBoxColumn(List.of("A", "B")));
+            ComboBox<String> comboBox = lookupInRow(table, ".cell-combo-box", 1);
+
+            Region arrow = (Region) comboBox.lookup(".arrow-button");
+            clickAt(arrow, arrow.getWidth() / 2, arrow.getHeight() / 2);
+
+            assertTrue(comboBox.isShowing());
+            assertEquals(1, ((ExtendedTable<?>) table).getSelectionModel().getSelectedIndex());
+        });
+    }
+
     @DisplayName("Clicking the ComboBox of a cell selects only its row, like a click on the cell")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -47,6 +64,29 @@ class ComboBoxColumnTest extends ControlTest {
             click(lookupInRow(table, ".cell-combo-box", 2));
 
             assertEquals(List.of(2), selectionModel.getSelectedIndices());
+        });
+    }
+
+    @DisplayName("Clicking the text of a ComboBox cell selects it, the next click opens the popup and another hides it")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testClickingTheTextSelectsThenOpensThenHides(TableType tableType) {
+        runOnFxThread(() -> {
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null), new Row("2", "A", null)),
+                    tableType.createComboBoxColumn(List.of("A", "B")));
+            ComboBox<String> comboBox = lookupInRow(table, ".cell-combo-box", 1);
+            double y = comboBox.getHeight() / 2;
+
+            clickAt(comboBox, 2, y);
+            assertFalse(comboBox.isShowing());
+            assertEquals(1, ((ExtendedTable<?>) table).getSelectionModel().getSelectedIndex());
+
+            clickAt(comboBox, 2, y);
+            assertTrue(comboBox.isShowing());
+
+            clickAt(comboBox, 2, y);
+            assertFalse(comboBox.isShowing());
+            assertFalse(((ExtendedTable<?>) table).isEditing());
         });
     }
 
