@@ -92,6 +92,7 @@ public class ExtendedTreeTableViewSkin<S> extends TreeTableViewSkin<S> implement
         }
 
         if (tableHeader != null) {
+            getChildren().remove(tableHeader);
             tableHeader.dispose();
             tableHeader = null;
         }

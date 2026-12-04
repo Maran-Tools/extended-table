@@ -73,6 +73,7 @@ public class ExtendedTableViewSkin<S> extends TableViewSkin<S> implements Extend
         getSkinnable().getProperties().remove(HBAR_VALUE, hbarValueSupplier);
 
         if (tableHeader != null) {
+            getChildren().remove(tableHeader);
             tableHeader.dispose();
             tableHeader = null;
         }
