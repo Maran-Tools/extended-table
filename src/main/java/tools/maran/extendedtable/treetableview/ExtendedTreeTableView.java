@@ -539,7 +539,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     }
 
     private void onCommit(CommitEvent<TreeItem<S>> event) {
-        validation.add(event.getItem());
+        validateShown(event.getItem());
     }
 
     /// Removes the tree item and its descendants.
@@ -595,9 +595,12 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
         }
     }
 
-    /// Revalidates a tree item whose value was replaced. The root is not shown and therefore not validated.
     private void treeItemValueChanged(TreeModificationEvent<S> e) {
-        TreeItem<S> treeItem = e.getTreeItem();
+        validateShown(e.getTreeItem());
+    }
+
+    /// Validates a changed tree item, unless it is not shown: The root, or one removed by the commit of its value.
+    private void validateShown(TreeItem<S> treeItem) {
         if (allTreeItems.contains(treeItem)) {
             validation.add(treeItem);
         }

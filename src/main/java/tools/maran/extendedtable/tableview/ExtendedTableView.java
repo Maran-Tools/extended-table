@@ -463,7 +463,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     }
 
     private void onCommit(CommitEvent<S> event) {
-        validation.add(event.getItem());
+        validation.itemCommitted(event.getItem());
     }
 
     private void sourceItemsChanged(ListChangeListener.Change<? extends S> change) {

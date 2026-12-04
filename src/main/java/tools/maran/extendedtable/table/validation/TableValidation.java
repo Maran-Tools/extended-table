@@ -111,6 +111,22 @@ public final class TableValidation<S> {
         return invalidItems == null || invalidItems.isValid(item, column);
     }
 
+    /// Validates the given committed item, which is forgotten when the commit removed it from the shown items.
+    ///
+    /// @param item
+    ///         the committed item
+    public void itemCommitted(S item) {
+        if (invalidItems == null) {
+            return;
+        }
+
+        invalidItems.add(item);
+        if (!invalidItems.isValid(item) && !containsSame(shownItems.get(), item)) {
+            invalidItems.remove(item);
+        }
+        updateValid();
+    }
+
     /// Applies the change of a list to the shown items: Added and updated items are validated and removed items
     /// forgotten. For a list which is not shown, e.g. a set list whose items were copied, only its updated items which
     /// are shown are validated.

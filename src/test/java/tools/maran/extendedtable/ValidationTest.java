@@ -24,6 +24,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import tools.maran.extendedtable.data.FilterTableFixture;
 import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
+import tools.maran.extendedtable.data.ValueRow;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.tableview.ExtendedTableView;
 import tools.maran.extendedtable.tableview.column.StringTableColumn;
@@ -111,6 +112,53 @@ class ValidationTest extends ControlTest {
             assertFalse(fixture.isValid());
 
             fixture.commitValue(0, 1, "B");
+            assertTrue(fixture.isValid());
+        });
+    }
+
+    @DisplayName("Committing a value revalidates an item whose hash code changes with it")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testCommitRevalidatesItemWithChangedHashCode(TableType tableType) {
+        runOnFxThread(() -> {
+            FilterTableFixture fixture = createValidatedFixture(tableType, new ValueRow("1", "A", "1"));
+
+            fixture.commitValue(0, 1, "");
+            assertFalse(fixture.isValid());
+
+            fixture.commitValue(0, 1, "B");
+            assertTrue(fixture.isValid());
+        });
+    }
+
+    @DisplayName("Committing an invalid value keeps the table valid, when the commit removes the item")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testCommitWhichRemovesTheItemKeepsTableValid(TableType tableType) {
+        runOnFxThread(() -> {
+            FilterTableFixture fixture = createValidatedFixture(tableType, new Row("1", "A", "1"));
+            ((ExtendedTable<?>) fixture.getTable()).setOnPreCommit(
+                    _ -> fixture.removeBackingRow(fixture.getBackingRows().getFirst()));
+
+            fixture.commitValue(0, 1, "");
+
+            assertTrue(fixture.isValid());
+        });
+    }
+
+    @DisplayName("Committing an invalid value keeps the table valid, when the commit replaces the item by an equal one")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testCommitWhichReplacesTheItemKeepsTableValid(TableType tableType) {
+        runOnFxThread(() -> {
+            FilterTableFixture fixture = createValidatedFixture(tableType, new IdRow("1", "A"));
+            ((ExtendedTable<?>) fixture.getTable()).setOnPreCommit(_ -> {
+                fixture.removeBackingRow(fixture.getBackingRows().getFirst());
+                fixture.addBackingRow(0, new IdRow("1", "A"));
+            });
+
+            fixture.commitValue(0, 1, "");
+
             assertTrue(fixture.isValid());
         });
     }
@@ -395,5 +443,23 @@ class ValidationTest extends ControlTest {
 
     private static boolean isNotBlank(String value) {
         return value != null && !value.isBlank();
+    }
+
+    /// A row which is equal to any other one with the same first value.
+    private static final class IdRow extends Row {
+
+        IdRow(String id, String second) {
+            super(id, second, null);
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            return obj instanceof IdRow row && first().equals(row.first());
+        }
+
+        @Override
+        public int hashCode() {
+            return first().hashCode();
+        }
     }
 }
