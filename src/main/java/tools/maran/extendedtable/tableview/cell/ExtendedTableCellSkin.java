@@ -24,8 +24,8 @@ public class ExtendedTableCellSkin<S, T> extends TableCellSkin<S, T> {
         super(tableCell);
         this.tableCell = tableCell;
 
-        registerChangeListener(tableCell.effectivelyEditableProperty(), _ -> updateEditablePseudoClass());
-        registerChangeListener(tableCell.editingProperty(), _ -> updateEditingPseudoClass());
+        registerInvalidationListener(tableCell.effectivelyEditableProperty(), _ -> updateEditablePseudoClass());
+        registerInvalidationListener(tableCell.editingProperty(), _ -> updateEditingPseudoClass());
 
         updateEditablePseudoClass();
         updateEditingPseudoClass();

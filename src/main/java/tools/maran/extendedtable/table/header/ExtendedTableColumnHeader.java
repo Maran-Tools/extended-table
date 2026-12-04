@@ -1,7 +1,7 @@
 package tools.maran.extendedtable.table.header;
 
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.WeakChangeListener;
+import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
 import javafx.event.EventHandler;
 import javafx.event.WeakEventHandler;
 import javafx.geometry.HPos;
@@ -28,8 +28,8 @@ public class ExtendedTableColumnHeader extends TableColumnHeader {
     private final EventHandler<MouseEvent> mouseEventHandler = this::onMouseClicked;
     private final WeakEventHandler<MouseEvent> weakMouseEventHandler = new WeakEventHandler<>(mouseEventHandler);
 
-    private final ChangeListener<Boolean> filteredListener = (_, _, newValue) -> updateFiltered(newValue);
-    private final WeakChangeListener<Boolean> weakFilteredListener = new WeakChangeListener<>(filteredListener);
+    private final InvalidationListener filteredListener = _ -> updateFiltered();
+    private final WeakInvalidationListener weakFilteredListener = new WeakInvalidationListener(filteredListener);
 
     private StackPane filterPane;
     private boolean isFiltered;
@@ -46,7 +46,7 @@ public class ExtendedTableColumnHeader extends TableColumnHeader {
             addEventHandler(MouseEvent.MOUSE_PRESSED, weakMouseEventHandler);
 
             filterableColumn.filteredProperty().addListener(weakFilteredListener);
-            updateFiltered(filterableColumn.filteredProperty().get());
+            updateFiltered();
         }
     }
 
@@ -125,7 +125,10 @@ public class ExtendedTableColumnHeader extends TableColumnHeader {
         filterPopup.show(getTableSkin().getSkinnable(), x, y);
     }
 
-    private void updateFiltered(boolean isFiltered) {
+    private void updateFiltered() {
+        FilterableColumn<?> filterTableColumn = (FilterableColumn<?>) getTableColumn();
+
+        isFiltered = filterTableColumn.filteredProperty().get();
         if (isFiltered) {
             if (filterPane == null) {
                 filterPane = new StackPane();
@@ -143,7 +146,5 @@ public class ExtendedTableColumnHeader extends TableColumnHeader {
             }
             getStyleClass().remove(FILTERED_STYLE_CLASS);
         }
-        this.isFiltered = isFiltered;
     }
-
 }

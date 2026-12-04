@@ -34,8 +34,8 @@ public class ExtendedTreeTableCellSkin<S, T> extends TreeTableCellSkin<S, T> {
         super(treeTableCell);
         this.treeTableCell = treeTableCell;
 
-        registerChangeListener(treeTableCell.effectivelyEditableProperty(), _ -> updateEditablePseudoClass());
-        registerChangeListener(treeTableCell.editingProperty(), _ -> updateEditingPseudoClass());
+        registerInvalidationListener(treeTableCell.effectivelyEditableProperty(), _ -> updateEditablePseudoClass());
+        registerInvalidationListener(treeTableCell.editingProperty(), _ -> updateEditingPseudoClass());
 
         updateEditablePseudoClass();
         updateEditingPseudoClass();
