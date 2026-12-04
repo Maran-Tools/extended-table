@@ -130,6 +130,29 @@ class ValidationTest extends ControlTest {
         });
     }
 
+    @DisplayName("An invalid column removed and added again marks its cells by its current validator")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testInvalidColumnAddedAgainMarksItsCells(TableType tableType) {
+        runOnFxThread(() -> {
+            FilterTableFixture fixture = createValidatedFixture(tableType, new Row("1", "A", "1"));
+            Control table = (Control) fixture.getTable();
+            tableType.setEditable(table, true);
+            showInStage(table, 400, 300);
+            TableColumnBase<?, ?>[] columns = ((ExtendedTable<?>) table).getColumns()
+                    .toArray(TableColumnBase<?, ?>[]::new);
+            assertFalse(isMarkedAsInvalid(tableType, table, 0, columns[1]));
+
+            fixture.enableValidation(1, _ -> false);
+            fixture.removeColumn(1);
+            table.layout();
+            tableType.setColumns(table, columns);
+            table.layout();
+
+            assertTrue(isMarkedAsInvalid(tableType, table, 0, columns[1]));
+        });
+    }
+
     @DisplayName("Items added after a column was added to a validated table are validated by it")
     @Test
     void testItemsAddedAfterAColumnWasAddedAreValidatedByIt() {

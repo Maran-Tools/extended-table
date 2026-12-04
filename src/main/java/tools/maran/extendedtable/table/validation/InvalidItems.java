@@ -22,7 +22,6 @@ final class InvalidItems<S> {
     private final Map<S, Set<TableColumnBase<S, ?>>> invalidColumnsMap = new IdentityHashMap<>();
     private final ExtendedTable<S> table;
 
-    // Collected again when null, after the columns of the table changed.
     private List<TableColumnBase<S, ?>> columns;
 
     /// Creates a new [InvalidItems] instance without any invalid item.
@@ -38,30 +37,29 @@ final class InvalidItems<S> {
     /// @param item
     ///         the item to validate
     void add(S item) {
-        if (columns == null) {
-            columns = validatableColumns();
-        }
-
-        Set<TableColumnBase<S, ?>> invalidColumns = null;
-        for (TableColumnBase<S, ?> column : columns) {
-            if (!((ValidatableColumn<S>) column).validate(item)) {
-                if (invalidColumns == null) {
-                    invalidColumns = new HashSet<>();
-                }
-                invalidColumns.add(column);
-            }
-        }
-
-        if (invalidColumns == null) {
-            invalidColumnsMap.remove(item);
-        } else {
-            invalidColumnsMap.put(item, invalidColumns);
-        }
+        invalidColumnsMap.remove(item);
+        validate(item, columns);
     }
 
-    /// Collects the columns again when an item is validated next.
-    void columnsChanged() {
-        columns = null;
+    /// Forgets the removed columns and validates the given items only for the added ones.
+    ///
+    /// @param items
+    ///         the shown items
+    void columnsChanged(Collection<? extends S> items) {
+        List<TableColumnBase<S, ?>> oldColumns = columns;
+        columns = validatableColumns();
+        Set<TableColumnBase<S, ?>> removed = difference(oldColumns, columns);
+        Set<TableColumnBase<S, ?>> added = difference(columns, oldColumns);
+
+        if (!removed.isEmpty()) {
+            invalidColumnsMap.values().removeIf(invalidColumns -> {
+                invalidColumns.removeAll(removed);
+                return invalidColumns.isEmpty();
+            });
+        }
+        if (!added.isEmpty()) {
+            items.forEach(item -> validate(item, added));
+        }
     }
 
     /// Returns whether there is no invalid item.
@@ -106,7 +104,7 @@ final class InvalidItems<S> {
     ///         the items
     void setAll(Collection<? extends S> items) {
         invalidColumnsMap.clear();
-        columns = null;
+        columns = validatableColumns();
         items.forEach(this::add);
     }
 
@@ -120,10 +118,24 @@ final class InvalidItems<S> {
         }
     }
 
+    private <T> Set<T> difference(List<T> list, List<T> other) {
+        Set<T> difference = new HashSet<>(list);
+        other.forEach(difference::remove);
+        return difference;
+    }
+
     /// Returns every column of the table which validates, also nested and hidden ones.
     private List<TableColumnBase<S, ?>> validatableColumns() {
         List<TableColumnBase<S, ?>> validatableColumns = new ArrayList<>();
         addValidatableColumns(table.getColumns(), validatableColumns);
         return validatableColumns;
+    }
+
+    private void validate(S item, Collection<TableColumnBase<S, ?>> validatedColumns) {
+        for (TableColumnBase<S, ?> column : validatedColumns) {
+            if (!((ValidatableColumn<S>) column).validate(item)) {
+                invalidColumnsMap.computeIfAbsent(item, _ -> new HashSet<>()).add(column);
+            }
+        }
     }
 }

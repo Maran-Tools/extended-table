@@ -1,9 +1,11 @@
 package tools.maran.extendedtable.table.validation;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javafx.beans.Observable;
 import javafx.beans.property.SimpleStringProperty;
@@ -24,6 +26,23 @@ class TableValidationTest extends ControlTest {
 
     private final ObservableList<Item> shownItems = FXCollections.observableArrayList(
             item -> new Observable[] {item.value});
+
+    @DisplayName("Adding an invalid column makes it invalid and removing it makes it valid")
+    @Test
+    void testAddingAndRemovingAnInvalidColumnUpdatesValid() {
+        runOnFxThread(() -> {
+            shownItems.add(new Item(1, ""));
+            StringTableColumn<Item> column = createColumn();
+            ExtendedTableView<Item> table = new ExtendedTableView<>();
+            TableValidation<Item> validation = createValidation(table);
+
+            table.getColumns().add(column);
+            assertFalse(validation.isValid());
+
+            table.getColumns().remove(column);
+            assertTrue(validation.isValid());
+        });
+    }
 
     @DisplayName("Disabling the validation makes it valid")
     @Test
@@ -73,6 +92,30 @@ class TableValidationTest extends ControlTest {
         });
     }
 
+    @DisplayName("Only an added column validates the items, reordered, hidden and remaining columns do not")
+    @Test
+    void testOnlyAnAddedColumnValidatesTheItems() {
+        runOnFxThread(() -> {
+            shownItems.add(new Item(1, ""));
+            AtomicInteger validated = new AtomicInteger();
+            StringTableColumn<Item> countingColumn = createColumn();
+            countingColumn.setValidator(_ -> validated.incrementAndGet() == 0);
+            StringTableColumn<Item> otherColumn = createColumn();
+            ExtendedTableView<Item> table = new ExtendedTableView<>();
+            table.getColumns().addAll(List.of(countingColumn, otherColumn));
+            createValidation(table);
+            assertEquals(1, validated.get());
+
+            table.getColumns().setAll(List.of(otherColumn, countingColumn));
+            countingColumn.setVisible(false);
+            countingColumn.setVisible(true);
+            table.getColumns().add(createColumn());
+            table.getColumns().remove(otherColumn);
+
+            assertEquals(1, validated.get());
+        });
+    }
+
     @DisplayName("Removing one of an invalid item contained multiple times keeps it invalid")
     @Test
     void testRemovingADuplicateInvalidItemKeepsInvalid() {
@@ -86,6 +129,44 @@ class TableValidationTest extends ControlTest {
 
             shownItems.removeFirst();
             assertTrue(validation.isValid());
+        });
+    }
+
+    @DisplayName("Removing a hidden invalid column makes it valid")
+    @Test
+    void testRemovingAHiddenInvalidColumnMakesValid() {
+        runOnFxThread(() -> {
+            shownItems.add(new Item(1, ""));
+            StringTableColumn<Item> column = createColumn();
+            column.setVisible(false);
+            ExtendedTableView<Item> table = new ExtendedTableView<>();
+            table.getColumns().addAll(List.of(new StringTableColumn<>(), column));
+            TableValidation<Item> validation = createValidation(table);
+            assertFalse(validation.isValid());
+
+            table.getColumns().remove(column);
+
+            assertTrue(validation.isValid());
+        });
+    }
+
+    @DisplayName("Removing one of two invalid columns keeps it invalid")
+    @Test
+    void testRemovingOneOfTwoInvalidColumnsKeepsInvalid() {
+        runOnFxThread(() -> {
+            Item item = new Item(1, "");
+            shownItems.add(item);
+            StringTableColumn<Item> column = createColumn();
+            StringTableColumn<Item> removedColumn = createColumn();
+            ExtendedTableView<Item> table = new ExtendedTableView<>();
+            table.getColumns().addAll(List.of(column, removedColumn));
+            TableValidation<Item> validation = createValidation(table);
+
+            table.getColumns().remove(removedColumn);
+
+            assertFalse(validation.isValid());
+            assertFalse(validation.isValid(item, column));
+            assertTrue(validation.isValid(item, removedColumn));
         });
     }
 

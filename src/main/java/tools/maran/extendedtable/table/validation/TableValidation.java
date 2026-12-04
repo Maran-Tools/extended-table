@@ -196,7 +196,8 @@ public final class TableValidation<S> {
     }
 
     private void notifyColumnsChanged() {
-        invalidItems.columnsChanged();
+        invalidItems.columnsChanged(shownItems.get());
+        updateValid();
     }
 
     private void updateValid() {
