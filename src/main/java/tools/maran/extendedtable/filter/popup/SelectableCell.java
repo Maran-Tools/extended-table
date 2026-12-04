@@ -3,6 +3,7 @@ package tools.maran.extendedtable.filter.popup;
 import javafx.beans.property.BooleanProperty;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ListCell;
+import javafx.scene.input.MouseButton;
 
 /// [ListCell] which can be selected via click/drag or a [CheckBox].
 ///
@@ -19,7 +20,7 @@ public class SelectableCell<S> extends ListCell<SelectableItem<S>> {
         checkBox = new CheckBox();
         checkBox.setFocusTraversable(false);
 
-        setOnMousePressed(_ -> selectCheckBox());
+        setOnMousePressed(event -> selectCheckBox(event.getButton()));
         setOnDragDetected(_ -> startDragging());
         setOnMouseDragEntered(_ -> select());
     }
@@ -61,8 +62,8 @@ public class SelectableCell<S> extends ListCell<SelectableItem<S>> {
         checkBox.setSelected(!checkBox.isSelected());
     }
 
-    private void selectCheckBox() {
-        if (isEmpty()) {
+    private void selectCheckBox(MouseButton button) {
+        if (isEmpty() || button != MouseButton.PRIMARY) {
             return;
         }
 
