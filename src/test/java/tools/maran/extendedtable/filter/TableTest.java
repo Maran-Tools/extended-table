@@ -15,6 +15,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.data.ValueRow;
+import tools.maran.extendedtable.filter.popup.FilterPopupControl;
+import tools.maran.extendedtable.table.common.ExtendedTable;
 
 /// Tests the filter of the filterable columns, for every table which supports filtering.
 ///
@@ -404,6 +406,61 @@ class TableTest extends FilterTableTestBase {
         assertEquals(rows, getBackingRows());
     }
 
+    @DisplayName("The filter popup is hidden without filtering when the rows change while it is shown")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testFilterPopupIsHiddenWhenTheRowsChange(TableType tableType) {
+        Row rowA = new Row("A", "1", "T8");
+        Row rowB = new Row("B", "2", "T9");
+        Row rowC = new Row("C", "3", "T7");
+        showTable(tableType, List.of(rowA, rowB, rowC));
+
+        List<Runnable> changes = List.of(() -> fixture.removeBackingRow(rowA),
+                () -> fixture.setBackingRows(List.of(rowA, rowB)), () -> fixture.setRows(List.of(rowA, rowC)));
+        for (Runnable change : changes) {
+            runOnFxThread(() -> {
+                FilterPopupControl<?> filterPopup = showFilterPopup(COLUMN_1);
+                selectEntries(filterPopup, "A");
+                change.run();
+
+                assertFalse(filterPopup.isShowing());
+            });
+            assertFalse(isFiltered());
+        }
+
+        assertEquals(List.of(rowA, rowC), getVisibleRows());
+        assertFilterEntries(COLUMN_1, List.of("A", "C"));
+
+        runOnFxThread(() -> {
+            FilterPopupControl<?> filterPopup = showFilterPopup(COLUMN_1);
+            selectEntries(filterPopup, "A");
+            fixture.filter(COLUMN_2, List.of(rowC));
+
+            assertFalse(filterPopup.isShowing());
+        });
+        assertEquals(List.of(rowC), getVisibleRows());
+    }
+
+    @DisplayName("The filter popup of a column removed while it is shown does nothing")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testFilterPopupOfARemovedColumnDoesNothing(TableType tableType) {
+        Row rowA = new Row("A", "1", "T8");
+        Row rowB = new Row("B", "2", "T9");
+
+        for (int button : new int[] { APPLY_BUTTON, RESET_COLUMN_BUTTON, RESET_ALL_BUTTON }) {
+            showTable(tableType, List.of(rowA, rowB));
+            runOnFxThread(() -> {
+                FilterPopupControl<?> filterPopup = showFilterPopup(COLUMN_1);
+                selectEntries(filterPopup, "A");
+                fixture.removeColumn(COLUMN_1);
+                button(filterPopup, button).fire();
+            });
+
+            assertEquals(List.of(rowA, rowB), getVisibleRows());
+        }
+    }
+
     @DisplayName("Filtering a column in code shows the given rows and can be combined and reset like a user filter")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -616,6 +673,19 @@ class TableTest extends FilterTableTestBase {
 
         assertEquals(List.of(rowA1T8, rowB1T9), getVisibleRows());
         assertEquals(rows, getBackingRows());
+    }
+
+    @DisplayName("Items set to null clear the table and the entries of the filter popup")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testNullItemsClearTheFilterPopup(TableType tableType) {
+        showTable(tableType, List.of(new Row("A", "1", "T8")));
+        assertFilterEntries(COLUMN_1, List.of("A"));
+
+        runOnFxThread(() -> ((ExtendedTable<?>) fixture.getTable()).setItems(null));
+
+        assertEquals(List.of(), getVisibleRows());
+        assertFilterEntries(COLUMN_1, List.of());
     }
 
     @DisplayName("A filtered table only shows entries of visible rows")

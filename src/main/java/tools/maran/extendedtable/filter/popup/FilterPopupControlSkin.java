@@ -45,11 +45,11 @@ import tools.maran.extendedtable.table.common.TableI18N;
 /// @author Marius Hanl
 public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
 
-    private final InvalidationListener itemsBackingListener = _ -> initBacking = true;
+    private final InvalidationListener itemsBackingListener = _ -> onBackingItemsChanged();
     private final WeakInvalidationListener weakBackingItemsListener = new WeakInvalidationListener(
             itemsBackingListener);
 
-    private final InvalidationListener itemsListener = _ -> initItems = true;
+    private final InvalidationListener itemsListener = _ -> onItemsChanged();
     private final WeakInvalidationListener weakItemsListener = new WeakInvalidationListener(itemsListener);
 
     private final InvalidationListener filterStrategyListener = _ -> onFilterStrategyChanged();
@@ -81,7 +81,6 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
     private int selectedCounter;
     private int itemSize;
     private Status newStatus;
-
     /// Creates a new [FilterPopupControlSkin] instance.
     ///
     /// @param filterPopupControl
@@ -202,6 +201,13 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
         return Math.max(16, size / 8);
     }
 
+    /// The entries shown are outdated when the items change, so the popup is hidden.
+    private void hideOutdated() {
+        if (getSkinnable().isShowing()) {
+            getSkinnable().hide();
+        }
+    }
+
     private void hideWithStatus(Status status) {
         newStatus = status;
         getSkinnable().hide();
@@ -289,6 +295,11 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
         return getFilterStrategy().normalize(text);
     }
 
+    private void onBackingItemsChanged() {
+        initBacking = true;
+        hideOutdated();
+    }
+
     private void onFilterKeyPress(KeyEvent keyEvent) {
         KeyCode code = keyEvent.getCode();
         if (code.isLetterKey() || code.isDigitKey()) {
@@ -352,6 +363,11 @@ public class FilterPopupControlSkin<S> implements Skin<FilterPopupControl<S>> {
         if (!suppressSelectionComputing) {
             computeSelectionState();
         }
+    }
+
+    private void onItemsChanged() {
+        initItems = true;
+        hideOutdated();
     }
 
     private void onListViewKeyPressed(KeyEvent keyEvent) {
