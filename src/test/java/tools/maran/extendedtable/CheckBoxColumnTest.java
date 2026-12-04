@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
+import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
@@ -29,6 +30,7 @@ import javafx.scene.control.TablePosition;
 import javafx.scene.control.TableSelectionModel;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeTableColumn;
 import javafx.scene.control.TreeTablePosition;
 import javafx.scene.control.TreeTableView;
@@ -37,6 +39,7 @@ import javafx.scene.layout.VBox;
 import javafx.util.Callback;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import tools.maran.extendedtable.data.Row;
@@ -45,6 +48,7 @@ import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.table.common.KeyHandlingCell;
 import tools.maran.extendedtable.tableview.cell.ExtendedTableCell;
 import tools.maran.extendedtable.tableview.column.CheckBoxTableColumn;
+import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 import tools.maran.extendedtable.treetableview.cell.ExtendedTreeTableCell;
 import tools.maran.extendedtable.treetableview.column.CheckBoxTreeTableColumn;
 
@@ -402,6 +406,31 @@ class CheckBoxColumnTest extends ControlTest {
 
             assertEquals(List.of("true", "true", "true"), rows.stream().map(Row::first).toList());
             assertTrue(items.isEmpty());
+        });
+    }
+
+    @DisplayName("The header checkbox of a tree table follows and selects only the top-level items")
+    @Test
+    void testHeaderCheckBoxOfATreeTableCoversOnlyTheTopLevelItems() {
+        runOnFxThread(() -> {
+            Row parent = new Row("false", "A", null);
+            Row child = new Row("false", "A1", null);
+            TreeItem<Row> parentItem = new TreeItem<>(parent);
+            parentItem.getChildren().add(new TreeItem<>(child));
+            parentItem.setExpanded(true);
+            CheckBoxTreeTableColumn<Row> column = (CheckBoxTreeTableColumn<Row>) TableType.TREE_TABLE_VIEW.createCheckBoxColumn();
+            ExtendedTreeTableView<Row> table = new ExtendedTreeTableView<>();
+            table.getColumns().add(column);
+            table.setItems(FXCollections.observableArrayList(List.of(parentItem)));
+            table.setEditable(true);
+            CheckBox checkBox = (CheckBox) column.getGraphic();
+
+            checkBox.fire();
+
+            assertEquals("true", parent.first());
+            assertEquals("false", child.first());
+            assertTrue(checkBox.isSelected());
+            assertFalse(checkBox.isIndeterminate());
         });
     }
 

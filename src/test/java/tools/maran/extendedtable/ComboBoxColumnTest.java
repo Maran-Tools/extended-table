@@ -10,7 +10,7 @@ import java.util.List;
 
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
-import javafx.scene.control.Labeled;
+import javafx.scene.control.IndexedCell;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TableSelectionModel;
@@ -18,7 +18,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.Region;
-import javafx.scene.paint.Color;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,10 +31,10 @@ import tools.maran.extendedtable.table.common.ExtendedTable;
 /// @author Marius Hanl
 class ComboBoxColumnTest extends ControlTest {
 
-    @DisplayName("Clicking the arrow of a ComboBox cell opens the popup, also when the cell is not selected")
+    @DisplayName("Clicking the arrow of a ComboBox cell opens the popup, also when the cell is not selected, and another click hides it")
     @ParameterizedTest
     @EnumSource(TableType.class)
-    void testClickingTheArrowOpensThePopup(TableType tableType) {
+    void testClickingTheArrowOpensThenHidesThePopup(TableType tableType) {
         runOnFxThread(() -> {
             Control table = showEditableTable(tableType, List.of(new Row("1", "A", null), new Row("2", "A", null)),
                     tableType.createComboBoxColumn(List.of("A", "B")));
@@ -46,6 +45,11 @@ class ComboBoxColumnTest extends ControlTest {
 
             assertTrue(comboBox.isShowing());
             assertEquals(1, ((ExtendedTable<?>) table).getSelectionModel().getSelectedIndex());
+
+            clickAt(arrow, arrow.getWidth() / 2, arrow.getHeight() / 2);
+
+            assertFalse(comboBox.isShowing());
+            assertFalse(((ExtendedTable<?>) table).isEditing());
         });
     }
 
@@ -162,23 +166,21 @@ class ComboBoxColumnTest extends ControlTest {
         });
     }
 
-    @DisplayName("The text of a ComboBox cell contrasts with the background of the cell and can be styled")
+    @DisplayName("The text of a ComboBox cell shows the item chosen in the popup")
     @ParameterizedTest
     @EnumSource(TableType.class)
-    void testTextContrastsWithTheCellAndCanBeStyled(TableType tableType) {
+    void testTextShowsTheChosenItem(TableType tableType) {
         runOnFxThread(() -> {
-            TableColumnBase<?, ?> comboBoxColumn = tableType.createComboBoxColumn(List.of("A"));
-            comboBoxColumn.setStyle("-fx-background: black;");
+            TableColumnBase<?, ?> comboBoxColumn = tableType.createComboBoxColumn(List.of("A", "B"));
             Control table = showEditableTable(tableType, List.of(new Row("1", "A", null)), comboBoxColumn);
+            IndexedCell<?> cell = tableType.getCell(table, 0, comboBoxColumn);
+            assertEquals("A", cell.getText());
+
+            tableType.edit(table, 0, comboBoxColumn);
             ComboBox<String> comboBox = lookupInRow(table, ".cell-combo-box", 0);
-            Labeled text = (Labeled) comboBox.lookup(".cell-combo-box-text");
+            comboBox.getSelectionModel().select("B");
 
-            assertEquals(Color.WHITE, text.getTextFill());
-
-            table.getStylesheets().add("data:text/css,.cell-combo-box > .cell-combo-box-text { -fx-text-fill: red; }");
-            table.applyCss();
-
-            assertEquals(Color.RED, text.getTextFill());
+            assertEquals("B", cell.getText());
         });
     }
 

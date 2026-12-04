@@ -2,7 +2,6 @@ package tools.maran.extendedtable.tableview.cell;
 
 import javafx.collections.ObservableList;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.ContentDisplay;
 import javafx.util.StringConverter;
 
 import tools.maran.extendedtable.table.common.CellComboBox;
@@ -27,7 +26,7 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
     ///         all items which should be displayed in the [ComboBox]
     public ComboBoxTableCell(ObservableList<T> items) {
         this.items = items;
-        setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        getStyleClass().add("combo-box-table-cell");
     }
 
     @Override
@@ -50,6 +49,16 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
     public void commitEdit(T newValue) {
         super.commitEdit(newValue);
         comboBox.hide();
+    }
+
+    @Override
+    protected void layoutChildren() {
+        super.layoutChildren();
+
+        // Over the whole cell, so the arrow is at its right and the popup starts at it.
+        if (getGraphic() != null) {
+            getGraphic().resizeRelocate(0, 0, getWidth(), getHeight());
+        }
     }
 
     @Override
@@ -81,7 +90,6 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
     protected ComboBox<T> createComboBox() {
         CellComboBox<T> cbx = new CellComboBox<>(items);
         cbx.setOnEscape(this::cancelComboBox);
-
         cbx.setConverter(new StringConverter<>() {
 
             @Override
@@ -95,9 +103,8 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
             }
         });
 
+        cbx.valueProperty().addListener(_ -> setText(readValue(cbx.getValue())));
         cbx.setOnShowing(_ -> startEdit());
-
-        // Commits, unless ESCAPE canceled the edit already.
         cbx.setOnHidden(_ -> cancelEdit());
 
         passClicksToCell(cbx);
@@ -110,6 +117,7 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
         super.updateItem(item, empty);
 
         if (empty) {
+            setText(null);
             setGraphic(null);
         } else {
             if (comboBox == null) {
@@ -120,6 +128,7 @@ public class ComboBoxTableCell<S, T> extends ExtendedTableCell<S, T> {
             if (!isEditing()) {
                 comboBox.getSelectionModel().select(item);
             }
+            setText(readValue(comboBox.getValue()));
 
             setGraphic(comboBox);
         }

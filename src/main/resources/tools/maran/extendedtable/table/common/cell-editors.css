@@ -18,17 +18,21 @@
     -fx-background-insets: 0, 1;
 }
 
-/* The ComboBox only shows its text and arrow. */
-.indexed-cell > .combo-box.cell-combo-box {
-    -fx-background-color: null;
-    -fx-padding: 0;
-    -fx-min-width: 0;
-    -fx-max-width: infinity;
+/* The cell shows the text, while its ComboBox lies over the whole cell and only shows the arrow. */
+.combo-box-table-cell:filled,
+.combo-box-tree-table-cell:filled {
+    /* Room for the arrow, like the cell padding plus the arrow button. */
+    -fx-padding: 0.166667em 1.666667em 0.166667em 0.166667em;
+    -fx-content-display: center;
 }
 
-.indexed-cell > .cell-combo-box > .cell-combo-box-text {
-    -fx-text-fill: -fx-text-background-color;
-    -fx-opacity: 1;
+.indexed-cell > .cell-combo-box {
+    -fx-background-color: null;
+    -fx-padding: 0.166667em 0.25em;
+    -fx-min-width: 0;
+    -fx-min-height: 0;
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
 }
 
 .indexed-cell > .cell-combo-box > .arrow-button {

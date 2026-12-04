@@ -2,7 +2,6 @@ package tools.maran.extendedtable.treetableview.cell;
 
 import javafx.collections.ObservableList;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.ContentDisplay;
 import javafx.util.StringConverter;
 
 import tools.maran.extendedtable.table.common.CellComboBox;
@@ -27,7 +26,7 @@ public class ComboBoxTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T> {
     ///         all items which should be displayed in the [ComboBox]
     public ComboBoxTreeTableCell(ObservableList<T> items) {
         this.items = items;
-        setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        getStyleClass().add("combo-box-tree-table-cell");
     }
 
     @Override
@@ -50,6 +49,16 @@ public class ComboBoxTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T> {
     public void commitEdit(T newValue) {
         super.commitEdit(newValue);
         comboBox.hide();
+    }
+
+    @Override
+    protected void layoutChildren() {
+        super.layoutChildren();
+
+        // Over the whole cell, so the arrow is at its right and the popup starts at it.
+        if (getGraphic() != null) {
+            getGraphic().resizeRelocate(0, 0, getWidth(), getHeight());
+        }
     }
 
     @Override
@@ -101,6 +110,7 @@ public class ComboBoxTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T> {
         cbx.setOnHidden(_ -> cancelEdit());
 
         passClicksToCell(cbx);
+        cbx.valueProperty().addListener(_ -> setText(readValue(cbx.getValue())));
 
         return cbx;
     }
@@ -110,6 +120,7 @@ public class ComboBoxTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T> {
         super.updateItem(item, empty);
 
         if (empty) {
+            setText(null);
             setGraphic(null);
         } else {
             if (comboBox == null) {
@@ -120,6 +131,7 @@ public class ComboBoxTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T> {
             if (!isEditing()) {
                 comboBox.getSelectionModel().select(item);
             }
+            setText(readValue(comboBox.getValue()));
 
             setGraphic(comboBox);
         }

@@ -13,6 +13,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.TableColumnBase;
@@ -94,7 +95,7 @@ class EditingCellTest extends ControlTest {
         });
     }
 
-    @DisplayName("The editor fills the cell up to its right inset")
+    @DisplayName("The editor fills the cell up to its right inset, a ComboBox lies over the whole cell")
     @ParameterizedTest
     @EnumSource(TableType.class)
     void testEditorFillsTheCell(TableType tableType) {
@@ -106,7 +107,7 @@ class EditingCellTest extends ControlTest {
                 layout(table, cell);
 
                 Region editor = (Region) cell.getGraphic();
-                if (!(editor instanceof CheckBox)) {
+                if (!(editor instanceof CheckBox || editor instanceof ComboBox)) {
                     assertEquals(cell.getWidth() - cell.snappedRightInset(), editor.getLayoutX() + editor.getWidth());
                 }
             }
