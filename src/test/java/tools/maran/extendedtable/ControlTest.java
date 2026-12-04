@@ -100,6 +100,16 @@ public abstract class ControlTest extends JavaFxTest {
                 .filter(bar -> bar.getOrientation() == orientation).findFirst().orElseThrow();
     }
 
+    /// Presses the given key with CONTROL held down on the given target.
+    ///
+    /// @param target
+    ///         the target, e.g. the focus owner
+    /// @param code
+    ///         the key to press
+    protected static void pressControl(Node target, KeyCode code) {
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, true, false, false));
+    }
+
     /// Presses the given key on the given target.
     ///
     /// @param target
@@ -112,14 +122,15 @@ public abstract class ControlTest extends JavaFxTest {
         Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, false, false, false));
     }
 
-    /// Presses the given key with the shortcut key held down on the given target.
+    /// Presses the given key with the shortcut key held down on the given target: META on macOS, otherwise CONTROL.
     ///
     /// @param target
     ///         the target, e.g. the focus owner
     /// @param code
     ///         the key to press
     protected static void pressShortcut(Node target, KeyCode code) {
-        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, true, false, false));
+        boolean mac = System.getProperty("os.name").startsWith("Mac");
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, !mac, false, mac));
     }
 
     /// Creates an editable table with the given rows and columns, shows and focuses it.

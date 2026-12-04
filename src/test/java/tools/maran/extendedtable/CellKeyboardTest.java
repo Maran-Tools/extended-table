@@ -41,6 +41,7 @@ import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.tableview.ExtendedTableView;
+import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 
 /// Tests the keyboard handling of the cells, such as the navigation, the copy of their text and editing by typing.
 ///
@@ -666,9 +667,39 @@ class CellKeyboardTest extends ControlTest {
             Control table = createShownTable(tableType, firstColumn, tableType.createStringColumn());
 
             tableType.edit(table, 0, firstColumn);
-            pressShortcut(table.getScene().getFocusOwner(), KeyCode.TAB);
+            pressControl(table.getScene().getFocusOwner(), KeyCode.TAB);
 
             assertSame(firstColumn, ((ExtendedTable<?>) table).getFocusedColumn());
+        });
+    }
+
+    @DisplayName("The keys do not fail without a selection and focus model")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testKeysWithoutSelectionAndFocusModel(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> firstColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> secondColumn = tableType.createStringColumn();
+            Control table = createShownTable(tableType, firstColumn, secondColumn);
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+
+            tableType.edit(table, 0, firstColumn);
+            removeSelectionAndFocusModel(table);
+            pressKey(table, KeyCode.TAB, false);
+
+            assertSame(secondColumn, extendedTable.getEditingCell().getTableColumn());
+
+            extendedTable.edit(-1, null);
+            ClipboardContent content = new ClipboardContent();
+            content.putString("before");
+            Clipboard.getSystemClipboard().setContent(content);
+
+            pressShortcut(table, KeyCode.C);
+            pressShortcut(table, KeyCode.V);
+            typeKey(table, "a", false);
+
+            assertEquals("before", Clipboard.getSystemClipboard().getString());
+            assertFalse(extendedTable.isEditing());
         });
     }
 
@@ -797,6 +828,16 @@ class CellKeyboardTest extends ControlTest {
 
     private static Control createShownTable(TableType tableType, TableColumnBase<?, ?>... columns) {
         return showEditableTable(tableType, List.of(new Row("1", "A", null), new Row("2", "A", null)), columns);
+    }
+
+    private static void removeSelectionAndFocusModel(Control table) {
+        if (table instanceof ExtendedTableView<?> tableView) {
+            tableView.setSelectionModel(null);
+            tableView.setFocusModel(null);
+        } else if (table instanceof ExtendedTreeTableView<?> treeTableView) {
+            treeTableView.setSelectionModel(null);
+            treeTableView.setFocusModel(null);
+        }
     }
 
     private static void selectRows(Control table, int... rows) {

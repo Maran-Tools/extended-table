@@ -202,7 +202,7 @@ class ExtendedCellTest extends ControlTest {
             pressKey(textInput, KeyCode.ENTER, false);
             assertTrue(cell.isEditing());
 
-            pressShortcut(textInput, KeyCode.ENTER);
+            pressControl(textInput, KeyCode.ENTER);
             assertEquals("X", row.first());
             assertFalse(cell.isEditing());
         });

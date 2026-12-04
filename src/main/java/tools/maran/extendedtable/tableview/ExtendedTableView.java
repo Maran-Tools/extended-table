@@ -221,7 +221,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
 
     @Override
     public TableColumnBase<S, ?> getFocusedColumn() {
-        return getFocusModel().getFocusedCell().getTableColumn();
+        return getFocusModel() == null ? null : getFocusModel().getFocusedCell().getTableColumn();
     }
 
     @Override

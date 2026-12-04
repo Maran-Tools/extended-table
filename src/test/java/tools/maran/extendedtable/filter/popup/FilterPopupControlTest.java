@@ -117,7 +117,7 @@ class FilterPopupControlTest extends ControlTest {
             selectableItem.setSelected(true);
             listView.getSelectionModel().select(0);
 
-            pressShortcut(listView, KeyCode.ENTER);
+            pressControl(listView, KeyCode.ENTER);
 
             assertEquals(Status.APPLY, popup.getStatus());
         });
@@ -130,7 +130,7 @@ class FilterPopupControlTest extends ControlTest {
             FilterPopupControl<String> popup = createPopupWithItems();
             show(popup);
 
-            pressShortcut(getListView(popup), KeyCode.ENTER);
+            pressControl(getListView(popup), KeyCode.ENTER);
 
             assertTrue(popup.isShowing());
         });

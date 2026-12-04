@@ -126,6 +126,10 @@ public final class CellKeyboard<T> {
 
     private void copy() {
         TableSelectionModel<T> selectionModel = table.getSelectionModel();
+        if (selectionModel == null) {
+            return;
+        }
+
         List<Integer> rows = selectionModel.getSelectedIndices().stream().sorted().distinct().toList();
         if (rows.isEmpty()) {
             return;
@@ -144,7 +148,10 @@ public final class CellKeyboard<T> {
 
     /// Selects, scrolls to and edits the given cell, and returns true, when it is editing.
     private boolean edit(int row, TableColumnBase<T, ?> column) {
-        table.getSelectionModel().clearAndSelect(row, column);
+        TableSelectionModel<T> selectionModel = table.getSelectionModel();
+        if (selectionModel != null) {
+            selectionModel.clearAndSelect(row, column);
+        }
         table.scrollIntoView(row, column);
         table.edit(row, column);
         return table.isEditing();

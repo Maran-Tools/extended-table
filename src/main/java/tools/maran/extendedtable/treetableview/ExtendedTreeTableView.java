@@ -256,7 +256,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
 
     @Override
     public TableColumnBase<TreeItem<S>, ?> getFocusedColumn() {
-        return getFocusModel().getFocusedCell().getTableColumn();
+        return getFocusModel() == null ? null : getFocusModel().getFocusedCell().getTableColumn();
     }
 
     @Override
