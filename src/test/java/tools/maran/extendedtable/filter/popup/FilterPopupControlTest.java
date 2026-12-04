@@ -136,6 +136,23 @@ class FilterPopupControlTest extends ControlTest {
         });
     }
 
+    @DisplayName("CTRL + ENTER in the filter text field applies the filter and keeps the selection")
+    @Test
+    @SuppressWarnings("unchecked")
+    void testCtrlEnterInTheTextFieldKeepsTheSelection() {
+        runOnFxThread(() -> {
+            FilterPopupControl<String> popup = createPopupWithItems();
+            show(popup);
+            List<SelectableItem<?>> items = List.copyOf((List<SelectableItem<?>>) getListView(popup).getItems());
+            items.getFirst().setSelected(true);
+
+            pressControl(getFilterTextField(popup), KeyCode.ENTER);
+
+            assertEquals(Status.APPLY, popup.getStatus());
+            assertEquals(items.subList(0, 1), items.stream().filter(SelectableItem::isSelected).toList());
+        });
+    }
+
     @DisplayName("Without a pref width, the popup has the default width from the CSS")
     @Test
     void testDefaultWidth() {

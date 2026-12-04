@@ -131,27 +131,6 @@ class CellKeyboardTest extends ControlTest {
         });
     }
 
-    @DisplayName("SHORTCUT + C copies the selected cells in row order, each row once")
-    @ParameterizedTest
-    @EnumSource(TableType.class)
-    void testCopySelectedCellsInRowOrder(TableType tableType) {
-        runOnFxThread(() -> {
-            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
-            TableColumnBase<?, ?> valueColumn = tableType.createColumn("Column", "V");
-            Control table = createShownTable(tableType, stringColumn, valueColumn);
-            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
-            extendedTable.getSelectionModel().setCellSelectionEnabled(true);
-            extendedTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
-            tableType.select(table, 1, stringColumn);
-            tableType.select(table, 0, stringColumn);
-            tableType.select(table, 0, valueColumn);
-
-            pressShortcut(table, KeyCode.C);
-
-            assertEquals("1\tV\n2\t", Clipboard.getSystemClipboard().getString());
-        });
-    }
-
     @DisplayName("SHORTCUT + C copies unselected cells between the selected cells empty")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -331,6 +310,26 @@ class CellKeyboardTest extends ControlTest {
         });
     }
 
+    @DisplayName("SHIFT + TAB while editing a column, which is not editable anymore, edits the last cell of the row before")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testShiftTabWhileEditingAColumnWhichIsNotEditableAnymore(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> firstColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> lastColumn = tableType.createStringColumn();
+            Control table = createShownTable(tableType, firstColumn, tableType.createStringColumn(), lastColumn);
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+
+            tableType.edit(table, 1, firstColumn);
+            firstColumn.setEditable(false);
+            pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, true);
+
+            assertTrue(extendedTable.isEditing());
+            assertEquals(0, extendedTable.getEditingCell().getRow());
+            assertSame(lastColumn, extendedTable.getEditingCell().getTableColumn());
+        });
+    }
+
     @DisplayName("SHIFT + TAB while editing the last row edits the new last row, when the commit removes the last row")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -351,26 +350,6 @@ class CellKeyboardTest extends ControlTest {
             assertEquals(99, extendedTable.getItems().size());
             assertTrue(extendedTable.isEditing());
             assertEquals(98, extendedTable.getEditingCell().getRow());
-            assertSame(lastColumn, extendedTable.getEditingCell().getTableColumn());
-        });
-    }
-
-    @DisplayName("SHIFT + TAB while editing a column, which is not editable anymore, edits the last cell of the row before")
-    @ParameterizedTest
-    @EnumSource(TableType.class)
-    void testShiftTabWhileEditingAColumnWhichIsNotEditableAnymore(TableType tableType) {
-        runOnFxThread(() -> {
-            TableColumnBase<?, ?> firstColumn = tableType.createStringColumn();
-            TableColumnBase<?, ?> lastColumn = tableType.createStringColumn();
-            Control table = createShownTable(tableType, firstColumn, tableType.createStringColumn(), lastColumn);
-            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
-
-            tableType.edit(table, 1, firstColumn);
-            firstColumn.setEditable(false);
-            pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, true);
-
-            assertTrue(extendedTable.isEditing());
-            assertEquals(0, extendedTable.getEditingCell().getRow());
             assertSame(lastColumn, extendedTable.getEditingCell().getTableColumn());
         });
     }

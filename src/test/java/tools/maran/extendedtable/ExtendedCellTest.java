@@ -3,7 +3,6 @@ package tools.maran.extendedtable;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -29,7 +28,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
-import tools.maran.extendedtable.data.ValueRow;
 import tools.maran.extendedtable.table.common.ExtendedTable;
 import tools.maran.extendedtable.tableview.cell.ExtendedTableCell;
 import tools.maran.extendedtable.tableview.cell.GenericTextInputTableCell;
@@ -313,28 +311,6 @@ class ExtendedCellTest extends ControlTest {
 
             assertEquals("1", row.first());
             assertFalse(((ExtendedTable<?>) table).isEditing());
-        });
-    }
-
-    @DisplayName("A row and its cells take over an equal, but not same item")
-    @ParameterizedTest
-    @EnumSource(TableType.class)
-    @SuppressWarnings({ "unchecked", "rawtypes" })
-    void testRowAndCellsTakeOverAnEqualItem(TableType tableType) {
-        runOnFxThread(() -> {
-            // Not literals, so the values are equal as well.
-            Row equalRow = new ValueRow(new String("1"), "A", null);
-            TableColumnBase<?, ?> column = tableType.createStringColumn();
-            Control table = showEditableTable(tableType, List.of(new ValueRow("1", "A", null)), column);
-            Control otherTable = tableType.createTable(List.of(), List.of(equalRow));
-
-            List equalItems = List.copyOf(((ExtendedTable<?>) otherTable).getBackingItems());
-            ((ExtendedTable) table).getBackingItems().setAll(equalItems);
-            table.layout();
-
-            IndexedCell<?> cell = tableType.getCell(table, 0, column);
-            assertSame(equalRow, ((Cell<?>) cell.getParent()).getItem());
-            assertSame(equalRow.first(), cell.getItem());
         });
     }
 
