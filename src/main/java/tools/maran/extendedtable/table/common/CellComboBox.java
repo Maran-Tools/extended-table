@@ -1,7 +1,9 @@
 package tools.maran.extendedtable.table.common;
 
 import javafx.collections.ObservableList;
+import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.Skin;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
@@ -10,7 +12,8 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 
 /// [ComboBox] of a cell, which tells the cell when ESCAPE is pressed in its popup, so the cell can cancel the edit
-/// instead of committing the selected item.
+/// instead of committing the selected item. Only the arrow reacts to the mouse, so a click on the text reaches the
+/// cell.
 ///
 /// @param <T>
 ///         the item type
@@ -25,8 +28,9 @@ public class CellComboBox<T> extends ComboBox<T> {
     ///         the items to show in the popup
     public CellComboBox(ObservableList<T> items) {
         super(items);
-        getStyleClass().setAll("cell-combo-box");
+        getStyleClass().add("cell-combo-box");
         setFocusTraversable(false);
+        setPickOnBounds(false);
         getProperties().put("comboBoxRowsToMeasureWidth", 30);
 
         ListCell<T> buttonCell = new ListCell<>() {
@@ -36,7 +40,6 @@ public class CellComboBox<T> extends ComboBox<T> {
                 setText(empty ? null : getConverter().toString(item));
             }
         };
-        buttonCell.getStyleClass().setAll("cell-combo-box-text");
         setButtonCell(buttonCell);
     }
 
@@ -57,14 +60,28 @@ public class CellComboBox<T> extends ComboBox<T> {
     /// The popup starts at the cell and is at least as wide.
     private static final class CellComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
 
+        private final Label text = new Label();
+
         CellComboBoxSkin(CellComboBox<T> comboBox) {
             super(comboBox);
+
+            text.getStyleClass().add("cell-combo-box-text");
+            text.textProperty().bind(comboBox.getButtonCell().textProperty());
+            text.setMouseTransparent(true);
 
             getPopupContent().addEventFilter(KeyEvent.KEY_PRESSED, event -> {
                 if (event.getCode() == KeyCode.ESCAPE && comboBox.onEscape != null) {
                     comboBox.onEscape.run();
                 }
             });
+        }
+
+        /// Shows a [Label] instead of the button cell, as a [ListCell] has its own `-fx-background` in CSS,
+        /// so its text would not contrast with the cell.
+        @Override
+        public Node getDisplayNode() {
+            super.getDisplayNode();
+            return text;
         }
 
         @Override

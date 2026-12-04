@@ -19,51 +19,54 @@
 }
 
 /* The ComboBox only shows its text and arrow. */
-.cell-combo-box {
+.indexed-cell > .combo-box.cell-combo-box {
     -fx-background-color: null;
     -fx-padding: 0;
     -fx-min-width: 0;
     -fx-max-width: infinity;
 }
 
-.cell-combo-box > .cell-combo-box-text {
+.indexed-cell > .cell-combo-box > .cell-combo-box-text {
     -fx-text-fill: -fx-text-background-color;
+    -fx-opacity: 1;
 }
 
-.cell-combo-box > .arrow-button {
+.indexed-cell > .cell-combo-box > .arrow-button {
     -fx-padding: 0 0 0 0.833em;
 }
 
-.cell-combo-box > .arrow-button > .arrow {
+.indexed-cell > .cell-combo-box > .arrow-button > .arrow {
     -fx-background-color: -fx-text-background-color;
-    -fx-padding: 0.166667em 0.333333em;
-    -fx-shape: "M 0 0 h 7 l -3.5 4 z";
+    -fx-background-insets: 0;
 }
 
-.cell-combo-box:disabled > .arrow-button {
+.indexed-cell > .cell-combo-box:disabled {
+    -fx-opacity: 1;
+}
+
+.indexed-cell > .cell-combo-box:disabled > .arrow-button {
     -fx-opacity: 0;
 }
 
-.cell-text-input {
+.indexed-cell > .text-input.cell-text-input {
     -fx-background-color: null;
-    -fx-text-fill: -fx-text-inner-color;
     -fx-highlight-fill: -fx-selection-bar;
     -fx-highlight-text-fill: -fx-focused-text-base-color;
-    -fx-cursor: text;
     -fx-padding: 0;
 }
 
-.cell-text-area {
+.indexed-cell > .cell-text-area {
     -fx-min-height: 0;
 }
 
-.cell-text-area > .scroll-pane,
-.cell-text-area > .scroll-pane > .viewport,
-.cell-text-area > .scroll-pane > .corner {
+.indexed-cell > .cell-text-area > .scroll-pane,
+.indexed-cell > .cell-text-area > .scroll-pane > .viewport,
+.indexed-cell > .cell-text-area > .scroll-pane > .corner {
     -fx-background-color: null;
     -fx-padding: 0;
 }
 
-.cell-text-area .content {
+.indexed-cell > .text-area.cell-text-area .content {
+    -fx-background-color: null;
     -fx-padding: 0;
 }

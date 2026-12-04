@@ -208,6 +208,23 @@ class ExtendedCellTest extends ControlTest {
         });
     }
 
+    @DisplayName("The focused editors are transparent")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testEditorsAreTransparent(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> textColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> textAreaColumn = tableType.createTextAreaColumn();
+            TableColumnBase<?, ?> comboBoxColumn = tableType.createComboBoxColumn(List.of("A"));
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null)), textColumn, textAreaColumn,
+                    comboBoxColumn);
+
+            assertTransparentEditor(tableType, table, textColumn);
+            assertTransparentEditor(tableType, table, textAreaColumn);
+            assertTransparentEditor(tableType, table, comboBoxColumn);
+        });
+    }
+
     @DisplayName("ESC discards the typed text of a text cell")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -444,6 +461,15 @@ class ExtendedCellTest extends ControlTest {
             assertEquals("X", row.first());
             assertFalse(((ExtendedTable<?>) table).isEditing());
         });
+    }
+
+    private void assertTransparentEditor(TableType tableType, Control table, TableColumnBase<?, ?> column) {
+        tableType.edit(table, 0, column);
+        Region editor = (Region) tableType.getCell(table, 0, column).getGraphic();
+        table.applyCss();
+
+        assertTrue(editor.isFocused());
+        assertNull(editor.getBackground());
     }
 
     private static List<TableColumnBase<?, ?>> createTextColumns(TableType tableType) {

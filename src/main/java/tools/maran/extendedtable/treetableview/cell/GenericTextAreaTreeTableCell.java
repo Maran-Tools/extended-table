@@ -19,7 +19,7 @@ public class GenericTextAreaTreeTableCell<S, T> extends GenericTextInputTreeTabl
     @Override
     protected TextArea createTextInput() {
         TextArea textAreaNode = new TextArea();
-        textAreaNode.getStyleClass().setAll("cell-text-input", "cell-text-area");
+        textAreaNode.getStyleClass().addAll("cell-text-input", "cell-text-area");
         textAreaNode.setWrapText(true);
 
         textAreaNode.addEventFilter(KeyEvent.KEY_PRESSED, event -> {

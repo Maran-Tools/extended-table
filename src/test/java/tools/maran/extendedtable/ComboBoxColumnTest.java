@@ -10,6 +10,7 @@ import java.util.List;
 
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TableSelectionModel;
@@ -17,6 +18,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -117,6 +119,26 @@ class ComboBoxColumnTest extends ControlTest {
             assertEquals("B", row.second());
             assertFalse(comboBox.isShowing());
             assertInstanceOf(TextField.class, table.getScene().getFocusOwner());
+        });
+    }
+
+    @DisplayName("The text of a ComboBox cell contrasts with the background of the cell and can be styled")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testTextContrastsWithTheCellAndCanBeStyled(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> comboBoxColumn = tableType.createComboBoxColumn(List.of("A"));
+            comboBoxColumn.setStyle("-fx-background: black;");
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null)), comboBoxColumn);
+            ComboBox<String> comboBox = lookupInRow(table, ".cell-combo-box", 0);
+            Labeled text = (Labeled) comboBox.lookup(".cell-combo-box-text");
+
+            assertEquals(Color.WHITE, text.getTextFill());
+
+            table.getStylesheets().add("data:text/css,.cell-combo-box > .cell-combo-box-text { -fx-text-fill: red; }");
+            table.applyCss();
+
+            assertEquals(Color.RED, text.getTextFill());
         });
     }
 

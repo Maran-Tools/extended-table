@@ -19,7 +19,7 @@ public class GenericTextFieldTableCell<S, T> extends GenericTextInputTableCell<S
     @Override
     protected TextField createTextInput() {
         TextField textFieldNode = new TextField();
-        textFieldNode.getStyleClass().setAll("cell-text-input", "cell-text-field");
+        textFieldNode.getStyleClass().addAll("cell-text-input", "cell-text-field");
 
         textFieldNode.setOnAction(event -> {
             commitText(textFieldNode.getText());

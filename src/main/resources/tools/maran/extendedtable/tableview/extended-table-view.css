@@ -5,8 +5,7 @@
 .table-view > .header {
     -fx-spacing: 0.166667em;
     -fx-padding: 0.166667em;
-    -fx-border-color: -fx-box-border;
-    -fx-border-width: 0 0 1 0;
+    -fx-border-color: transparent transparent -fx-box-border transparent;
 }
 
 .table-view > .header > .button-box {
