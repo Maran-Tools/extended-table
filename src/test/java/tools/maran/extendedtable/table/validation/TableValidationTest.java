@@ -150,6 +150,20 @@ class TableValidationTest extends ControlTest {
         });
     }
 
+    @DisplayName("Removing an invalid item makes it valid, even when an equal item is still shown")
+    @Test
+    void testRemovingAnInvalidItemWithAnEqualItemShownMakesValid() {
+        runOnFxThread(() -> {
+            Item invalidItem = new Item(1, "");
+            shownItems.addAll(invalidItem, new Item(1, "A"));
+            TableValidation<Item> validation = createValidation();
+
+            shownItems.removeFirst();
+
+            assertTrue(validation.isValid());
+        });
+    }
+
     @DisplayName("Removing one of two invalid columns keeps it invalid")
     @Test
     void testRemovingOneOfTwoInvalidColumnsKeepsInvalid() {

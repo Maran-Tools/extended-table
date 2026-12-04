@@ -3,6 +3,7 @@ package tools.maran.extendedtable.table.validation;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -140,29 +141,19 @@ public final class TableValidation<S> {
 
         Collection<S> shownItems = this.shownItems.get();
         boolean isShown = change.getList() == shownItems;
-        Set<S> shown = null;
-        change.reset();
-        while (change.next()) {
-            if (change.wasUpdated()) {
-                for (S item : change.getList().subList(change.getFrom(), change.getTo())) {
-                    if (isShown || containsSame(shownItems, item)) {
-                        invalidItems.add(item);
-                    }
-                }
-            } else if (isShown) {
-                for (S item : change.getRemoved()) {
-                    if (invalidItems.isValid(item)) {
-                        continue;
-                    }
-                    if (shown == null) {
-                        shown = identitySet(shownItems);
-                    }
-                    // The same item may be contained multiple times, so a removed item may still be shown.
-                    if (!shown.contains(item)) {
-                        invalidItems.remove(item);
-                    }
-                }
-                change.getAddedSubList().forEach(invalidItems::add);
+        Set<S> lookups = applyChange(change, isShown);
+
+        for (S item : shownItems) {
+            if (lookups.isEmpty()) {
+                break;
+            }
+            if (lookups.remove(item) && !isShown) {
+                invalidItems.add(item);
+            }
+        }
+        if (isShown) {
+            for (S lookup : lookups) {
+                invalidItems.remove(lookup);
             }
         }
         updateValid();
@@ -196,6 +187,31 @@ public final class TableValidation<S> {
         return validPropertyImpl().getReadOnlyProperty();
     }
 
+    /// Validates the added and updated items of the change and returns the items which are left to look up in the
+    /// shown items: the updated items of a list which is not shown, or the removed invalid items.
+    private Set<S> applyChange(Change<? extends S> change, boolean isShown) {
+        Set<S> lookups = Collections.newSetFromMap(new IdentityHashMap<>());
+        change.reset();
+        while (change.next()) {
+            if (change.wasUpdated()) {
+                List<? extends S> updated = change.getList().subList(change.getFrom(), change.getTo());
+                if (isShown) {
+                    updated.forEach(invalidItems::add);
+                } else {
+                    lookups.addAll(updated);
+                }
+            } else if (isShown) {
+                for (S item : change.getRemoved()) {
+                    if (!invalidItems.isValid(item)) {
+                        lookups.add(item);
+                    }
+                }
+                change.getAddedSubList().forEach(invalidItems::add);
+            }
+        }
+        return lookups;
+    }
+
     private static boolean containsSame(Collection<?> items, Object item) {
         for (Object other : items) {
             if (other == item) {
@@ -203,12 +219,6 @@ public final class TableValidation<S> {
             }
         }
         return false;
-    }
-
-    private static <T> Set<T> identitySet(Collection<? extends T> items) {
-        Set<T> set = Collections.newSetFromMap(new IdentityHashMap<>(items.size()));
-        set.addAll(items);
-        return set;
     }
 
     private void notifyColumnsChanged() {
