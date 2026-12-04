@@ -176,7 +176,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     }
 
     @Override
-    public BooleanProperty editingProperty() {
+    public final BooleanProperty editingProperty() {
         if (editing == null) {
             editing = new SimpleBooleanProperty(this, "editing", false);
         }
@@ -185,7 +185,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     }
 
     @Override
-    public void filter(FilterableColumn<S> column, Collection<S> filteredItems) {
+    public final void filter(FilterableColumn<S> column, Collection<S> filteredItems) {
         tableFilter.filter(column, filteredItems);
     }
 
@@ -220,12 +220,12 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     }
 
     @Override
-    public TableColumnBase<S, ?> getFocusedColumn() {
+    public final TableColumnBase<S, ?> getFocusedColumn() {
         return getFocusModel() == null ? null : getFocusModel().getFocusedCell().getTableColumn();
     }
 
     @Override
-    public ObservableList<Node> getHeaderButtons() {
+    public final ObservableList<Node> getHeaderButtons() {
         if (headerButtons == null) {
             headerButtons = FXCollections.observableArrayList();
         }
@@ -251,7 +251,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     }
 
     @Override
-    public boolean isEditing() {
+    public final boolean isEditing() {
         return editingProperty().get();
     }
 
@@ -308,7 +308,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     }
 
     @Override
-    public void refreshColumnFilters() {
+    public final void refreshColumnFilters() {
         for (TableColumn<S, ?> column : getColumns()) {
             refreshFilter(column);
         }
@@ -319,7 +319,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     ///
     /// @param tableColumn
     ///         the [TableColumn] which should be refreshed
-    public void refreshFilter(TableColumn<S, ?> tableColumn) {
+    public final void refreshFilter(TableColumn<S, ?> tableColumn) {
         if (tableColumn instanceof AbstractFilterTableColumn<?, ?> column) {
             column.refreshFilter();
         }
@@ -339,12 +339,12 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     }
 
     @Override
-    public void revalidate() {
+    public final void revalidate() {
         validation.revalidate();
     }
 
     @Override
-    public void scrollIntoView(int row, TableColumnBase<S, ?> column) {
+    public final void scrollIntoView(int row, TableColumnBase<S, ?> column) {
         getProperties().put(ExtendedTableSkin.SCROLL_INTO_VIEW, new CellPosition<>(row, column));
     }
 
@@ -357,7 +357,7 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     }
 
     @Override
-    public void setEditing(boolean isEditing) {
+    public final void setEditing(boolean isEditing) {
         editingProperty().set(isEditing);
     }
 
@@ -372,12 +372,12 @@ public class ExtendedTableView<S> extends TableView<S> implements ExtendedTable<
     }
 
     @Override
-    public void setOnCommit(EventHandler<CommitEvent<S>> eventHandler) {
+    public final void setOnCommit(EventHandler<CommitEvent<S>> eventHandler) {
         setEventHandler(ExtendedTable.commitEvent(), eventHandler);
     }
 
     @Override
-    public void setOnPreCommit(EventHandler<CommitEvent<S>> eventHandler) {
+    public final void setOnPreCommit(EventHandler<CommitEvent<S>> eventHandler) {
         setEventHandler(ExtendedTable.preCommitEvent(), eventHandler);
     }
 

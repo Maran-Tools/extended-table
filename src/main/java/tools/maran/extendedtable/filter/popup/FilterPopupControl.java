@@ -49,6 +49,7 @@ public class FilterPopupControl<S> extends PopupControl {
     }
 
     /// Returns the [Comparator] property, which is used to sort the items inside this filter.
+    /// Without one, the items are in the order of the table.
     ///
     /// @return the [Comparator] property
     public final ObjectProperty<Comparator<S>> comparatorProperty() {

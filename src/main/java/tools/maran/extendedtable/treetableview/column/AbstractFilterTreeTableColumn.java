@@ -67,7 +67,7 @@ public abstract class AbstractFilterTreeTableColumn<S, T> extends ExtendedTreeTa
     }
 
     @Override
-    public String getCellText(int rowIndex) {
+    public final String getCellText(int rowIndex) {
         ObservableValue<T> cellObservableValue = getCellObservableValue(rowIndex);
         if (cellObservableValue == null) {
             return null;
@@ -88,7 +88,7 @@ public abstract class AbstractFilterTreeTableColumn<S, T> extends ExtendedTreeTa
     /// Returns whether this column is currently filtered or not.
     ///
     /// @return true, when this column is filtered, false otherwise
-    public boolean isFiltered() {
+    public final boolean isFiltered() {
         return filteredPropertyImpl().get();
     }
 

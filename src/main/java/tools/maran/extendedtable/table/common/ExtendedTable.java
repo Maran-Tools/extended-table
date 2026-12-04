@@ -341,7 +341,7 @@ public interface ExtendedTable<S> {
     BooleanProperty showHeaderProperty();
 
     /// Returns the valid property, which tells whether this table is valid or not.
-    /// It is specified by the column validators if the validation is enabled.
+    /// It is specified by the column validators if the validation is enabled. Filtered out items are not validated.
     ///
     /// @return the valid property
     ReadOnlyBooleanProperty validProperty();

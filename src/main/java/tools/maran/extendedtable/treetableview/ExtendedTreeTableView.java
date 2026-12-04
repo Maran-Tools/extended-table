@@ -204,7 +204,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     }
 
     @Override
-    public BooleanProperty editingProperty() {
+    public final BooleanProperty editingProperty() {
         if (editing == null) {
             editing = new SimpleBooleanProperty(this, "editing", false);
         }
@@ -213,7 +213,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     }
 
     @Override
-    public void filter(FilterableColumn<TreeItem<S>> column, Collection<TreeItem<S>> filteredItems) {
+    public final void filter(FilterableColumn<TreeItem<S>> column, Collection<TreeItem<S>> filteredItems) {
         tableFilter.filter(column, filteredItems);
     }
 
@@ -255,12 +255,12 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     }
 
     @Override
-    public TableColumnBase<TreeItem<S>, ?> getFocusedColumn() {
+    public final TableColumnBase<TreeItem<S>, ?> getFocusedColumn() {
         return getFocusModel() == null ? null : getFocusModel().getFocusedCell().getTableColumn();
     }
 
     @Override
-    public ObservableList<Node> getHeaderButtons() {
+    public final ObservableList<Node> getHeaderButtons() {
         if (headerButtons == null) {
             headerButtons = FXCollections.observableArrayList();
         }
@@ -280,7 +280,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     /// Returns the values of the backing items, that is the backing [TreeItem]s unwrapped to their value.
     ///
     /// @return the unwrapped backing items
-    public List<S> getUnwrappedBackingItems() {
+    public final List<S> getUnwrappedBackingItems() {
         return getBackingItems().stream().map(TreeItem::getValue).toList();
     }
 
@@ -298,7 +298,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     }
 
     @Override
-    public boolean isEditing() {
+    public final boolean isEditing() {
         return editingProperty().get();
     }
 
@@ -370,7 +370,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     }
 
     @Override
-    public void refreshColumnFilters() {
+    public final void refreshColumnFilters() {
         for (TreeTableColumn<S, ?> column : getColumns()) {
             refreshFilter(column);
         }
@@ -381,7 +381,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     ///
     /// @param treeTableColumn
     ///         the [TreeTableColumn] which should be refreshed
-    public void refreshFilter(TreeTableColumn<S, ?> treeTableColumn) {
+    public final void refreshFilter(TreeTableColumn<S, ?> treeTableColumn) {
         if (treeTableColumn instanceof AbstractFilterTreeTableColumn<?, ?> column) {
             column.refreshFilter();
         }
@@ -401,12 +401,12 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     }
 
     @Override
-    public void revalidate() {
+    public final void revalidate() {
         validation.revalidate();
     }
 
     @Override
-    public void scrollIntoView(int row, TableColumnBase<TreeItem<S>, ?> column) {
+    public final void scrollIntoView(int row, TableColumnBase<TreeItem<S>, ?> column) {
         getProperties().put(ExtendedTableSkin.SCROLL_INTO_VIEW, new CellPosition<>(row, column));
     }
 
@@ -428,7 +428,7 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     }
 
     @Override
-    public void setEditing(boolean isEditing) {
+    public final void setEditing(boolean isEditing) {
         editingProperty().set(isEditing);
     }
 
@@ -452,12 +452,12 @@ public class ExtendedTreeTableView<S> extends TreeTableView<S> implements Extend
     }
 
     @Override
-    public void setOnCommit(EventHandler<CommitEvent<TreeItem<S>>> eventHandler) {
+    public final void setOnCommit(EventHandler<CommitEvent<TreeItem<S>>> eventHandler) {
         setEventHandler(ExtendedTable.commitEvent(), eventHandler);
     }
 
     @Override
-    public void setOnPreCommit(EventHandler<CommitEvent<TreeItem<S>>> eventHandler) {
+    public final void setOnPreCommit(EventHandler<CommitEvent<TreeItem<S>>> eventHandler) {
         setEventHandler(ExtendedTable.preCommitEvent(), eventHandler);
     }
 
