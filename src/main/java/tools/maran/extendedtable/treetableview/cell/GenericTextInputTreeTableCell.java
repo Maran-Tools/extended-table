@@ -24,7 +24,7 @@ public abstract class GenericTextInputTreeTableCell<S, T> extends ExtendedTreeTa
 
     /// Creates a new [GenericTextInputTreeTableCell] instance.
     protected GenericTextInputTreeTableCell() {
-        super();
+        getStyleClass().add("text-input-cell");
     }
 
     @Override

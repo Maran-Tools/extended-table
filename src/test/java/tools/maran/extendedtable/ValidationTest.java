@@ -215,6 +215,23 @@ class ValidationTest extends ControlTest {
         });
     }
 
+    @DisplayName("An item is invalid while one of its cells is invalid")
+    @Test
+    void testItemIsInvalidWhileOneOfItsCellsIsInvalid() {
+        runOnFxThread(() -> {
+            Row validRow = new Row("1", "A", "1");
+            Row invalidRow = new Row("2", "", "2");
+            FilterTableFixture fixture = createValidatedFixture(TableType.TABLE_VIEW, validRow, invalidRow);
+            ExtendedTableView<Row> table = (ExtendedTableView<Row>) fixture.getTable();
+            assertTrue(table.isValid(validRow));
+            assertFalse(table.isValid(invalidRow));
+
+            fixture.commitValue(1, 1, "B");
+
+            assertTrue(table.isValid(invalidRow));
+        });
+    }
+
     @DisplayName("Items added after a column was added to a validated table are validated by it")
     @Test
     void testItemsAddedAfterAColumnWasAddedAreValidatedByIt() {
@@ -398,6 +415,23 @@ class ValidationTest extends ControlTest {
             table.setItems(FXCollections.observableArrayList(new Row(null, "B", null)));
 
             assertTrue(table.isValid());
+        });
+    }
+
+    @DisplayName("A tree item is invalid while one of its cells is invalid, independent of its children")
+    @Test
+    void testTreeItemIsInvalidWhileOneOfItsCellsIsInvalid() {
+        runOnFxThread(() -> {
+            TreeItem<Row> invalidChild = new TreeItem<>(new Row(null, "", null));
+            TreeItem<Row> parent = new TreeItem<>(new Row(null, "A", null));
+            parent.getChildren().add(invalidChild);
+            ExtendedTreeTableView<Row> table = createValidatedTreeTable(parent);
+            assertTrue(table.isValid(parent));
+            assertFalse(table.isValid(invalidChild));
+
+            invalidChild.setValue(new Row(null, "B", null));
+
+            assertTrue(table.isValid(invalidChild));
         });
     }
 

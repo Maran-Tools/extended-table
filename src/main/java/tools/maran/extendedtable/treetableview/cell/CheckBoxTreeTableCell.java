@@ -15,7 +15,7 @@ public class CheckBoxTreeTableCell<S> extends ExtendedTreeTableCell<S, Boolean> 
 
     /// Creates a new [CheckBoxTreeTableCell] instance.
     public CheckBoxTreeTableCell() {
-        getStyleClass().add("check-box-tree-table-cell");
+        getStyleClass().addAll("check-box-tree-table-cell", "check-box-cell");
     }
 
     /// Toggles the [CheckBox] on SPACE, when it can be edited.

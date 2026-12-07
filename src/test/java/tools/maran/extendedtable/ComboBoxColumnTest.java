@@ -151,8 +151,9 @@ class ComboBoxColumnTest extends ControlTest {
         runOnFxThread(() -> {
             Row row = new Row("1", "A", null);
             TableColumnBase<?, ?> comboBoxColumn = tableType.createComboBoxColumn(List.of("A", "B"));
-            Control table = showEditableTable(tableType, List.of(row, new Row("2", "A", null)),
-                    tableType.createStringColumn(), comboBoxColumn);
+            TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
+            Control table = showEditableTable(tableType, List.of(row, new Row("2", "A", null)), stringColumn,
+                    comboBoxColumn);
             tableType.edit(table, 0, comboBoxColumn);
             ComboBox<String> comboBox = lookupInRow(table, ".cell-combo-box", 0);
             comboBox.getSelectionModel().select("B");
@@ -161,7 +162,10 @@ class ComboBoxColumnTest extends ControlTest {
             pressKey(table.getScene().getFocusOwner(), KeyCode.TAB, false);
 
             assertEquals("B", row.second());
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
             assertFalse(comboBox.isShowing());
+            assertEquals(1, extendedTable.getEditingCell().getRow());
+            assertSame(stringColumn, extendedTable.getEditingCell().getTableColumn());
             assertInstanceOf(TextField.class, table.getScene().getFocusOwner());
         });
     }

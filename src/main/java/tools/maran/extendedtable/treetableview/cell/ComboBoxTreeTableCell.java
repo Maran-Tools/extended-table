@@ -26,7 +26,7 @@ public class ComboBoxTreeTableCell<S, T> extends ExtendedTreeTableCell<S, T> {
     ///         all items which should be displayed in the [ComboBox]
     public ComboBoxTreeTableCell(ObservableList<T> items) {
         this.items = items;
-        getStyleClass().add("combo-box-tree-table-cell");
+        getStyleClass().addAll("combo-box-tree-table-cell", "combo-box-cell");
     }
 
     @Override

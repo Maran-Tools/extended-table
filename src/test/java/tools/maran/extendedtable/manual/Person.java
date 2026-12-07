@@ -71,7 +71,6 @@ public final class Person {
         return hireDate;
     }
 
-    /// Returns the unique id. The id is the only value which can not be edited.
     public long id() {
         return id;
     }

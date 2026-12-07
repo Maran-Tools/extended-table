@@ -34,6 +34,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -50,6 +51,12 @@ import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
 class CellKeyboardTest extends ControlTest {
 
     private static final Color MODENA_FOCUS_COLOR = Color.web("#039ed3");
+
+    /// Fills the clipboard, so a copy that does nothing can not pass by a text left from another test.
+    @BeforeEach
+    void fillClipboard() {
+        runOnFxThread(() -> putInClipboard("before"));
+    }
 
     @DisplayName("The cell of the CheckBox focused by TAB shows the focus ring, not its box")
     @ParameterizedTest
@@ -88,9 +95,6 @@ class CellKeyboardTest extends ControlTest {
             extendedTable.getHeaderButtons().add(headerButton);
             table.layout();
             headerButton.requestFocus();
-            ClipboardContent content = new ClipboardContent();
-            content.putString("before");
-            Clipboard.getSystemClipboard().setContent(content);
 
             pressShortcut(headerButton, KeyCode.C);
 
@@ -241,9 +245,6 @@ class CellKeyboardTest extends ControlTest {
             assertSame(secondColumn, extendedTable.getEditingCell().getTableColumn());
 
             extendedTable.edit(-1, null);
-            ClipboardContent content = new ClipboardContent();
-            content.putString("before");
-            Clipboard.getSystemClipboard().setContent(content);
 
             pressShortcut(table, KeyCode.C);
             pressShortcut(table, KeyCode.V);
@@ -278,9 +279,7 @@ class CellKeyboardTest extends ControlTest {
             TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
             Control table = showEditableTable(tableType, List.of(row), stringColumn);
             tableType.select(table, 0, stringColumn);
-            ClipboardContent content = new ClipboardContent();
-            content.putString("x");
-            Clipboard.getSystemClipboard().setContent(content);
+            putInClipboard("x");
             AtomicInteger handled = new AtomicInteger();
             table.addEventHandler(KeyEvent.KEY_PRESSED, _ -> handled.incrementAndGet());
 
@@ -320,14 +319,19 @@ class CellKeyboardTest extends ControlTest {
     void testShiftSpaceDoesNotEditTheFocusedCell(TableType tableType) {
         runOnFxThread(() -> {
             TableColumnBase<?, ?> stringColumn = tableType.createStringColumn();
-            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null)), stringColumn);
-            ((ExtendedTable<?>) table).getSelectionModel().setCellSelectionEnabled(true);
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null), new Row("2", "A", null)),
+                    stringColumn);
+            ExtendedTable<?> extendedTable = (ExtendedTable<?>) table;
+            extendedTable.getSelectionModel().setCellSelectionEnabled(true);
+            extendedTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
             tableType.select(table, 0, stringColumn);
+            tableType.focus(table, 1, stringColumn);
 
             pressKey(table, KeyCode.SPACE, true);
             typeKey(table, " ", true);
 
-            assertFalse(((ExtendedTable<?>) table).isEditing());
+            assertEquals(List.of(0, 1), extendedTable.getSelectionModel().getSelectedIndices());
+            assertFalse(extendedTable.isEditing());
         });
     }
 
@@ -885,6 +889,12 @@ class CellKeyboardTest extends ControlTest {
 
     private static Control createShownTable(TableType tableType, TableColumnBase<?, ?>... columns) {
         return showEditableTable(tableType, List.of(new Row("1", "A", null), new Row("2", "A", null)), columns);
+    }
+
+    private static void putInClipboard(String text) {
+        ClipboardContent content = new ClipboardContent();
+        content.putString(text);
+        Clipboard.getSystemClipboard().setContent(content);
     }
 
     private static void removeSelectionAndFocusModel(Control table) {

@@ -13,64 +13,64 @@
 }
 
 /* The box of an unfocused CheckBox, as the editing cell draws the ring. */
-.indexed-cell:editing > .cell-check-box:focused > .box {
+.check-box-cell:editing > .cell-check-box:focused > .box {
     -fx-background-color: -fx-outer-border, -fx-background;
     -fx-background-insets: 0, 1;
 }
 
 /* The cell shows the text, while its ComboBox lies over the whole cell and only shows the arrow. */
-.combo-box-table-cell:filled,
-.combo-box-tree-table-cell:filled {
+.combo-box-cell:filled {
     /* Room for the arrow, like the cell padding plus the arrow button. */
     -fx-padding: 0.166667em 1.666667em 0.166667em 0.166667em;
     -fx-content-display: center;
 }
 
-.indexed-cell > .cell-combo-box {
+.combo-box-cell > .cell-combo-box {
     -fx-background-color: null;
-    -fx-padding: 0.166667em 0.25em;
+    -fx-padding: 0.333333em 0.25em;
     -fx-min-width: 0;
     -fx-min-height: 0;
     -fx-pref-width: 0;
     -fx-pref-height: 0;
 }
 
-.indexed-cell > .cell-combo-box > .arrow-button {
+.combo-box-cell > .cell-combo-box > .arrow-button {
     -fx-padding: 0 0 0 0.833em;
 }
 
-.indexed-cell > .cell-combo-box > .arrow-button > .arrow {
+.combo-box-cell > .cell-combo-box > .arrow-button > .arrow {
     -fx-background-color: -fx-text-background-color;
     -fx-background-insets: 0;
 }
 
-.indexed-cell > .cell-combo-box:disabled {
+.combo-box-cell > .cell-combo-box:disabled {
     -fx-opacity: 1;
 }
 
-.indexed-cell > .cell-combo-box:disabled > .arrow-button {
+.combo-box-cell > .cell-combo-box:disabled > .arrow-button {
     -fx-opacity: 0;
 }
 
-.indexed-cell > .text-input.cell-text-input {
+.text-input-cell > .cell-text-input {
     -fx-background-color: null;
     -fx-highlight-fill: -fx-selection-bar;
     -fx-highlight-text-fill: -fx-focused-text-base-color;
     -fx-padding: 0;
 }
 
-.indexed-cell > .cell-text-area {
+/* The TextField moves its text right by half the caret width, so a caret in front of the text is not cut off. */
+.text-field-cell > .cell-text-field {
+    -fx-padding: 0 0 0 -1px;
+}
+
+.text-area-cell > .cell-text-area {
     -fx-min-height: 0;
 }
 
-.indexed-cell > .cell-text-area > .scroll-pane,
-.indexed-cell > .cell-text-area > .scroll-pane > .viewport,
-.indexed-cell > .cell-text-area > .scroll-pane > .corner {
-    -fx-background-color: null;
-    -fx-padding: 0;
-}
-
-.indexed-cell > .text-area.cell-text-area .content {
+.text-area-cell > .cell-text-area > .scroll-pane,
+.text-area-cell > .cell-text-area > .scroll-pane > .viewport,
+.text-area-cell > .cell-text-area > .scroll-pane > .corner,
+.text-area-cell > .cell-text-area .content {
     -fx-background-color: null;
     -fx-padding: 0;
 }

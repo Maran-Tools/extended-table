@@ -5,7 +5,7 @@
     -fx-padding: 0.166667em;
 }
 
-/* Polyfill: Copied from Modena, which only styles the .check-box-table-cell. Remove when Modena is fixed. */
+/* Polyfill: Modena styles only .check-box-table-cell, so without this the CheckBoxes of tree cells look disabled. */
 .check-box-tree-table-cell {
     -fx-alignment: center;
     -fx-padding: 0;

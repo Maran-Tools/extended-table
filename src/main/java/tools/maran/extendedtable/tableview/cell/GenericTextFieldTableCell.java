@@ -14,6 +14,7 @@ public class GenericTextFieldTableCell<S, T> extends GenericTextInputTableCell<S
 
     /// Creates a new [GenericTextFieldTableCell] instance.
     public GenericTextFieldTableCell() {
+        getStyleClass().addAll("text-field-table-cell", "text-field-cell");
     }
 
     @Override

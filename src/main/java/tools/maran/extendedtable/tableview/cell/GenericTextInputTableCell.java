@@ -23,7 +23,7 @@ public abstract class GenericTextInputTableCell<S, T> extends ExtendedTableCell<
 
     /// Creates a new [GenericTextInputTableCell] instance.
     protected GenericTextInputTableCell() {
-        super();
+        getStyleClass().add("text-input-cell");
     }
 
     @Override

@@ -14,6 +14,7 @@ public class GenericTextAreaTreeTableCell<S, T> extends GenericTextInputTreeTabl
 
     /// Creates a new [GenericTextAreaTreeTableCell] instance.
     public GenericTextAreaTreeTableCell() {
+        getStyleClass().addAll("text-area-tree-table-cell", "text-area-cell");
     }
 
     @Override

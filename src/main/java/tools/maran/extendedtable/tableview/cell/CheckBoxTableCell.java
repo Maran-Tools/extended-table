@@ -15,7 +15,7 @@ public class CheckBoxTableCell<S> extends ExtendedTableCell<S, Boolean> implemen
 
     /// Creates a new [CheckBoxTableCell] instance.
     public CheckBoxTableCell() {
-        getStyleClass().add("check-box-table-cell");
+        getStyleClass().addAll("check-box-table-cell", "check-box-cell");
     }
 
     /// Toggles the [CheckBox] on SPACE, when it can be edited.

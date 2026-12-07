@@ -39,25 +39,6 @@ import tools.maran.extendedtable.treetableview.cell.GenericTextInputTreeTableCel
 /// @author Marius Hanl
 class ExtendedCellTest extends ControlTest {
 
-    @DisplayName("Cancelling the edit of a text cell, e.g. by a focus loss, commits the typed text")
-    @ParameterizedTest
-    @EnumSource(TableType.class)
-    void testCancellingTheEditOfATextCellCommitsTheTypedText(TableType tableType) {
-        runOnFxThread(() -> {
-            Row row = new Row("1", "A", null);
-            TableColumnBase<?, ?> column = tableType.createStringColumn();
-            Control table = showEditableTable(tableType, List.of(row), column);
-            IndexedCell<?> cell = tableType.getCell(table, 0, column);
-
-            cell.startEdit();
-            ((TextInputControl) cell.getGraphic()).setText("X");
-            cell.cancelEdit();
-
-            assertEquals("X", row.first());
-            assertFalse(cell.isEditing());
-        });
-    }
-
     @DisplayName("A cell stays aligned center left in a row higher than 24 pixels")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -236,12 +217,14 @@ class ExtendedCellTest extends ControlTest {
                 IndexedCell<?> cell = tableType.getCell(table, 0, column);
 
                 cell.startEdit();
+                assertTrue(((ExtendedTable<?>) table).isEditing());
                 TextInputControl textInput = (TextInputControl) cell.getGraphic();
                 textInput.setText("X");
                 pressKey(textInput, KeyCode.ESCAPE, false);
 
                 assertEquals("1", row.first());
                 assertFalse(cell.isEditing());
+                assertFalse(((ExtendedTable<?>) table).isEditing());
             }
         });
     }
@@ -257,11 +240,13 @@ class ExtendedCellTest extends ControlTest {
                 IndexedCell<?> cell = tableType.getCell(table, 0, column);
 
                 cell.startEdit();
+                assertTrue(((ExtendedTable<?>) table).isEditing());
                 ((TextInputControl) cell.getGraphic()).setText("X");
                 table.requestFocus();
 
                 assertEquals("X", row.first());
                 assertFalse(cell.isEditing());
+                assertFalse(((ExtendedTable<?>) table).isEditing());
             }
         });
     }

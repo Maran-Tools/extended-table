@@ -18,7 +18,6 @@ import javafx.scene.control.Control;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.TableColumnBase;
 import javafx.scene.control.TableSelectionModel;
-import javafx.scene.control.TextField;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
@@ -57,9 +56,7 @@ class EditingCellTest extends ControlTest {
                     layout(table, cell);
                     assertEquals(height, cell.getHeight(), style);
                     assertEquals(content.getMinY(), contentBounds(cell).getMinY(), style);
-                    // JavaFX keeps a pixel free in front of the text of a TextField.
-                    double delta = cell.getGraphic() instanceof TextField ? 1 : 0;
-                    assertEquals(content.getMinX(), contentBounds(cell).getMinX(), delta, style);
+                    assertEquals(content.getMinX(), contentBounds(cell).getMinX(), style);
                 }
             }
         });
