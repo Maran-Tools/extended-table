@@ -3,9 +3,11 @@ package tools.maran.extendedtable.manual;
 import java.time.LocalDate;
 import java.util.Random;
 
+import tools.maran.extendedtable.data.RandomSeed;
 import tools.maran.extendedtable.manual.Person.Department;
 
-/// Provides the random values the [PersonGenerator] fills its [Person]s with.
+/// Provides the random values the [PersonGenerator] fills its [Person]s with, the same ones for the same
+/// `-Dtest.seed`.
 ///
 /// @author Marius Hanl
 public final class PersonData {
@@ -32,7 +34,7 @@ public final class PersonData {
     private final Random random;
 
     public PersonData() {
-        random = new Random();
+        random = new Random(RandomSeed.next());
     }
 
     /// Returns whether the person is an active employee, null when not an employee at all.

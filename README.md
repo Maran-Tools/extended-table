@@ -2,11 +2,10 @@
 
 `ExtendedTable` is a JavaFX library that extends the default `TableView` and `TreeTableView` with many new features like a very fast filter, validation, fixed column support, tree lines and more.
 
-![Table Sampler](https://github.com/Maran-Tools/extended-table/blob/demo/demo/table.webp)
-
-![TreeTable Sampler](https://github.com/Maran-Tools/extended-table/blob/demo/demo/treetable.webp)
-
-![Filter Sampler](https://github.com/Maran-Tools/extended-table/blob/demo/demo/filter.webp)
+| Light                                                                                                 | Dark                                                                                                |
+|-------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
+| ![TreeTable light](https://github.com/Maran-Tools/extended-table/blob/demo/docs/treetable-light.webp) | ![TreeTable dark](https://github.com/Maran-Tools/extended-table/blob/demo/docs/treetable-dark.webp) |
+| ![Filter light](https://github.com/Maran-Tools/extended-table/blob/demo/docs/filter-light.webp)       | ![Filter dark](https://github.com/Maran-Tools/extended-table/blob/demo/docs/filter-dark.webp)       |
 
 ## Table of Contents
 

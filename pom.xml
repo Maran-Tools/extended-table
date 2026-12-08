@@ -30,6 +30,13 @@
         </dependency>
 
         <dependency>
+            <groupId>tools.maran</groupId>
+            <artifactId>shadfx</artifactId>
+            <version>1.0.0</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <version>6.1.3</version>
