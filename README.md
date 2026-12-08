@@ -31,7 +31,7 @@
 - ✅ Validation Support
 - 💬 Table Header
 - 🔍 First class filter support
-- 🌳 Treeline support to better see the indentation
+- 🌳 Tree line support to better see the indentation
 - 🎨 Sane defaults for different kind of cells. Everything will just work and look good by default
 - 📏 Optimized table columns
 - ⚡ Built for large data sets
@@ -52,14 +52,14 @@
 <dependency>
     <groupId>tools.maran</groupId>
     <artifactId>extended-table</artifactId>
-    <version>1.1.0</version>
+    <version>2.0.0</version>
 </dependency>
 ```
 
 ### Gradle
 
 ```groovy
-implementation 'tools.maran:extended-table:1.1.0'
+implementation 'tools.maran:extended-table:2.0.0'
 ```
 
 ## Usage
@@ -67,7 +67,7 @@ implementation 'tools.maran:extended-table:1.1.0'
 Both tables can replace their JavaFX counterpart, the main difference being the rows and columns. 
 A read and a write function take the place of the cell value factory and commit, which is all that is needed for editing, validation and filtering.
 The second difference is the data model: `setItems(...)` sets the *backing items*, while `getItems()` only returns the
-rows currently visible, so items should be added or removed via `getBackingItems()` and all filters are dropped with `restoreBackingItems()`.
+rows currently visible. Items can be added to or removed from both, they are kept in sync. All filters are dropped with `restoreBackingItems()`.
 Unlike in JavaFX, the extended columns are not sortable by default, which is enabled with `setSortable(true)`.
 
 ### ExtendedTableView
@@ -139,6 +139,7 @@ treeTableView.setItems(FXCollections.observableArrayList(persons.stream().map(Tr
 
 ### Filter
 
+The filter popup opens with a right click on the column header.
 The items in the filter popup will always match the underlying items of the table.
 The popup is created by the filter popup factory of the column (`setFilterPopupFactory(..)`) when the filter is opened for the first time.
 Developers can override it and set the `Comparator`, which sorts the items inside the filter, or the `FilterStrategy`, which decides when a text matches an item.
@@ -159,10 +160,16 @@ firstName.setFilterPopupFactory(() -> {
 
 ### Styling
 
-The cells only set pseudo-classes, their colors are up to the application, as Modena has no color for them:
+The cells set pseudo-classes. Only `:editing` has a default style, a ring like the focus, the others are up to the
+application:
 
 - `:invalid` on a cell whose value fails the validator of its column
 - `:editable` on a cell that can be edited, i.e. its table, row, column and the cell itself are editable
+- `:editing` on a cell that is edited
+
+The cells of the editor columns have a style class for their type, shared by both tables: `text-input-cell` (with
+`text-field-cell` or `text-area-cell`), `combo-box-cell` and `check-box-cell`. Like the cells of JavaFX, they also have
+one per table, e.g. `text-field-table-cell` or `check-box-tree-table-cell`.
 
 Cells of a fixed column have the `fixed-table-cell` or `fixed-tree-table-cell` style class. They are transparent, so
 they show the row background of any theme.
@@ -177,6 +184,12 @@ they show the row background of any theme.
 .table-cell:editable,
 .tree-table-cell:editable {
     -fx-font-weight: bold;
+}
+
+.table-cell:editing,
+.tree-table-cell:editing {
+    -fx-background-color: orange, -fx-control-inner-background;
+    -fx-background-insets: 0, 2;
 }
 
 .fixed-table-cell,
@@ -204,11 +217,11 @@ The JavaFX `TableView` and `TreeTableView` are powerful, but everything beyond t
 `ExtendedTable` is the API contract for all new features, so a `TableView` can be swapped for an `ExtendedTableView` without rewriting much of the surrounding code.
 
 The filter works in a different way than pretty much all other frameworks do. Instead of text based filter or a `FilteredList` that works with a `Predicate`, we are using the items directly from the table.
-The filter basically just mirrors the table items and will set back the selected items directly on the table, no steps inbetween. So there is no need for e.g. live reload the table on every keystroke, or any other processing. 
+The filter basically just mirrors the table items and will set back the selected items directly on the table, no steps in between. So there is no need for e.g. live reload the table on every keystroke, or any other processing. 
 
 During my testing back then, this was the fastest approach (by a lot) that works well with many items. 
 Even over 100k items are no problem.
-Also, the behavior is more close to spreadsheet tools like Excel, which might be more familiar to some users.
+Also, the behavior is closer to spreadsheet tools like Excel, which might be more familiar to some users.
 
 ### API
 
@@ -227,6 +240,40 @@ Details about the API naming and changelog.
 - *Items* are what the table currently shows, *backing items* are the full, unfiltered data model.
 
 #### Changelog
+
+##### Version 2.0.0
+
+This release makes everything customizable with CSS, so custom themes work out of the box.
+
+Breaking changes:
+
+- Invalid cells have no built-in style anymore, style them with the `:invalid` pseudo-class
+- The editors are plain controls styled by the theme, with additional style classes, see [Styling](#styling)
+- Cells of fixed columns are transparent, the scrolled cells are clipped below them
+- `TreeLineDrawer` is a `Path` added to a `TreeLineOwner`, use `-fx-stroke-width` instead of `-fx-size`
+- `CheckBox` cells commit on action, so `fire()` commits but `setSelected()` does not, and a `null` value is editable
+- Text cells without a `fromStringConverter` can not be edited, cells that can not be edited are validated as well
+- The columns of an `ExtendedTableView` with bound items can not be filtered
+- `ExtendedTable` has new methods for filtering and validation
+- The `:show-header` pseudo-class is removed
+
+Changes:
+
+- `:editing` pseudo-class on the edited cell
+- `ComboBox` cells are left aligned and show their text and the arrow of their `ComboBox`, which starts the edit
+- `CheckBox` cells look like all other cells, show the text of `setReadFunction` and end the edit on focus loss
+- The header `CheckBox` of a `CheckBoxTreeTableColumn` is disabled when the root is collapsed
+- The filter icon uses `-fx-mark-color`
+- The filter popup hides when the items change while it is shown, and filters again when its strategy changes
+- Tree lines are sharp on every screen scale and follow their cell
+- Improve the snapping of rows, fixed cells and scrolling
+- Fix editing corner cases when rows are added or removed during the edit or by its commit, e.g. with `TAB`
+- Fix the cell text being shown next to its editor, when the table is refreshed during the edit
+- Fix `scrollIntoView` sometimes not scrolling, and the validation not following added or removed columns
+- Fix the cells of an `ExtendedTreeTableView` not being centered vertically
+- Fix the header of a replaced skin staying in the table, and `isShowHeader()` returning `false` by default
+- Fix a right click on an item of the `FilterPopupControl` toggling it
+- Various null pointer fixes and performance improvements
 
 ##### Version 1.1.0
 
