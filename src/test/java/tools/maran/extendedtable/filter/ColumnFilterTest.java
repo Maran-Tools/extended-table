@@ -28,7 +28,7 @@ import tools.maran.extendedtable.table.common.ExtendedTable;
 /// the table does it when a user finishes editing a cell.
 ///
 /// @author Marius Hanl
-class TableTest extends FilterTableTestBase {
+class ColumnFilterTest extends FilterTableTestBase {
 
     private final Row rowA1T8 = new Row("A", "1", "T8");
     private final Row rowA2T8 = new Row("A", "2", "T8");

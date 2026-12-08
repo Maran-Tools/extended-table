@@ -434,6 +434,32 @@ class CheckBoxColumnTest extends ControlTest {
         });
     }
 
+    @DisplayName("The header checkbox of a tree table is disabled while the root is collapsed")
+    @Test
+    void testHeaderCheckBoxOfATreeTableIsDisabledWithACollapsedRoot() {
+        runOnFxThread(() -> {
+            CheckBoxTreeTableColumn<Row> column = (CheckBoxTreeTableColumn<Row>) TableType.TREE_TABLE_VIEW.createCheckBoxColumn();
+            ExtendedTreeTableView<Row> table = new ExtendedTreeTableView<>();
+            table.getColumns().add(column);
+            table.setItems(FXCollections.observableArrayList(List.of(new TreeItem<>(new Row("false", "A", null)))));
+            table.setEditable(true);
+            CheckBox checkBox = (CheckBox) column.getGraphic();
+            assertFalse(checkBox.isDisabled());
+
+            table.getRoot().setExpanded(false);
+            assertTrue(checkBox.isDisabled());
+
+            table.getRoot().setExpanded(true);
+            assertFalse(checkBox.isDisabled());
+
+            TreeItem<Row> root = new TreeItem<>(new Row("false", "Root", null));
+            root.getChildren().add(new TreeItem<>(new Row("false", "B", null)));
+            table.setShowRoot(true);
+            table.setRoot(root);
+            assertTrue(checkBox.isDisabled());
+        });
+    }
+
     @DisplayName("Null items deselect the header checkbox")
     @ParameterizedTest
     @EnumSource(TableType.class)

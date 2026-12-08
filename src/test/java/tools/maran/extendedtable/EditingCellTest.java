@@ -3,6 +3,7 @@ package tools.maran.extendedtable;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -111,6 +112,23 @@ class EditingCellTest extends ControlTest {
         });
     }
 
+    @DisplayName("The focused editors are transparent")
+    @ParameterizedTest
+    @EnumSource(TableType.class)
+    void testEditorsAreTransparent(TableType tableType) {
+        runOnFxThread(() -> {
+            TableColumnBase<?, ?> textColumn = tableType.createStringColumn();
+            TableColumnBase<?, ?> textAreaColumn = tableType.createTextAreaColumn();
+            TableColumnBase<?, ?> comboBoxColumn = tableType.createComboBoxColumn(List.of("A"));
+            Control table = showEditableTable(tableType, List.of(new Row("1", "A", null)), textColumn, textAreaColumn,
+                    comboBoxColumn);
+
+            assertTransparentEditor(tableType, table, textColumn);
+            assertTransparentEditor(tableType, table, textAreaColumn);
+            assertTransparentEditor(tableType, table, comboBoxColumn);
+        });
+    }
+
     @DisplayName("The selected text of a text cell is readable on the selection color")
     @ParameterizedTest
     @EnumSource(TableType.class)
@@ -124,6 +142,15 @@ class EditingCellTest extends ControlTest {
 
             assertEquals(Color.WHITE, styleValue(cell.getGraphic(), "-fx-highlight-text-fill"));
         });
+    }
+
+    private static void assertTransparentEditor(TableType tableType, Control table, TableColumnBase<?, ?> column) {
+        tableType.edit(table, 0, column);
+        Region editor = (Region) tableType.getCell(table, 0, column).getGraphic();
+        table.applyCss();
+
+        assertTrue(editor.isFocused());
+        assertNull(editor.getBackground());
     }
 
     private static Bounds contentBounds(IndexedCell<?> cell) {

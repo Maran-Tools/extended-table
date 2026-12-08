@@ -63,7 +63,7 @@ public enum TableType {
         }
 
         @Override
-        public FilterTableFixture createFixture() {
+        public TableFixture createFixture() {
             return new TableViewFixture();
         }
 
@@ -191,7 +191,7 @@ public enum TableType {
         }
 
         @Override
-        public FilterTableFixture createFixture() {
+        public TableFixture createFixture() {
             return new TreeTableViewFixture();
         }
 
@@ -350,7 +350,7 @@ public enum TableType {
     /// Creates an editable combobox column with the given values, which reads and writes the second value of a [Row].
     public abstract TableColumnBase<?, ?> createComboBoxColumn(List<String> values);
 
-    public abstract FilterTableFixture createFixture();
+    public abstract TableFixture createFixture();
 
     public abstract ItemTable<?> createItemTable();
 
@@ -421,8 +421,8 @@ public enum TableType {
         }
     }
 
-    /// [FilterTableFixture] for the [ExtendedTableView].
-    static final class TableViewFixture implements FilterTableFixture {
+    /// [TableFixture] for the [ExtendedTableView].
+    static final class TableViewFixture implements TableFixture {
 
         private final ExtendedTableView<Row> tableView = new ExtendedTableView<>();
 
@@ -602,8 +602,8 @@ public enum TableType {
         }
     }
 
-    /// [FilterTableFixture] for the [ExtendedTreeTableView], with the rows as flat children of the root.
-    static final class TreeTableViewFixture implements FilterTableFixture {
+    /// [TableFixture] for the [ExtendedTreeTableView], with the rows as flat children of the root.
+    static final class TreeTableViewFixture implements TableFixture {
 
         private final ExtendedTreeTableView<Row> treeTableView = new ExtendedTreeTableView<>();
 

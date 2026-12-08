@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import tools.maran.extendedtable.data.RandomSeed;
 import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.filter.FilterTableTestBase;
@@ -24,14 +25,14 @@ import tools.maran.extendedtable.filter.FilterTableTestBase;
 /// Tests the filterable columns of every table with random sequences of actions.
 ///
 /// @author Marius Hanl
-class TableRandomTest extends FilterTableTestBase {
+class ColumnFilterRandomTest extends FilterTableTestBase {
 
     private long seed;
     private Random random;
 
     @BeforeEach
     void createRandom() {
-        seed = new Random().nextLong();
+        seed = RandomSeed.next();
         random = new Random(seed);
     }
 
@@ -44,7 +45,7 @@ class TableRandomTest extends FilterTableTestBase {
         }
     }
 
-    static String value(Row row, int columnIndex) {
+    private static String value(Row row, int columnIndex) {
         return switch (columnIndex) {
             case COLUMN_1 -> row.first();
             case COLUMN_2 -> row.second();

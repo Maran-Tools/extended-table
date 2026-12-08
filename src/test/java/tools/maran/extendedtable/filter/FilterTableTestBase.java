@@ -19,8 +19,8 @@ import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 
 import tools.maran.extendedtable.ControlTest;
-import tools.maran.extendedtable.data.FilterTableFixture;
 import tools.maran.extendedtable.data.Row;
+import tools.maran.extendedtable.data.TableFixture;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.filter.popup.FilterPopupControl;
 import tools.maran.extendedtable.filter.popup.SelectableItem;
@@ -40,7 +40,7 @@ public abstract class FilterTableTestBase extends ControlTest {
     static final int RESET_COLUMN_BUTTON = 1;
     static final int RESET_ALL_BUTTON = 2;
 
-    FilterTableFixture fixture;
+    TableFixture fixture;
     Stage stage;
 
     protected FilterTableTestBase() {

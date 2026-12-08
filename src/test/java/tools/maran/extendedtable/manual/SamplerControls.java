@@ -51,9 +51,9 @@ final class SamplerControls {
                 new SeparatorMenuItem(), createMenuItem("Regenerate",
                 () -> table.setItems(FXCollections.observableArrayList(generator.apply(ITEM_COUNT)))),
                 createMenuItem("Start filtered", () -> startFiltered(table, generator)), new SeparatorMenuItem(),
-                createMenuItem("Add first", () -> add(table, 0, newItem.get())),
-                createMenuItem("Add middle", () -> add(table, table.getItems().size() / 2, newItem.get())),
-                createMenuItem("Add last", () -> add(table, table.getItems().size(), newItem.get())),
+                createMenuItem("Add first", () -> table.getItems().add(0, newItem.get())),
+                createMenuItem("Add middle", () -> table.getItems().add(table.getItems().size() / 2, newItem.get())),
+                createMenuItem("Add last", () -> table.getItems().add(newItem.get())),
                 new SeparatorMenuItem(), createMenuItem("Remove first", () -> remove(table, 0)),
                 createMenuItem("Remove middle", () -> remove(table, table.getItems().size() / 2)),
                 createMenuItem("Remove last", () -> remove(table, table.getItems().size() - 1)));
@@ -133,19 +133,6 @@ final class SamplerControls {
         ((Node) table).requestFocus();
     }
 
-    /// Adds the item at the given visible index to the backing items.
-    private static <T> void add(ExtendedTable<T> table, int index, T item) {
-        List<T> items = table.getItems();
-        List<T> backingItems = table.getBackingItems();
-        if (items.isEmpty()) {
-            backingItems.add(item);
-            return;
-        }
-        int backingIndex = index < items.size() ? backingItems.indexOf(items.get(index))
-                : backingItems.indexOf(items.getLast()) + 1;
-        backingItems.add(backingIndex, item);
-    }
-
     private static CheckMenuItem createStyleClassToggle(String text, Node node, String styleClass) {
         return createToggle(text, selected -> {
             node.getStyleClass().remove(styleClass);
@@ -162,10 +149,9 @@ final class SamplerControls {
         return menuItem;
     }
 
-    /// Removes the visible item at the given index from the backing items.
-    private static <T> void remove(ExtendedTable<T> table, int index) {
+    private static void remove(ExtendedTable<?> table, int index) {
         if (!table.getItems().isEmpty()) {
-            table.getBackingItems().remove(table.getItems().get(index));
+            table.getItems().remove(index);
         }
     }
 

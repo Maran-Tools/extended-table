@@ -20,6 +20,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import tools.maran.extendedtable.ControlTest;
+import tools.maran.extendedtable.data.RandomSeed;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.data.TableType.ItemTable;
 import tools.maran.extendedtable.filter.KeyColumn;
@@ -36,7 +37,7 @@ class TableFilterRandomTest extends ControlTest {
 
     @BeforeEach
     void createRandom() {
-        seed = new Random().nextLong();
+        seed = RandomSeed.next();
         random = new Random(seed);
     }
 

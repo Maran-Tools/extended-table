@@ -4,6 +4,7 @@ import static tools.maran.extendedtable.manual.SamplerControls.GENERATOR;
 import static tools.maran.extendedtable.manual.SamplerControls.ITEM_COUNT;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 
 import javafx.collections.FXCollections;
@@ -105,12 +106,15 @@ final class TableViewSample {
         return column;
     }
 
+    /// The filter popup of the ids sorts them by number and matches their start.
     private static LongTableColumn<Person> createIdColumn() {
         LongTableColumn<Person> column = new LongTableColumn<>("ID");
         column.setReadFunction(Person::id);
         column.setFilterPopupFactory(() -> {
             FilterPopupControl<Person> popupControl = new FilterPopupControl<>();
             popupControl.fixedCellSizeProperty().bind(column.getTableView().fixedCellSizeProperty());
+            popupControl.setComparator(Comparator.comparingLong(Person::id));
+            popupControl.setFilterStrategy(filterText -> itemText -> itemText.startsWith(filterText));
             popupControl.setPrefWidth(200);
             return popupControl;
         });

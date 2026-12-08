@@ -15,8 +15,8 @@ import javafx.scene.layout.Region;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import tools.maran.extendedtable.data.FilterTableFixture;
 import tools.maran.extendedtable.data.Row;
+import tools.maran.extendedtable.data.TableFixture;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.filter.popup.FilterPopupControl;
 import tools.maran.extendedtable.table.common.ExtendedTable;
@@ -32,7 +32,7 @@ class ColumnHeaderFilterTest extends ControlTest {
     @EnumSource(TableType.class)
     void testFunnelIsOnlyShownWhileFiltered(TableType tableType) {
         runOnFxThread(() -> {
-            FilterTableFixture fixture = createShownFixture(tableType);
+            TableFixture fixture = createShownFixture(tableType);
             Region table = fixture.getTable();
             assertNull(getFirstHeader(fixture).lookup(".funnel"));
 
@@ -51,7 +51,7 @@ class ColumnHeaderFilterTest extends ControlTest {
     @EnumSource(TableType.class)
     void testFunnelIsShownWhenFilteredBefore(TableType tableType) {
         runOnFxThread(() -> {
-            FilterTableFixture fixture = tableType.createFixture();
+            TableFixture fixture = tableType.createFixture();
             List<Row> rows = List.of(new Row("1", "A", null), new Row("2", "B", null));
             fixture.setRows(rows);
             fixture.filter(0, rows.subList(0, 1));
@@ -67,7 +67,7 @@ class ColumnHeaderFilterTest extends ControlTest {
     @EnumSource(TableType.class)
     void testOnlyARightClickShowsTheFilterPopup(TableType tableType) {
         runOnFxThread(() -> {
-            FilterTableFixture fixture = createShownFixture(tableType);
+            TableFixture fixture = createShownFixture(tableType);
             TableColumnHeader header = getFirstHeader(fixture);
             FilterPopupControl<?> popup = fixture.getFilterPopup(0);
 
@@ -87,7 +87,7 @@ class ColumnHeaderFilterTest extends ControlTest {
     @EnumSource(TableType.class)
     void testRightClickShowsNoFilterPopupWhenDisabled(TableType tableType) {
         runOnFxThread(() -> {
-            FilterTableFixture fixture = createShownFixture(tableType);
+            TableFixture fixture = createShownFixture(tableType);
             fixture.setFilteringDisabled(0, true);
 
             click(getFirstHeader(fixture), MouseButton.SECONDARY, false);
@@ -96,14 +96,14 @@ class ColumnHeaderFilterTest extends ControlTest {
         });
     }
 
-    private static FilterTableFixture createShownFixture(TableType tableType) {
-        FilterTableFixture fixture = tableType.createFixture();
+    private static TableFixture createShownFixture(TableType tableType) {
+        TableFixture fixture = tableType.createFixture();
         fixture.setRows(List.of(new Row("1", "A", null), new Row("2", "B", null)));
         showInStage(fixture.getTable(), 400, 300);
         return fixture;
     }
 
-    private static TableColumnHeader getFirstHeader(FilterTableFixture fixture) {
+    private static TableColumnHeader getFirstHeader(TableFixture fixture) {
         Control table = (Control) fixture.getTable();
         return lookupColumnHeader(table, ((ExtendedTable<?>) table).getColumns().getFirst());
     }

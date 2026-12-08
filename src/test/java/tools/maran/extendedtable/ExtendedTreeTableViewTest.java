@@ -19,7 +19,6 @@ import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.Button;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Labeled;
@@ -38,7 +37,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import tools.maran.extendedtable.data.Row;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.treetableview.ExtendedTreeTableView;
-import tools.maran.extendedtable.treetableview.column.CheckBoxTreeTableColumn;
 import tools.maran.extendedtable.treetableview.column.StringTreeTableColumn;
 import tools.maran.extendedtable.treetableview.line.TreeLineDrawer;
 import tools.maran.extendedtable.treetableview.row.ExtendedTreeTableRow;
@@ -188,33 +186,6 @@ class ExtendedTreeTableViewTest extends ControlTest {
             table.getColumns().remove(otherColumn);
             otherTable.getColumns().add(otherColumn);
             assertEquals(40, otherColumn.getFilterPopup().getFixedCellSize());
-        });
-    }
-
-    @DisplayName("The header checkbox is disabled while the root is collapsed")
-    @Test
-    void testHeaderCheckBoxIsDisabledWithACollapsedRoot() {
-        runOnFxThread(() -> {
-            CheckBoxTreeTableColumn<Row> checkBoxColumn = new CheckBoxTreeTableColumn<>();
-            checkBoxColumn.setReadFunction(row -> Boolean.valueOf(row.first()));
-            checkBoxColumn.setWriteFunction((row, value) -> row.setFirst(value.toString()));
-            table.getColumns().add(checkBoxColumn);
-            table.setEditable(true);
-
-            CheckBox checkBox = (CheckBox) checkBoxColumn.getGraphic();
-            assertFalse(checkBox.isDisabled());
-
-            table.getRoot().setExpanded(false);
-            assertTrue(checkBox.isDisabled());
-
-            table.getRoot().setExpanded(true);
-            assertFalse(checkBox.isDisabled());
-
-            TreeItem<Row> root = new TreeItem<>(new Row("false", "Root", null));
-            root.getChildren().add(new TreeItem<>(new Row("false", "B", null)));
-            table.setShowRoot(true);
-            table.setRoot(root);
-            assertTrue(checkBox.isDisabled());
         });
     }
 

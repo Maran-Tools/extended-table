@@ -4,7 +4,7 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.shape.Rectangle;
 
-/// Layout of the cells and their row content, shared by the row skins of every table.
+/// Clipping of the cells scrolled below the fixed cells, shared by the row skins of every table.
 ///
 /// @author Marius Hanl
 public final class CellLayout {

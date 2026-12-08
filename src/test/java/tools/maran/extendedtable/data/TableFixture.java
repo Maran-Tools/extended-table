@@ -12,7 +12,7 @@ import tools.maran.extendedtable.filter.popup.FilterPopupControl;
 /// Every table has three editable [String] columns, one for each value of a [Row].
 ///
 /// @author Marius Hanl
-public interface FilterTableFixture {
+public interface TableFixture {
 
     void addBackingRow(int index, Row row);
 

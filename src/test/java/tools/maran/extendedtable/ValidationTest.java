@@ -21,8 +21,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import tools.maran.extendedtable.data.FilterTableFixture;
 import tools.maran.extendedtable.data.Row;
+import tools.maran.extendedtable.data.TableFixture;
 import tools.maran.extendedtable.data.TableType;
 import tools.maran.extendedtable.data.ValueRow;
 import tools.maran.extendedtable.table.common.ExtendedTable;
@@ -41,7 +41,7 @@ class ValidationTest extends ControlTest {
     @EnumSource(TableType.class)
     void testAddedAndRemovedInvalidItem(TableType tableType) {
         runOnFxThread(() -> {
-            FilterTableFixture fixture = createValidatedFixture(tableType, new Row("1", "A", "1"));
+            TableFixture fixture = createValidatedFixture(tableType, new Row("1", "A", "1"));
             Row invalidRow = new Row("2", "", "2");
 
             fixture.addBackingRow(1, invalidRow);
@@ -105,7 +105,7 @@ class ValidationTest extends ControlTest {
     @EnumSource(TableType.class)
     void testCommitRevalidatesItem(TableType tableType) {
         runOnFxThread(() -> {
-            FilterTableFixture fixture = createValidatedFixture(tableType, new Row("1", "A", "1"));
+            TableFixture fixture = createValidatedFixture(tableType, new Row("1", "A", "1"));
             assertTrue(fixture.isValid());
 
             fixture.commitValue(0, 1, "");
@@ -121,7 +121,7 @@ class ValidationTest extends ControlTest {
     @EnumSource(TableType.class)
     void testCommitRevalidatesItemWithChangedHashCode(TableType tableType) {
         runOnFxThread(() -> {
-            FilterTableFixture fixture = createValidatedFixture(tableType, new ValueRow("1", "A", "1"));
+            TableFixture fixture = createValidatedFixture(tableType, new ValueRow("1", "A", "1"));
 
             fixture.commitValue(0, 1, "");
             assertFalse(fixture.isValid());
@@ -136,7 +136,7 @@ class ValidationTest extends ControlTest {
     @EnumSource(TableType.class)
     void testCommitWhichRemovesTheItemKeepsTableValid(TableType tableType) {
         runOnFxThread(() -> {
-            FilterTableFixture fixture = createValidatedFixture(tableType, new Row("1", "A", "1"));
+            TableFixture fixture = createValidatedFixture(tableType, new Row("1", "A", "1"));
             ((ExtendedTable<?>) fixture.getTable()).setOnPreCommit(
                     _ -> fixture.removeBackingRow(fixture.getBackingRows().getFirst()));
 
@@ -151,7 +151,7 @@ class ValidationTest extends ControlTest {
     @EnumSource(TableType.class)
     void testCommitWhichReplacesTheItemKeepsTableValid(TableType tableType) {
         runOnFxThread(() -> {
-            FilterTableFixture fixture = createValidatedFixture(tableType, new IdRow("1", "A"));
+            TableFixture fixture = createValidatedFixture(tableType, new IdRow("1", "A"));
             ((ExtendedTable<?>) fixture.getTable()).setOnPreCommit(_ -> {
                 fixture.removeBackingRow(fixture.getBackingRows().getFirst());
                 fixture.addBackingRow(0, new IdRow("1", "A"));
@@ -169,7 +169,7 @@ class ValidationTest extends ControlTest {
     void testFilteredOutInvalidItemMakesTableValid(TableType tableType) {
         runOnFxThread(() -> {
             Row validRow = new Row("1", "A", "1");
-            FilterTableFixture fixture = createValidatedFixture(tableType, validRow, new Row("2", "", "2"));
+            TableFixture fixture = createValidatedFixture(tableType, validRow, new Row("2", "", "2"));
             assertFalse(fixture.isValid());
 
             fixture.filter(0, List.of(validRow));
@@ -183,7 +183,7 @@ class ValidationTest extends ControlTest {
     @EnumSource(TableType.class)
     void testInvalidCellIsMarkedWhenItCanNotBeEdited(TableType tableType) {
         runOnFxThread(() -> {
-            FilterTableFixture fixture = createValidatedFixture(tableType, new Row("1", "", "1"));
+            TableFixture fixture = createValidatedFixture(tableType, new Row("1", "", "1"));
             Control table = (Control) fixture.getTable();
             tableType.setEditable(table, false);
             showInStage(table, 400, 300);
@@ -197,7 +197,7 @@ class ValidationTest extends ControlTest {
     @EnumSource(TableType.class)
     void testInvalidColumnAddedAgainMarksItsCells(TableType tableType) {
         runOnFxThread(() -> {
-            FilterTableFixture fixture = createValidatedFixture(tableType, new Row("1", "A", "1"));
+            TableFixture fixture = createValidatedFixture(tableType, new Row("1", "A", "1"));
             Control table = (Control) fixture.getTable();
             tableType.setEditable(table, true);
             showInStage(table, 400, 300);
@@ -221,7 +221,7 @@ class ValidationTest extends ControlTest {
         runOnFxThread(() -> {
             Row validRow = new Row("1", "A", "1");
             Row invalidRow = new Row("2", "", "2");
-            FilterTableFixture fixture = createValidatedFixture(TableType.TABLE_VIEW, validRow, invalidRow);
+            TableFixture fixture = createValidatedFixture(TableType.TABLE_VIEW, validRow, invalidRow);
             ExtendedTableView<Row> table = (ExtendedTableView<Row>) fixture.getTable();
             assertTrue(table.isValid(validRow));
             assertFalse(table.isValid(invalidRow));
@@ -295,7 +295,7 @@ class ValidationTest extends ControlTest {
     @EnumSource(TableType.class)
     void testOnlyTheInvalidCellIsMarkedAsInvalid(TableType tableType) {
         runOnFxThread(() -> {
-            FilterTableFixture fixture = createValidatedFixture(tableType, new Row("1", "A", "1"),
+            TableFixture fixture = createValidatedFixture(tableType, new Row("1", "A", "1"),
                     new Row("2", "", "2"));
             Control table = (Control) fixture.getTable();
             tableType.setEditable(table, true);
@@ -370,7 +370,7 @@ class ValidationTest extends ControlTest {
     @EnumSource(TableType.class)
     void testRevalidatingAfterAValidatorChangeUpdatesTheInvalidMarks(TableType tableType) {
         runOnFxThread(() -> {
-            FilterTableFixture fixture = createValidatedFixture(tableType, new Row("1", "", "1"));
+            TableFixture fixture = createValidatedFixture(tableType, new Row("1", "", "1"));
             Control table = (Control) fixture.getTable();
             tableType.setEditable(table, true);
             showInStage(table, 400, 300);
@@ -460,8 +460,8 @@ class ValidationTest extends ControlTest {
         });
     }
 
-    private static FilterTableFixture createValidatedFixture(TableType tableType, Row... rows) {
-        FilterTableFixture fixture = tableType.createFixture();
+    private static TableFixture createValidatedFixture(TableType tableType, Row... rows) {
+        TableFixture fixture = tableType.createFixture();
         fixture.setRows(List.of(rows));
         fixture.enableValidation(1, ValidationTest::isNotBlank);
         return fixture;

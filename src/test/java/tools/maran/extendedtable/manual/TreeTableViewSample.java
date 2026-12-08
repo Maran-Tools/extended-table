@@ -4,6 +4,7 @@ import static tools.maran.extendedtable.manual.SamplerControls.GENERATOR;
 import static tools.maran.extendedtable.manual.SamplerControls.ITEM_COUNT;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntFunction;
@@ -120,12 +121,15 @@ final class TreeTableViewSample {
         return column;
     }
 
+    /// The filter popup of the ids sorts them by number and matches their start.
     private static LongTreeTableColumn<Person> createIdColumn() {
         LongTreeTableColumn<Person> column = new LongTreeTableColumn<>("ID");
         column.setReadFunction(Person::id);
         column.setFilterPopupFactory(() -> {
             FilterPopupControl<TreeItem<Person>> popupControl = new FilterPopupControl<>();
             popupControl.fixedCellSizeProperty().bind(column.getTreeTableView().fixedCellSizeProperty());
+            popupControl.setComparator(Comparator.comparingLong(item -> item.getValue().id()));
+            popupControl.setFilterStrategy(filterText -> itemText -> itemText.startsWith(filterText));
             popupControl.setPrefWidth(200);
             return popupControl;
         });

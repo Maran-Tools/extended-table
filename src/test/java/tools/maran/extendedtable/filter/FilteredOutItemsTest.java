@@ -13,6 +13,7 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import tools.maran.extendedtable.data.RandomSeed;
 
 /// Tests the [FilteredOutItems].
 ///
@@ -29,7 +30,7 @@ class FilteredOutItemsTest {
 
     @BeforeEach
     void createRandom() {
-        seed = new Random().nextLong();
+        seed = RandomSeed.next();
         random = new Random(seed);
     }
 
