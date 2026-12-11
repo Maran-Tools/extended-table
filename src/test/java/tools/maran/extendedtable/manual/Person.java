@@ -21,7 +21,7 @@ public final class Person {
     private Department department;
     private Double salary;
     private String email;
-    private LocalDate hireDate;
+    private final LocalDate hireDate;
     private String notes;
 
     private List<Person> children;
@@ -105,10 +105,6 @@ public final class Person {
 
     public void setFirstName(String firstName) {
         this.firstName = firstName;
-    }
-
-    public void setHireDate(LocalDate hireDate) {
-        this.hireDate = hireDate;
     }
 
     public void setLastName(String lastName) {

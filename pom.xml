@@ -10,9 +10,7 @@
     <packaging>jar</packaging>
 
     <name>Extended-Table</name>
-    <description>ExtendedTable is a JavaFX library that extends the default TableView and TreeTableView
-        with many new features like a very fast filter, validation, fixed column support, tree lines and more.
-    </description>
+    <description>ExtendedTable is a JavaFX library that extends the default TableView and TreeTableView with many new features like a very fast filter, validation, fixed column support, tree lines and more.</description>
     <url>https://github.com/Maran-Tools/extended-table</url>
 
     <properties>

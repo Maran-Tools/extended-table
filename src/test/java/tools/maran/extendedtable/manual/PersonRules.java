@@ -2,7 +2,6 @@ package tools.maran.extendedtable.manual;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.Locale;
 
 import javafx.collections.FXCollections;
@@ -63,18 +62,6 @@ final class PersonRules {
         }
         if (!isValidSalary(person.salary())) {
             person.setSalary(50_000.0);
-        }
-    }
-
-    static LocalDate parseDate(String text) {
-        if (text == null || text.isBlank()) {
-            return null;
-        }
-
-        try {
-            return LocalDate.parse(text, DATE_FORMATTER);
-        } catch (DateTimeParseException e) {
-            return null;
         }
     }
 }

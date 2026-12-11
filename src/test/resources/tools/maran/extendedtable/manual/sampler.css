@@ -1,34 +1,48 @@
-/* Tints editable cells light blue over their background, which is the selection color of a selected cell. */
-.highlight-editable .table-cell:editable,
-.highlight-editable .tree-table-cell:editable {
-    -fx-background-color: -fx-table-cell-border-color, -fx-background, #2196F31F;
-    -fx-background-insets: 0, 0 0 1 0, 0 0 1 0;
+/* Tints editable cells in Tailwind blue-500 */
+.highlight-editable .table-row-cell > .table-cell:editable,
+.highlight-editable .tree-table-row-cell > .tree-table-cell:editable {
+    -fx-background-color: #2b7fff1f;
+    -fx-background-insets: 0 0 1px 0;
 }
 
-/* Keeps the focus ring of the focused cell. */
-.highlight-editable:focused:cell-selection .table-cell:editable:focused,
-.highlight-editable:focused:cell-selection .tree-table-cell:editable:focused {
-    -fx-background-color: -fx-background, -fx-cell-focus-inner-border, -fx-background, #2196F31F;
-    -fx-background-insets: 0, 1, 2, 2;
+.highlight-editable .table-row-cell > .table-cell:editable:selected,
+.highlight-editable .tree-table-row-cell > .tree-table-cell:editable:selected {
+    -fx-background-color: -input, -muted, #2b7fff1f;
+    -fx-background-insets: 0, 1px, 1px;
 }
 
-/* Frames invalid cells red. */
-.highlight-invalid .table-cell:invalid,
-.highlight-invalid .tree-table-cell:invalid {
-    -fx-background-color: #FF3838, -fx-background;
-    -fx-background-insets: 1, 2;
+/* Tints fixed columns gray and separates them */
+.highlight-fixed .table-row-cell > .fixed-table-cell,
+.highlight-fixed .tree-table-row-cell > .fixed-tree-table-cell {
+    -fx-background-color: #8080801f;
+    -fx-background-insets: 0 0 1px 0;
+    -fx-border-color: transparent -fx-text-box-border transparent transparent;
 }
 
-/* Tints fixed cells gray over the row background and draws a stronger divider, like the pinned columns of AG-Grid. */
-.highlight-fixed .fixed-table-cell,
-.highlight-fixed .fixed-tree-table-cell {
-    -fx-background-color: #8080801F;
-    -fx-border-color: transparent derive(-fx-table-cell-border-color, -30%) transparent transparent;
+.highlight-fixed .table-row-cell > .fixed-table-cell:selected,
+.highlight-fixed .tree-table-row-cell > .fixed-tree-table-cell:selected {
+    -fx-background-color: -input, -muted, #8080801f;
+    -fx-background-insets: 0, 1px, 1px;
 }
 
-/* Keeps the ring of an editing cell, which the highlights above replace. */
-.table-view .table-cell:editing,
-.tree-table-view .tree-table-cell:editing {
-    -fx-background-color: -fx-focus-color, -fx-control-inner-background;
-    -fx-background-insets: 0, 2;
+/*
+ * Frames invalid cells in the destructive color, with a gap to the selection
+ * - A background, as a wider border would make the row taller
+ * - The whole path, so it wins over the selection and the ring of the theme
+ */
+.table-view.highlight-invalid > .virtual-flow > .clipped-container > .sheet > .table-row-cell:filled > .table-cell:invalid,
+.tree-table-view.highlight-invalid > .virtual-flow > .clipped-container > .sheet > .tree-table-row-cell:filled > .tree-table-cell:invalid {
+    -fx-background-color: -destructive-text, -background, -fx-background;
+    -fx-background-insets: 0, 2px, 3px;
+    -fx-border-color: transparent;
+}
+
+/* Frames the editing cell in Tailwind emerald-600, the whole path wins over the selection of the theme */
+.table-view > .virtual-flow > .clipped-container > .sheet > .table-row-cell:filled > .table-cell:editing,
+.tree-table-view > .virtual-flow > .clipped-container > .sheet > .tree-table-row-cell:filled > .tree-table-cell:editing {
+    -fx-text-background-color: -fx-text-inner-color;
+    -fx-background: -fx-control-inner-background;
+    -fx-background-color: #009966, -fx-background, #0099661f;
+    -fx-background-insets: 0, 2px, 2px;
+    -fx-border-color: transparent;
 }

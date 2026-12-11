@@ -40,9 +40,9 @@ final class TreeTableViewSample {
         treeTableView.setEditable(true);
         treeTableView.setHeaderText("Persons");
         treeTableView.setShowTreeLines(true);
-        treeTableView.getColumns().addAll(createIdColumn(), createNameColumn(), createAgeColumn(), createActiveColumn(),
-                createDepartmentColumn(), createSalaryColumn(), createEmailColumn(), createHireDateColumn(),
-                createNotesColumn());
+        treeTableView.getColumns().addAll(createIdColumn(), createNameColumn(), createAgeColumn(),
+                createHireDateColumn(), createDepartmentColumn(), createSalaryColumn(), createEmailColumn(),
+                createActiveColumn(), createNotesColumn());
 
         IntFunction<List<TreeItem<Person>>> generator = count -> GENERATOR.generate(count).stream()
                 .map(TreeTableViewSample::createTreeItem).toList();
@@ -115,9 +115,7 @@ final class TreeTableViewSample {
     private static GenericTreeTableColumn<Person, LocalDate> createHireDateColumn() {
         GenericTreeTableColumn<Person, LocalDate> column = new GenericTreeTableColumn<>("Hire Date");
         column.setReadFunction(Person::hireDate);
-        column.setWriteFunction(Person::setHireDate);
         column.setToStringConverter(PersonRules::formatDate);
-        column.setFromStringConverter(PersonRules::parseDate);
         return column;
     }
 

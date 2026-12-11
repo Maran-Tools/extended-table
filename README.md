@@ -4,8 +4,18 @@
 
 | Light                                                                                                 | Dark                                                                                                |
 |-------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
+| ![Table light](https://github.com/Maran-Tools/extended-table/blob/demo/docs/table-light.webp)         | ![Table dark](https://github.com/Maran-Tools/extended-table/blob/demo/docs/table-dark.webp)         |
 | ![TreeTable light](https://github.com/Maran-Tools/extended-table/blob/demo/docs/treetable-light.webp) | ![TreeTable dark](https://github.com/Maran-Tools/extended-table/blob/demo/docs/treetable-dark.webp) |
-| ![Filter light](https://github.com/Maran-Tools/extended-table/blob/demo/docs/filter-light.webp)       | ![Filter dark](https://github.com/Maran-Tools/extended-table/blob/demo/docs/filter-dark.webp)       |
+
+<details>
+<summary>Filter, editable, fixed and invalid cells</summary>
+
+| Light                                                                                               | Dark                                                                                              |
+|-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|
+| ![Filter light](https://github.com/Maran-Tools/extended-table/blob/demo/docs/filter-light.webp)     | ![Filter dark](https://github.com/Maran-Tools/extended-table/blob/demo/docs/filter-dark.webp)     |
+| ![Showcase light](https://github.com/Maran-Tools/extended-table/blob/demo/docs/showcase-light.webp) | ![Showcase dark](https://github.com/Maran-Tools/extended-table/blob/demo/docs/showcase-dark.webp) |
+
+</details>
 
 ## Table of Contents
 
@@ -176,8 +186,8 @@ they show the row background of any theme.
 ```css
 .table-cell:invalid,
 .tree-table-cell:invalid {
-    -fx-background-color: #FF3838, -fx-background;
-    -fx-background-insets: 1, 2;
+    -fx-border-color: #FF3838;
+    -fx-border-insets: 1;
 }
 
 .table-cell:editable,
@@ -194,6 +204,7 @@ they show the row background of any theme.
 .fixed-table-cell,
 .fixed-tree-table-cell {
     -fx-background-color: #8080801F;
+    -fx-border-color: transparent -fx-text-box-border transparent transparent;
 }
 ```
 

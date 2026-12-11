@@ -1,0 +1,7 @@
+/* The ShadFX colors that the sampler stylesheet uses, the destructive one Tailwind red-600 */
+.root {
+    -destructive-text: #e7000b;
+    -background: -fx-background;
+    -input: -fx-box-border;
+    -muted: -fx-background;
+}

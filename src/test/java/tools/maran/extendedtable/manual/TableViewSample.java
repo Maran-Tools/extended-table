@@ -35,9 +35,9 @@ final class TableViewSample {
         ExtendedTableView<Person> tableView = new ExtendedTableView<>();
         tableView.setEditable(true);
         tableView.setHeaderText("Persons");
-        tableView.getColumns().addAll(createIdColumn(), createNameColumn(), createAgeColumn(), createActiveColumn(),
-                createDepartmentColumn(), createSalaryColumn(), createEmailColumn(), createHireDateColumn(),
-                createNotesColumn());
+        tableView.getColumns().addAll(createIdColumn(), createNameColumn(), createAgeColumn(),
+                createHireDateColumn(), createDepartmentColumn(), createSalaryColumn(), createEmailColumn(),
+                createActiveColumn(), createNotesColumn());
         tableView.setItems(FXCollections.observableArrayList(GENERATOR.generate(ITEM_COUNT)));
         SamplerControls.configure(tableView, tableView.fixedCellSizeProperty());
 
@@ -100,9 +100,7 @@ final class TableViewSample {
     private static GenericTableColumn<Person, LocalDate> createHireDateColumn() {
         GenericTableColumn<Person, LocalDate> column = new GenericTableColumn<>("Hire Date");
         column.setReadFunction(Person::hireDate);
-        column.setWriteFunction(Person::setHireDate);
         column.setToStringConverter(PersonRules::formatDate);
-        column.setFromStringConverter(PersonRules::parseDate);
         return column;
     }
 

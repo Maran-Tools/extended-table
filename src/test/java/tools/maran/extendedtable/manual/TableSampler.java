@@ -57,7 +57,10 @@ public final class TableSampler {
     /// Switches the scene between ShadFX, the default, and Modena, and the color scheme, initially the one of the OS.
     private static ToolBar themeBar(Scene scene) {
         HBox themes = buttonGroup("ShadFX", "Modena", false,
-                modena -> scene.getStylesheets().setAll(modena ? List.of(samplerStylesheet()) : stylesheets()));
+                modena -> scene.getStylesheets().setAll(modena
+                        ? List.of(TableSampler.class.getResource("sampler-modena.css").toExternalForm(),
+                                samplerStylesheet())
+                        : stylesheets()));
         HBox schemes = buttonGroup("Light", "Dark", scene.getPreferences().getColorScheme() == ColorScheme.DARK,
                 dark -> scene.getPreferences().setColorScheme(dark ? ColorScheme.DARK : ColorScheme.LIGHT));
         return new ToolBar(new Label("Theme"), themes, schemes);
